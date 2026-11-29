@@ -203,6 +203,15 @@ enum HUDPresentationStyle {
     case warning
     case failure
 
+    var messageCategory: HUDMessageCategory {
+        switch self {
+        case .success: return .success
+        case .info: return .information
+        case .warning: return .warning
+        case .failure: return .failure
+        }
+    }
+
     var iconColor: Color {
         switch self {
         case .success:
@@ -215,6 +224,17 @@ enum HUDPresentationStyle {
             return .red
         }
     }
+}
+
+enum HUDMessageCategory: String, CaseIterable, Identifiable {
+    case progress
+    case information
+    case success
+    case warning
+    case failure
+
+    var id: String { rawValue }
+    var preferenceKey: String { "HUDMessage.\(rawValue)" }
 }
 
 enum HUDStatusTint: Equatable {
@@ -247,6 +267,18 @@ class HUDWindowController: NSWindowController {
         return defaults.bool(forKey: isEnabledPreferenceKey)
     }
 
+    static func isMessageEnabled(for category: HUDMessageCategory) -> Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: category.preferenceKey) != nil else { return true }
+        return defaults.bool(forKey: category.preferenceKey)
+    }
+
+    static func resetMessagePreferences() {
+        for category in HUDMessageCategory.allCases {
+            UserDefaults.standard.removeObject(forKey: category.preferenceKey)
+        }
+    }
+
     private var hideTimer: Timer?
     private var hostingView: NSHostingView<HUDView>?
     private var legacyVisualEffectView: NSVisualEffectView?
@@ -254,6 +286,7 @@ class HUDWindowController: NSWindowController {
     private var hideDuration: TimeInterval?
     private var isHoveringHUD = false
     private var isShowingDetails = false
+    private var currentMessageCategory: HUDMessageCategory?
     private var presentationID = UUID()
     private var hideAnimationID: UUID?
     #if DEBUG
@@ -293,6 +326,11 @@ class HUDWindowController: NSWindowController {
         }
     }
 
+    func handleMessagePreferenceChange(for category: HUDMessageCategory, isEnabled: Bool) {
+        guard !isEnabled, currentMessageCategory == category else { return }
+        hideWithAnimation()
+    }
+
     func show(
         message: String,
         style: HUDPresentationStyle,
@@ -306,6 +344,7 @@ class HUDWindowController: NSWindowController {
     ) {
         present(
             message: message,
+            messageCategory: autoHide ? style.messageCategory : .progress,
             systemImage: systemImage,
             iconColor: style.iconColor,
             appIcon: appIcon ?? (systemImage == nil ? NSApp.applicationIconImage : nil),
@@ -369,6 +408,7 @@ class HUDWindowController: NSWindowController {
     ) {
         present(
             message: message,
+            messageCategory: autoHide ? .information : .progress,
             systemImage: systemImage,
             iconColor: iconColor,
             appIcon: appIcon,
@@ -382,6 +422,7 @@ class HUDWindowController: NSWindowController {
 
     private func present(
         message: String,
+        messageCategory: HUDMessageCategory,
         systemImage: String?,
         iconColor: Color,
         appIcon: NSImage?,
@@ -391,11 +432,12 @@ class HUDWindowController: NSWindowController {
         statusTint: HUDStatusTint?,
         actionDetails: [HUDActionDetail]
     ) {
-        guard Self.isEnabled else { return }
+        guard Self.isEnabled, Self.isMessageEnabled(for: messageCategory) else { return }
         guard let panel = window as? HUDNSPanel else { return }
 
         presentationID = UUID()
         hideAnimationID = nil
+        currentMessageCategory = messageCategory
         panel.appearance = NSApp.effectiveAppearance
         hideTimer?.invalidate()
         hideTimer = nil
@@ -600,6 +642,7 @@ class HUDWindowController: NSWindowController {
             guard self.presentationID == currentPresentationID,
                   self.hideAnimationID == currentHideAnimationID else { return }
             self.hideAnimationID = nil
+            self.currentMessageCategory = nil
             panel.orderOut(nil)
         }
     }

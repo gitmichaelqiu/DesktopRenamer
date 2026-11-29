@@ -854,6 +854,16 @@
         }
       }
     },
+    "Confirmation after an operation succeeds." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作成功后显示的确认消息。"
+          }
+        }
+      }
+    },
     "Control which app and dock to show in each space." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1030,6 +1040,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "光标太低 (可能在窗口的内容区域)"
+          }
+        }
+      }
+    },
+    "Customize HUD messages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 HUD 消息"
+          }
+        }
+      }
+    },
+    "Customize…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
           }
         }
       }
@@ -1266,6 +1296,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加载特例出错"
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误"
           }
         }
       }
@@ -1568,12 +1608,32 @@
         }
       }
     },
+    "HUD Customization" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD 自定义设置"
+          }
+        }
+      }
+    },
     "If you use Control + Arrow shortcuts, disable the matching Mission Control shortcuts in System Settings." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果使用 Control + 箭头快捷键，请在系统设置中关闭对应的调度中心快捷键。"
+          }
+        }
+      }
+    },
+    "Information" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信息"
           }
         }
       }
@@ -1945,6 +2005,36 @@
         }
       }
     },
+    "Message Types" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息类型"
+          }
+        }
+      }
+    },
+    "Messages shown while an operation is running." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作运行期间显示的消息。"
+          }
+        }
+      }
+    },
+    "Messages shown when an action fails." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作失败时显示的消息。"
+          }
+        }
+      }
+    },
     "Migrate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2234,6 +2324,16 @@
         }
       }
     },
+    "Neutral updates, such as reloading space labels." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中性状态更新，例如重新加载空间标签。"
+          }
+        }
+      }
+    },
     "New Space Name..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2450,6 +2550,16 @@
         }
       }
     },
+    "Partial results, such as batch actions with skipped items." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分完成的结果，例如批量操作中有项目被跳过。"
+          }
+        }
+      }
+    },
     "Prevent applications or macOS from automatically switching spaces. Keep your workspace focused by locking important desktops." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2496,6 +2606,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预览桌面标签：%@"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度"
           }
         }
       }
@@ -2904,6 +3024,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置默认"
+          }
+        }
+      }
+    },
+    "Reset to Defaults" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认值"
           }
         }
       }
@@ -4189,16 +4319,6 @@
         }
       }
     },
-    "Show progress and result messages for app actions." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示应用操作的进度和结果消息。"
-          }
-        }
-      }
-    },
     "Skip" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4405,6 +4525,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止记录"
+          }
+        }
+      }
+    },
+    "Success" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功"
           }
         }
       }
@@ -4898,6 +5028,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看使用活动"
+          }
+        }
+      }
+    },
+    "Warnings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告"
           }
         }
       }
