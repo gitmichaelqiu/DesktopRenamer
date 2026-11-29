@@ -30,7 +30,6 @@ struct SpaceEditView: View {
                                 
                                 spacesStack(for: displayID)
                                     .cornerRadius(8)
-                                    .padding(.bottom, 10)
                             }
                         }
                     }
