@@ -54,7 +54,7 @@ struct CommandBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherFrosted(in: Capsule())
+                .launcherBottomBarSurface(in: Capsule())
                 .clipShape(Capsule())
                 .launcherBottomBarShadow()
             }
@@ -153,7 +153,7 @@ struct CommandBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherFrosted(in: Capsule())
+                .launcherBottomBarSurface(in: Capsule())
                 .clipShape(Capsule())
                 .launcherBottomBarShadow()
             }
