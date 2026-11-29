@@ -3,6 +3,36 @@ struct BatchMoveBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @Environment(\.colorScheme) var colorScheme
 
+    private var runBatchActionsLabel: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: String(localized: "Run Batch Actions"))
+            KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
+        }
+    }
+
+    @ViewBuilder
+    private var runBatchActionsControl: some View {
+        if #available(macOS 26.0, *) {
+            Button {
+                viewModel.executeBatchMove()
+            } label: {
+                runBatchActionsLabel
+            }
+            .font(LauncherTypography.bar)
+            .buttonStyle(.glassProminent)
+            .tint(colors.greenActionBackground)
+            .transition(.launcherCapsule)
+        } else {
+            runBatchActionsLabel
+                .modifier(BottomBarCapsule(isSelected: true, isActive: false, isGreen: true, colorScheme: colorScheme))
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    viewModel.executeBatchMove()
+                }
+                .transition(.launcherCapsule)
+        }
+    }
+
     private var selectedBatchItemPresentationKey: String {
         let items = viewModel.batchMoveSelectableItems
         guard items.indices.contains(viewModel.selectedRowIndex) else {
@@ -120,16 +150,7 @@ struct BatchMoveBottomBar: View {
                     
                     // If there are staged moves, show run batch action
                     if !viewModel.stagedMoves.isEmpty {
-                        HStack(spacing: 4) {
-                            Text(verbatim: String(localized: "Run Batch Actions"))
-                            KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
-                        }
-                        .modifier(BottomBarCapsule(isSelected: true, isActive: false, isGreen: true, colorScheme: colorScheme))
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            viewModel.executeBatchMove()
-                        }
-                        .transition(.launcherCapsule)
+                        runBatchActionsControl
                     }
                 }
             }
