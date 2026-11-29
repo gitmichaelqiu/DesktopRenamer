@@ -239,6 +239,13 @@ enum HUDStatusTint: Equatable {
 
 class HUDWindowController: NSWindowController {
     static let shared = HUDWindowController()
+    static let isEnabledPreferenceKey = "ShowHUD"
+
+    static var isEnabled: Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: isEnabledPreferenceKey) != nil else { return true }
+        return defaults.bool(forKey: isEnabledPreferenceKey)
+    }
 
     private var hideTimer: Timer?
     private var hostingView: NSHostingView<HUDView>?
@@ -278,6 +285,12 @@ class HUDWindowController: NSWindowController {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func handleEnabledPreferenceChange(_ isEnabled: Bool) {
+        if !isEnabled {
+            hideWithAnimation()
+        }
     }
 
     func show(
@@ -378,6 +391,7 @@ class HUDWindowController: NSWindowController {
         statusTint: HUDStatusTint?,
         actionDetails: [HUDActionDetail]
     ) {
+        guard Self.isEnabled else { return }
         guard let panel = window as? HUDNSPanel else { return }
 
         presentationID = UUID()

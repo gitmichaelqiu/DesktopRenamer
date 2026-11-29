@@ -4139,6 +4139,16 @@
         }
       }
     },
+    "Show HUD" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 HUD"
+          }
+        }
+      }
+    },
     "Show on Desktop" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4175,6 +4185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示预览标签"
+          }
+        }
+      }
+    },
+    "Show progress and result messages for app actions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示应用操作的进度和结果消息。"
           }
         }
       }
