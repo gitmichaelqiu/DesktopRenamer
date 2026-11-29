@@ -12,7 +12,7 @@ struct LauncherView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 // Header (Typing Bar)
                 HStack(spacing: 0) {
                     Image(systemName: "magnifyingglass")
@@ -195,10 +195,11 @@ struct LauncherView: View {
                             .transition(.opacity)
                     }
                 }
-                .frame(height: 44)
+                .frame(height: LauncherLayout.searchBarHeight)
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
+                .padding(.top, LauncherLayout.searchBarTopPadding)
                 .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
+                .zIndex(1)
 
                 ZStack(alignment: .bottom) {
                     Group {
@@ -244,11 +245,13 @@ struct LauncherView: View {
                             ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
                                 .frame(maxHeight: .infinity)
                                 .allowsHitTesting(!viewModel.isRearrangingSpace)
+                                .launcherEdgeFade(
+                                    top: LauncherLayout.searchBarFadeHeight,
+                                    bottom: LauncherLayout.bottomBarHeight
+                                )
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    LauncherBottomBarShadow()
 
                     if viewModel.activeCommand == nil {
                         SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
