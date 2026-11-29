@@ -72,26 +72,6 @@
         }
       }
     },
-    "%@ moved down" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@已下移"
-          }
-        }
-      }
-    },
-    "%@ moved up" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@已上移"
-          }
-        }
-      }
-    },
     "%@ — %@ failed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -854,6 +834,16 @@
         }
       }
     },
+    "Confirmations such as “Switched to Desktop 2,” “Completed 3 operations,” or “Active Space Label: Disabled.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认消息，例如“已切换到桌面 2”、“已完成 3 项操作”或“当前桌面标签：已禁用”。"
+          }
+        }
+      }
+    },
     "Control which app and dock to show in each space." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1030,6 +1020,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "光标太低 (可能在窗口的内容区域)"
+          }
+        }
+      }
+    },
+    "Customize HUD messages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 HUD 消息"
+          }
+        }
+      }
+    },
+    "Customize…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
           }
         }
       }
@@ -1266,6 +1276,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加载特例出错"
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误"
           }
         }
       }
@@ -1568,12 +1588,32 @@
         }
       }
     },
+    "HUD Customization" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD 自定义设置"
+          }
+        }
+      }
+    },
     "If you use Control + Arrow shortcuts, disable the matching Mission Control shortcuts in System Settings." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果使用 Control + 箭头快捷键，请在系统设置中关闭对应的调度中心快捷键。"
+          }
+        }
+      }
+    },
+    "Information" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信息"
           }
         }
       }
@@ -1945,6 +1985,36 @@
         }
       }
     },
+    "Message Types" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息类型"
+          }
+        }
+      }
+    },
+    "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量操作的进度消息，例如“正在将 Mail 移动到桌面 2”和“正在关闭 Mail”。"
+          }
+        }
+      }
+    },
+    "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败消息，例如“无法将 Mail 移动到桌面 2”或“批量操作已取消”。"
+          }
+        }
+      }
+    },
     "Migrate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2234,6 +2304,16 @@
         }
       }
     },
+    "Notices such as “Space Labels Reloaded” after reloading labels." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载桌面标签后显示的通知，例如“桌面标签已重新加载”。"
+          }
+        }
+      }
+    },
     "New Space Name..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2450,6 +2530,16 @@
         }
       }
     },
+    "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分完成的结果，例如“已完成 2 项操作，跳过 1 项”；以及带有“添加例外”或“编辑例外”按钮的窗口移动警告。"
+          }
+        }
+      }
+    },
     "Prevent applications or macOS from automatically switching spaces. Keep your workspace focused by locking important desktops." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2496,6 +2586,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预览桌面标签：%@"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度"
           }
         }
       }
@@ -2904,6 +3004,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置默认"
+          }
+        }
+      }
+    },
+    "Reset to Defaults" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认值"
           }
         }
       }
@@ -4139,6 +4249,16 @@
         }
       }
     },
+    "Show HUD" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 HUD"
+          }
+        }
+      }
+    },
     "Show on Desktop" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4385,6 +4505,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止记录"
+          }
+        }
+      }
+    },
+    "Success" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功"
           }
         }
       }
@@ -4878,6 +5008,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看使用活动"
+          }
+        }
+      }
+    },
+    "Warnings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告"
           }
         }
       }
