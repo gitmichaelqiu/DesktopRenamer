@@ -33,7 +33,7 @@ extension LauncherViewModel {
         
         batchExecutionTask = Task { [weak self] in
             guard let self else { return }
-            var failedOperationCount = 0
+            var failedActions: [BatchStagedAction] = []
             defer {
                 self.isExecutingBatchMove = false
                 self.stagedMoves.removeAll()
@@ -128,7 +128,7 @@ extension LauncherViewModel {
                                 batch: true
                             )
                         } else {
-                            failedOperationCount += 1
+                            failedActions.append(action)
                             DiagnosticEventLog.shared.record(
                                 subsystem: "Launcher",
                                 level: "warning",
@@ -268,7 +268,7 @@ extension LauncherViewModel {
                     break
                 }
                 if !actionSucceeded {
-                    failedOperationCount += 1
+                    failedActions.append(action)
                     DiagnosticEventLog.shared.record(
                         subsystem: "Launcher",
                         level: "warning",
@@ -297,6 +297,7 @@ extension LauncherViewModel {
                 }
             }
             
+            let failedOperationCount = failedActions.count
             let completedOperationCount = actions.count - failedOperationCount
             if failedOperationCount == 0 {
                 HUDWindowController.shared.show(
@@ -308,7 +309,8 @@ extension LauncherViewModel {
                 HUDWindowController.shared.show(
                     message: String(format: String(localized: "Completed %lld operation(s), skipped %lld"), completedOperationCount, failedOperationCount),
                     style: .warning,
-                    statusTint: .failure
+                    statusTint: .failure,
+                    actionDetails: failedActions.map(makeHUDActionDetail(for:))
                 )
             }
             self.closeLauncher()
@@ -354,6 +356,41 @@ extension LauncherViewModel {
 
         HUDWindowController.shared.showProgress(
             message: message,
+            appIcon: NSRunningApplication(processIdentifier: action.window.pid)?.icon
+        )
+    }
+
+    private func makeHUDActionDetail(for action: BatchStagedAction) -> HUDActionDetail {
+        let appName = action.window.ownerName.isEmpty ? action.window.title : action.window.ownerName
+        let windowTitle = action.window.title
+        let subject = !windowTitle.isEmpty && windowTitle != appName
+            ? String(format: String(localized: "%@: %@"), appName, windowTitle)
+            : appName
+        let actionName: String
+
+        switch action.actionType {
+        case .move(let targetSpace):
+            actionName = String(format: String(localized: "Move to %@"), targetSpace.name)
+        case .restoreTo(let targetSpace):
+            actionName = String(format: String(localized: "Restore to %@"), targetSpace.name)
+        case .close:
+            actionName = String(localized: "Close")
+        case .minimize:
+            actionName = String(localized: "Minimize")
+        case .hide:
+            actionName = String(localized: "Hide")
+        case .enterFullScreen:
+            actionName = String(localized: "Enter Full Screen")
+        case .exitFullScreen:
+            actionName = String(localized: "Exit Full Screen")
+        case .quit:
+            actionName = String(localized: "Quit")
+        case .restore:
+            actionName = String(localized: "Restore")
+        }
+
+        return HUDActionDetail(
+            text: String(format: String(localized: "%@ — %@ failed"), subject, actionName),
             appIcon: NSRunningApplication(processIdentifier: action.window.pid)?.icon
         )
     }
