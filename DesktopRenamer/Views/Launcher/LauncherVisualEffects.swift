@@ -35,6 +35,29 @@ extension View {
     }
 }
 
+struct LauncherBottomBarShadow: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shadowOpacity = colorScheme == .dark ? 0.38 : 0.18
+
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black.opacity(shadowOpacity * 0.12), location: 0.35),
+                .init(color: .black.opacity(shadowOpacity * 0.5), location: 0.72),
+                .init(color: .black.opacity(shadowOpacity), location: 1)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: LauncherLayout.bottomBarShadowHeight)
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct LauncherSurface: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.colorScheme) private var colorScheme
