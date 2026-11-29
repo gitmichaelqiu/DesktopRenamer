@@ -12,7 +12,7 @@ struct LauncherView: View {
 
     var body: some View {
         ZStack {
-            ZStack(alignment: .top) {
+            VStack(spacing: 0) {
                 // Header (Typing Bar)
                 HStack(spacing: 0) {
                     Image(systemName: "magnifyingglass")
@@ -199,7 +199,6 @@ struct LauncherView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, LauncherLayout.searchBarTopPadding)
                 .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
-                .zIndex(1)
 
                 ZStack(alignment: .bottom) {
                     Group {
