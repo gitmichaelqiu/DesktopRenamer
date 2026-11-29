@@ -72,26 +72,6 @@
         }
       }
     },
-    "%@ moved down" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@已下移"
-          }
-        }
-      }
-    },
-    "%@ moved up" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@已上移"
-          }
-        }
-      }
-    },
     "%@ — %@ failed" : {
       "localizations" : {
         "zh-Hans" : {

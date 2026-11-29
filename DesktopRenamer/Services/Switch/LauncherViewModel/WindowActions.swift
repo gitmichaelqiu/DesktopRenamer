@@ -21,10 +21,6 @@ extension LauncherViewModel {
 
         manager.switchToSpace(desktopSpace, forceInstant: true)
         closeLauncher()
-        HUDWindowController.shared.showAfterLauncherDismissal(
-            message: String(format: String(localized: "Switched to %@"), launcherSpaceName(for: desktopSpace)),
-            style: .success
-        )
     }
     
     func executeSwitchToSpaceID(_ spaceID: String) {
@@ -43,10 +39,6 @@ extension LauncherViewModel {
 
         manager.switchToSpace(desktopSpace, forceInstant: true)
         closeLauncher()
-        HUDWindowController.shared.showAfterLauncherDismissal(
-            message: String(format: String(localized: "Switched to %@"), launcherSpaceName(for: desktopSpace)),
-            style: .success
-        )
     }
     
     func executeMoveWindow(_ space: SpaceGroup) {
