@@ -55,7 +55,10 @@ struct ExportedSettings: Codable {
         switching = SwitchingSettings(spaceManager: spaceManager, gestureManager: gestureManager)
         hotkeys = HotkeySettings(manager: hotkeyManager)
         launcher = LauncherSettings(viewModel: launcherViewModel)
-        general = GeneralSettings(isStatusBarHidden: StatusBarController.isStatusBarHidden)
+        general = GeneralSettings(
+            isStatusBarHidden: StatusBarController.isStatusBarHidden,
+            isHUDEnabled: HUDWindowController.isEnabled
+        )
     }
 
     struct ExportedSpaceName: Codable {
@@ -194,6 +197,7 @@ struct ExportedSettings: Codable {
 
     struct GeneralSettings: Codable {
         let isStatusBarHidden: Bool
+        let isHUDEnabled: Bool?
     }
 }
 
@@ -398,6 +402,11 @@ enum SettingsImportService {
 
         if StatusBarController.isStatusBarHidden != settings.general.isStatusBarHidden {
             StatusBarController.toggleStatusBar()
+        }
+
+        if let isHUDEnabled = settings.general.isHUDEnabled {
+            UserDefaults.standard.set(isHUDEnabled, forKey: HUDWindowController.isEnabledPreferenceKey)
+            HUDWindowController.shared.handleEnabledPreferenceChange(isHUDEnabled)
         }
     }
 
