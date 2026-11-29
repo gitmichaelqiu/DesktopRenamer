@@ -34,41 +34,30 @@ extension View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
 
-    func launcherBottomBarSurface<ShapeType: Shape>(in shape: ShapeType) -> some View {
-        modifier(LauncherBottomBarSurface(shape: shape))
-    }
-
-    func launcherBottomBarShadow() -> some View {
-        modifier(LauncherBottomBarShadow())
+    func launcherBottomBarChrome<ShapeType: Shape>(in shape: ShapeType) -> some View {
+        modifier(LauncherBottomBarChrome(shape: shape))
     }
 }
 
-private struct LauncherBottomBarSurface<ShapeType: Shape>: ViewModifier {
+private struct LauncherBottomBarChrome<ShapeType: Shape>: ViewModifier {
     let shape: ShapeType
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content
-                .glassEffect(.clear.interactive(), in: shape)
-                .tint(.clear)
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .clipShape(shape)
-        }
-    }
-}
-
-private struct LauncherBottomBarShadow: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        content.shadow(
-            color: .black.opacity(colorScheme == .dark ? 0.22 : 0.10),
-            radius: 8,
-            x: 0,
-            y: 3
-        )
+        let fillColor = Color.white.opacity(colorScheme == .dark ? 0.04 : 0.10)
+        let borderColor = Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.08)
+        let shadowOpacity = colorScheme == .dark ? 0.30 : 0.20
+
+        content
+            .clipShape(shape)
+            .background {
+                shape
+                    .fill(fillColor)
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 3)
+            }
+            .overlay {
+                shape.stroke(borderColor, lineWidth: 0.75)
+            }
     }
 }
 

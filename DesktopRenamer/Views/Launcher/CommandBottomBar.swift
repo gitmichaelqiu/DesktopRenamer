@@ -54,9 +54,7 @@ struct CommandBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherBottomBarSurface(in: Capsule())
-                .clipShape(Capsule())
-                .launcherBottomBarShadow()
+                .launcherBottomBarChrome(in: Capsule())
             }
             
             Spacer()
@@ -153,9 +151,7 @@ struct CommandBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherBottomBarSurface(in: Capsule())
-                .clipShape(Capsule())
-                .launcherBottomBarShadow()
+                .launcherBottomBarChrome(in: Capsule())
             }
         }
         .padding(.horizontal, LauncherLayout.bottomBarHorizontalPadding)
