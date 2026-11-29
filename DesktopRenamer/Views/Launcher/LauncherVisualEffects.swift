@@ -34,8 +34,8 @@ extension View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
 
-    func launcherEdgeFade(top: CGFloat, topExtension: CGFloat, bottom: CGFloat) -> some View {
-        modifier(LauncherEdgeFade(top: top, topExtension: topExtension, bottom: bottom))
+    func launcherEdgeFade(topFadeEnd: CGFloat, bottom: CGFloat) -> some View {
+        modifier(LauncherEdgeFade(topFadeEnd: topFadeEnd, bottom: bottom))
     }
 
     func launcherScrollContentPosition() -> some View {
@@ -67,38 +67,26 @@ struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
 
 /// Fades list rows beneath the floating search bar and footer.
 private struct LauncherEdgeFade: ViewModifier {
-    let top: CGFloat
-    let topExtension: CGFloat
+    let topFadeEnd: CGFloat
     let bottom: CGFloat
 
     func body(content: Content) -> some View {
         content.mask {
             GeometryReader { geometry in
                 let height = max(geometry.size.height, 1)
-                let searchFadeStart = min(LauncherLayout.searchBarTopPadding / height, 1)
-                let searchFadeEnd = min(top / height, 1)
-                let topFadeEnd = min((top + topExtension) / height, 1)
-                let bottomFadeStart = max(topFadeEnd, 1 - bottom / height)
-                let searchBarOpacity = LauncherLayout.searchBarContentOpacity
-                let searchFadeInStops: [Gradient.Stop] = (0...4).map { index in
-                    let progress = CGFloat(index) / 4
+                let topFadeEndLocation = min(topFadeEnd / height, 1)
+                let bottomFadeStart = max(topFadeEndLocation, 1 - bottom / height)
+                let topFadeStops: [Gradient.Stop] = (0...16).map { index in
+                    let progress = CGFloat(index) / 16
                     let easedProgress = progress * progress * (3 - 2 * progress)
                     return .init(
-                        color: .black.opacity(searchBarOpacity * easedProgress),
-                        location: searchFadeStart * progress
+                        color: .black.opacity(easedProgress),
+                        location: topFadeEndLocation * progress
                     )
-                }
-                let searchFadeOutStops: [Gradient.Stop] = (0...8).map { index in
-                    let progress = CGFloat(index) / 8
-                    let easedProgress = progress * progress * (3 - 2 * progress)
-                    let opacity = searchBarOpacity + (1 - searchBarOpacity) * easedProgress
-                    let location = searchFadeEnd + (topFadeEnd - searchFadeEnd) * progress
-                    return .init(color: .black.opacity(opacity), location: location)
                 }
 
                 LinearGradient(
-                    stops: searchFadeInStops + searchFadeOutStops + [
-                        .init(color: .black, location: topFadeEnd),
+                    stops: topFadeStops + [
                         .init(color: .black, location: bottomFadeStart),
                         .init(color: .clear, location: 1)
                     ],
