@@ -392,6 +392,22 @@
         }
       }
     },
+    "All commands" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All commands"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有指令"
+          }
+        }
+      }
+    },
     "Allow only approved apps" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1736,6 +1752,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动器设置"
+          }
+        }
+      }
+    },
+    "Launcher options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器选项"
           }
         }
       }
@@ -4295,6 +4327,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示预览标签"
+          }
+        }
+      }
+    },
+    "Show windows when opening launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show windows when opening launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开启动器时显示窗口"
           }
         }
       }
