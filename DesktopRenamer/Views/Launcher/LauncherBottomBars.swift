@@ -44,6 +44,16 @@ struct BatchMoveBottomBar: View {
         }
         return items[viewModel.selectedRowIndex].isStaged ? "staged" : "unstaged"
     }
+
+    private var hasBatchMoveActionContent: Bool {
+        guard !viewModel.isLoadingData else { return false }
+        if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
+            return true
+        }
+
+        return viewModel.batchMoveSelectableItems.indices.contains(viewModel.selectedRowIndex) ||
+            !viewModel.stagedMoves.isEmpty
+    }
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -85,81 +95,84 @@ struct BatchMoveBottomBar: View {
             Spacer()
             
             // Right side: Context-sensitive actions
-            HStack(spacing: 8) {
-                if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
-                    // Staging target space selection
-                    HStack(spacing: 4) {
-                        Text(verbatim: String(localized: "Stage"))
-                        KeycapView(text: "↵", isSelected: false)
-                    }
-                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        viewModel.executeRowAction()
-                    }
-                } else {
-                    // Selecting an item in batch move
-                    let items = viewModel.batchMoveSelectableItems
-                    let index = viewModel.selectedRowIndex
-                    
-                    if index >= 0 && index < items.count {
-                        let selectedItem = items[index]
-                        Group {
-                            switch selectedItem {
-                            case .staged(let action, _):
-                                let isMove = {
-                                    if case .move = action.actionType { return true }
-                                    return false
-                                }()
+            if hasBatchMoveActionContent {
+                HStack(spacing: 8) {
+                    if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
+                        // Staging target space selection
+                        HStack(spacing: 4) {
+                            Text(verbatim: String(localized: "Stage"))
+                            KeycapView(text: "↵", isSelected: false)
+                        }
+                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            viewModel.executeRowAction()
+                        }
+                    } else {
+                        // Selecting an item in batch move
+                        let items = viewModel.batchMoveSelectableItems
+                        let index = viewModel.selectedRowIndex
 
-                                HStack(spacing: 8) {
-                                    HStack(spacing: 4) {
-                                        Text(verbatim: String(localized: isMove ? "Unstage Move" : "Unstage Action"))
-                                        KeycapView(text: "↵", isSelected: false)
-                                    }
-                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        viewModel.executeRowAction()
-                                    }
-                                }
+                        if index >= 0 && index < items.count {
+                            let selectedItem = items[index]
+                            Group {
+                                switch selectedItem {
+                                case .staged(let action, _):
+                                    let isMove = {
+                                        if case .move = action.actionType { return true }
+                                        return false
+                                    }()
 
-                            case .unstaged:
-                                HStack(spacing: 8) {
-                                    HStack(spacing: 4) {
-                                        Text(verbatim: String(localized: "Move to..."))
-                                        KeycapView(text: "↵", isSelected: false)
-                                    }
-                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        viewModel.executeRowAction()
+                                    HStack(spacing: 8) {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: String(localized: isMove ? "Unstage Move" : "Unstage Action"))
+                                            KeycapView(text: "↵", isSelected: false)
+                                        }
+                                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            viewModel.executeRowAction()
+                                        }
                                     }
 
-                                    HStack(spacing: 4) {
-                                        Text(verbatim: String(localized: "Actions"))
-                                        KeycapView(text: "⌘K", isSelected: false)
-                                    }
-                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                case .unstaged:
+                                    HStack(spacing: 8) {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: String(localized: "Move to..."))
+                                            KeycapView(text: "↵", isSelected: false)
+                                        }
+                                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            viewModel.executeRowAction()
+                                        }
+
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: String(localized: "Actions"))
+                                            KeycapView(text: "⌘K", isSelected: false)
+                                        }
+                                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                        }
                                     }
                                 }
                             }
+                            .id(selectedBatchItemPresentationKey)
+                            .transition(.launcherCapsule)
                         }
-                        .id(selectedBatchItemPresentationKey)
-                        .transition(.launcherCapsule)
-                    }
-                    
-                    // If there are staged moves, show run batch action
-                    if !viewModel.stagedMoves.isEmpty {
-                        runBatchActionsControl
+
+                        // If there are staged moves, show run batch action
+                        if !viewModel.stagedMoves.isEmpty {
+                            runBatchActionsControl
+                        }
                     }
                 }
+                .padding(LauncherLayout.bottomBarCapsulePadding)
+                .launcherFrosted(in: Capsule())
+                .clipShape(Capsule())
             }
-            .padding(LauncherLayout.bottomBarCapsulePadding)
-            .launcherFrosted(in: Capsule())
         }
         .padding(.horizontal, LauncherLayout.bottomBarHorizontalPadding)
         .padding(.vertical, LauncherLayout.bottomBarVerticalPadding)
