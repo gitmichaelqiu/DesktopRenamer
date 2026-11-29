@@ -854,12 +854,12 @@
         }
       }
     },
-    "Confirmation after an operation succeeds." : {
+    "Confirmations such as “Switched to Desktop 2” or “Completed 3 operations.”" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作成功后显示的确认消息。"
+            "value" : "确认消息，例如“已切换到桌面 2”或“已完成 3 项操作”。"
           }
         }
       }
@@ -2015,22 +2015,22 @@
         }
       }
     },
-    "Messages shown while an operation is running." : {
+    "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作运行期间显示的消息。"
+            "value" : "批量操作的进度消息，例如“正在将 Mail 移动到桌面 2”和“正在关闭 Mail”。"
           }
         }
       }
     },
-    "Messages shown when an action fails." : {
+    "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作失败时显示的消息。"
+            "value" : "失败消息，例如“无法将 Mail 移动到桌面 2”或“批量操作已取消”。"
           }
         }
       }
@@ -2324,12 +2324,12 @@
         }
       }
     },
-    "Neutral updates, such as reloading space labels." : {
+    "Notices such as “Space Labels Reloaded” after reloading labels." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中性状态更新，例如重新加载空间标签。"
+            "value" : "重新加载桌面标签后显示的通知，例如“桌面标签已重新加载”。"
           }
         }
       }
@@ -2550,12 +2550,12 @@
         }
       }
     },
-    "Partial results, such as batch actions with skipped items." : {
+    "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部分完成的结果，例如批量操作中有项目被跳过。"
+            "value" : "部分完成的结果，例如“已完成 2 项操作，跳过 1 项”；以及带有“添加例外”或“编辑例外”按钮的窗口移动警告。"
           }
         }
       }
