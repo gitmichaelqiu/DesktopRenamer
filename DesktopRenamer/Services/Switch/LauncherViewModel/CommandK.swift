@@ -114,12 +114,7 @@ extension LauncherViewModel {
                     .space(.moveDown)
                 ]
             }
-            guard !submenuSearchQuery.isEmpty else { return available }
-
-            return available.filter {
-                commandKActionLabel($0).localizedCaseInsensitiveContains(submenuSearchQuery) ||
-                $0.description.localizedCaseInsensitiveContains(submenuSearchQuery)
-            }
+            return filterCommandKActions(available, query: submenuSearchQuery)
         }
 
         guard let window = commandKTargetWindow else { return [] }
@@ -129,11 +124,14 @@ extension LauncherViewModel {
             available.append(.moveWindowTo)
         }
         available.append(contentsOf: getAvailableCommandKActions(for: window).map { .window($0) })
-        guard !submenuSearchQuery.isEmpty else { return available }
+        return filterCommandKActions(available, query: submenuSearchQuery)
+    }
 
-        return available.filter {
-            commandKActionLabel($0).localizedCaseInsensitiveContains(submenuSearchQuery) ||
-            $0.description.localizedCaseInsensitiveContains(submenuSearchQuery)
+    func filterCommandKActions(_ actions: [LauncherCommandKAction], query: String) -> [LauncherCommandKAction] {
+        guard !query.isEmpty else { return actions }
+        return actions.filter {
+            commandKActionLabel($0).localizedCaseInsensitiveContains(query) ||
+            $0.description.localizedCaseInsensitiveContains(query)
         }
     }
 
@@ -354,7 +352,6 @@ extension LauncherViewModel {
 
         if let space = commandKTargetSpace {
             commandKTargetSpace = nil
-            submenuSearchQuery = ""
 
             guard let manager = AppDelegate.shared.spaceManager else { return }
             switch action {

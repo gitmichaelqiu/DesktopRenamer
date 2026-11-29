@@ -51,8 +51,6 @@ extension LauncherViewModel {
                 
                 stagingWindow = nil
                 isSpaceMenuOpen = false
-                spaceMenuSelectedIndex = 0
-                submenuSearchQuery = ""
                 if wasImmediateMove {
                     selectedRowIndex = batchMoveLastSelectedIndex
                 } else {

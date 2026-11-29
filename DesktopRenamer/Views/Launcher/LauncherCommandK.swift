@@ -142,6 +142,7 @@ struct LauncherSubmenuOverlay: View {
                       !viewModel.isSubmenuOpen else {
                     return
                 }
+                viewModel.finishSubmenuDismissal()
                 viewModel.requestLauncherFieldFocus()
             }
             return
@@ -199,7 +200,7 @@ struct LauncherSpaceActionMenuView: View {
 
     private var actionItems: [ActionMenuItem] {
         let actions = viewModel.commandKTargetSpace == nil
-            ? fallbackActions
+            ? viewModel.filterCommandKActions(fallbackActions, query: viewModel.submenuSearchQuery)
             : viewModel.commandKActions
         return actions.enumerated().map { index, action in
             ActionMenuItem(index: index, action: action)
@@ -357,7 +358,7 @@ struct LauncherActionMenuView: View {
 
     private var actionItems: [ActionMenuItem] {
         let actions = viewModel.commandKTargetWindow == nil
-            ? fallbackActions
+            ? viewModel.filterCommandKActions(fallbackActions, query: viewModel.submenuSearchQuery)
             : viewModel.commandKActions
         return actions.enumerated().map { index, action in
             ActionMenuItem(index: index, action: action)
@@ -438,7 +439,9 @@ struct LauncherSpaceMenuView: View {
     }
 
     private var spaces: [SpaceGroup] {
-        viewModel.isSpaceMenuOpen ? viewModel.spaceMenuSpaces : fallbackSpaces
+        viewModel.isSpaceMenuOpen
+            ? viewModel.spaceMenuSpaces
+            : viewModel.filterSpaceGroups(fallbackSpaces, query: viewModel.submenuSearchQuery)
     }
 
     private var showsDisplayName: Bool {

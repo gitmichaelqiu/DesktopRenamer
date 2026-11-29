@@ -20,4 +20,7 @@ struct ThemeColors {
     var separator: Color { Color.primary.opacity(isDark ? 0.10 : 0.12) }
     var bottomBarBg: Color { Color.primary.opacity(isDark ? 0.04 : 0.035) }
     var greenText: Color { Color.green }
+    var greenActionBackground: Color {
+        isDark ? Color(red: 0.16, green: 0.48, blue: 0.26) : Color(red: 0.12, green: 0.44, blue: 0.22)
+    }
 }
