@@ -33,6 +33,23 @@ extension View {
     func launcherFrosted<ShapeType: Shape>(in shape: ShapeType) -> some View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
+
+    func launcherBottomBarShadow() -> some View {
+        modifier(LauncherBottomBarShadow())
+    }
+}
+
+private struct LauncherBottomBarShadow: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.shadow(
+            color: .black.opacity(colorScheme == .dark ? 0.22 : 0.10),
+            radius: 8,
+            x: 0,
+            y: 3
+        )
+    }
 }
 
 private struct LauncherSurface: ViewModifier {
