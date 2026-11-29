@@ -223,6 +223,7 @@ extension LauncherViewModel {
                 HUDWindowController.shared.showAfterLauncherDismissal(
                     message: msg,
                     style: isEnabled ? .success : .failure,
+                    messageCategory: .success,
                     systemImage: icon
                 )
             } else {
@@ -241,6 +242,7 @@ extension LauncherViewModel {
                 HUDWindowController.shared.showAfterLauncherDismissal(
                     message: msg,
                     style: isEnabled ? .success : .failure,
+                    messageCategory: .success,
                     systemImage: icon
                 )
             } else {
@@ -259,6 +261,7 @@ extension LauncherViewModel {
                 HUDWindowController.shared.showAfterLauncherDismissal(
                     message: msg,
                     style: isEnabled ? .success : .failure,
+                    messageCategory: .success,
                     systemImage: icon
                 )
             } else {
