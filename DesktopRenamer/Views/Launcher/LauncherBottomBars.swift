@@ -17,10 +17,14 @@ struct BatchMoveBottomBar: View {
                 viewModel.executeBatchMove()
             } label: {
                 runBatchActionsLabel
+                    .font(LauncherTypography.bar)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, LauncherLayout.bottomBarControlHorizontalPadding)
+                    .frame(height: LauncherLayout.bottomBarControlHeight)
             }
-            .font(LauncherTypography.bar)
-            .buttonStyle(.glassProminent)
-            .tint(colors.greenActionBackground)
+            .buttonStyle(.plain)
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive().tint(colors.greenActionBackground), in: Capsule())
             .transition(.launcherCapsule)
         } else {
             runBatchActionsLabel
