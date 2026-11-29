@@ -98,6 +98,12 @@ extension LauncherViewModel {
         }
         selectedRowIndex = index
     }
+
+    func showAllCommands() {
+        rootCommandSelectionID = nil
+        returnToRootCommandList()
+        requestLauncherFieldFocus()
+    }
     
     func handleTabKey() {
         guard !isLauncherBusy else { return }
@@ -191,6 +197,7 @@ extension LauncherViewModel {
         spaceBarQuery = ""
         selectedRowIndex = 0
         selectedSpaceIndex = 0
+        rootCommandSelectionID = nil
         activeCommand = nil
         stagingWindow = nil
         isSpaceMenuOpen = false

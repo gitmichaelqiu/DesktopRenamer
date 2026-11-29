@@ -186,6 +186,7 @@ struct ExportedSettings: Codable {
     struct LauncherSettings: Codable {
         let automaticallyRankCommands: Bool
         let manualCommandOrder: [String]
+        let showWindowsWhenLauncherOpens: Bool?
 
         @MainActor
         init(viewModel: LauncherViewModel) {
@@ -193,6 +194,7 @@ struct ExportedSettings: Codable {
             manualCommandOrder = viewModel.launcherManualCommandOrder
                 .split(separator: ",")
                 .map(String.init)
+            showWindowsWhenLauncherOpens = viewModel.showWindowsWhenLauncherOpens
         }
     }
 
@@ -423,6 +425,7 @@ enum SettingsImportService {
         }
 
         launcherViewModel.automaticallyRankCommands = settings.launcher.automaticallyRankCommands
+        launcherViewModel.showWindowsWhenLauncherOpens = settings.launcher.showWindowsWhenLauncherOpens ?? false
         let knownCommandIDs = Set(launcherViewModel.allCommands.map(\.id))
         launcherViewModel.launcherManualCommandOrder = settings.launcher.manualCommandOrder
             .filter { knownCommandIDs.contains($0) }

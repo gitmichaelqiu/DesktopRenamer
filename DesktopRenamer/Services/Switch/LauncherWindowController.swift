@@ -218,6 +218,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         // Reset state
         viewModel.resetForPresentation()
         viewModel.prepareDisplayContextForPresentation(cursorDisplayID: SpaceHelper.getCursorDisplayID())
+        if viewModel.showWindowsWhenLauncherOpens,
+           let windowsCommand = viewModel.allCommands.first(where: { $0.type == .listWindows }) {
+            viewModel.activeCommand = windowsCommand
+        }
         
         // A nonactivating panel can become key for text input without making
         // DesktopRenamer the active application. Activating the app here can

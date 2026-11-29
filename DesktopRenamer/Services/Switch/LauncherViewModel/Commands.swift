@@ -37,11 +37,21 @@ extension LauncherViewModel {
     }
 
     var filteredCommands: [LauncherCommand] {
+        let rootCommands = showWindowsWhenLauncherOpens
+            ? allCommands.filter {
+                ![
+                    LauncherCommandType.toggleActiveLabel,
+                    .togglePreviewLabel,
+                    .toggleActiveLabelVisibility,
+                ].contains($0.type)
+            }
+            : allCommands
+
         if searchQuery.isEmpty {
-            return sortCommands(allCommands)
+            return sortCommands(rootCommands)
         } else {
             let query = searchQuery.lowercased()
-            let filtered = allCommands.filter {
+            let filtered = rootCommands.filter {
                 matchesQuery(query, target: $0.title, pinyin: $0.pinyinTitle) ||
                 matchesQuery(query, target: $0.subtitle, pinyin: $0.pinyinSubtitle)
             }
