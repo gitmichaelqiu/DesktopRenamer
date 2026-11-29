@@ -279,6 +279,9 @@ struct ListAreaView: View {
 
     var body: some View {
         let currentSpaceIDsByDisplay = SpaceHelper.getCurrentSpaceIDsByDisplay()
+        let fadeActivationProgress = min(scrollOffset / LauncherLayout.searchBarFadeActivationDistance, 1)
+        let topFadeEnd = LauncherLayout.listTopPaddingWithSearchOverlay
+            + LauncherLayout.searchBarFadeScrollExtension * fadeActivationProgress
 
         VStack(spacing: 0) {
             let showsRootCommands = viewModel.activeCommand == nil || (
@@ -608,10 +611,6 @@ struct ListAreaView: View {
                 }
             }
         }
-        .launcherEdgeFade(
-            top: LauncherLayout.searchBarFadeHeight,
-            topExtension: LauncherLayout.listTopPadding + min(scrollOffset, LauncherLayout.searchBarFadeTailHeight),
-            bottom: LauncherLayout.bottomBarHeight
-        )
+        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.bottomBarHeight)
     }
 }
