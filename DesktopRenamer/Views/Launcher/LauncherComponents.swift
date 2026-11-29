@@ -42,6 +42,8 @@ enum LauncherLayout {
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
+    static let bottomBarShadowHeight: CGFloat = 76
+    static let bottomBarScrollClearance: CGFloat = bottomBarHeight + listBottomPadding
 
     static let keycapSide: CGFloat = 18
     static let keycapCornerRadius: CGFloat = 6
