@@ -90,7 +90,7 @@ struct BatchMoveBottomBar: View {
                 }
             }
             .padding(LauncherLayout.bottomBarCapsulePadding)
-            .launcherFrosted(in: Capsule())
+            .launcherBottomBarSurface(in: Capsule())
             .clipShape(Capsule())
             .launcherBottomBarShadow()
             
@@ -172,7 +172,7 @@ struct BatchMoveBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherFrosted(in: Capsule())
+                .launcherBottomBarSurface(in: Capsule())
                 .clipShape(Capsule())
                 .launcherBottomBarShadow()
             }
@@ -436,7 +436,7 @@ struct SpacesBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
-                .launcherFrosted(in: Capsule())
+                .launcherBottomBarSurface(in: Capsule())
                 .clipShape(Capsule())
                 .launcherBottomBarShadow()
             }

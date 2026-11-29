@@ -34,8 +34,28 @@ extension View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
 
+    func launcherBottomBarSurface<ShapeType: Shape>(in shape: ShapeType) -> some View {
+        modifier(LauncherBottomBarSurface(shape: shape))
+    }
+
     func launcherBottomBarShadow() -> some View {
         modifier(LauncherBottomBarShadow())
+    }
+}
+
+private struct LauncherBottomBarSurface<ShapeType: Shape>: ViewModifier {
+    let shape: ShapeType
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .glassEffect(.clear.interactive(), in: shape)
+                .tint(.clear)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .clipShape(shape)
+        }
     }
 }
 
