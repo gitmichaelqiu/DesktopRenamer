@@ -55,7 +55,11 @@ struct ExportedSettings: Codable {
         switching = SwitchingSettings(spaceManager: spaceManager, gestureManager: gestureManager)
         hotkeys = HotkeySettings(manager: hotkeyManager)
         launcher = LauncherSettings(viewModel: launcherViewModel)
-        general = GeneralSettings(isStatusBarHidden: StatusBarController.isStatusBarHidden)
+        general = GeneralSettings(
+            isStatusBarHidden: StatusBarController.isStatusBarHidden,
+            isHUDEnabled: HUDWindowController.isEnabled,
+            hudMessages: GeneralSettings.HUDMessageSettings()
+        )
     }
 
     struct ExportedSpaceName: Codable {
@@ -194,6 +198,35 @@ struct ExportedSettings: Codable {
 
     struct GeneralSettings: Codable {
         let isStatusBarHidden: Bool
+        let isHUDEnabled: Bool?
+        let hudMessages: HUDMessageSettings?
+
+        struct HUDMessageSettings: Codable {
+            let progress: Bool
+            let information: Bool
+            let success: Bool
+            let warning: Bool
+            let failure: Bool
+
+            @MainActor
+            init() {
+                progress = HUDWindowController.isMessageEnabled(for: .progress)
+                information = HUDWindowController.isMessageEnabled(for: .information)
+                success = HUDWindowController.isMessageEnabled(for: .success)
+                warning = HUDWindowController.isMessageEnabled(for: .warning)
+                failure = HUDWindowController.isMessageEnabled(for: .failure)
+            }
+
+            func isEnabled(for category: HUDMessageCategory) -> Bool {
+                switch category {
+                case .progress: return progress
+                case .information: return information
+                case .success: return success
+                case .warning: return warning
+                case .failure: return failure
+                }
+            }
+        }
     }
 }
 
@@ -398,6 +431,19 @@ enum SettingsImportService {
 
         if StatusBarController.isStatusBarHidden != settings.general.isStatusBarHidden {
             StatusBarController.toggleStatusBar()
+        }
+
+        if let isHUDEnabled = settings.general.isHUDEnabled {
+            UserDefaults.standard.set(isHUDEnabled, forKey: HUDWindowController.isEnabledPreferenceKey)
+            HUDWindowController.shared.handleEnabledPreferenceChange(isHUDEnabled)
+        }
+
+        if let hudMessages = settings.general.hudMessages {
+            for category in HUDMessageCategory.allCases {
+                let isEnabled = hudMessages.isEnabled(for: category)
+                UserDefaults.standard.set(isEnabled, forKey: category.preferenceKey)
+                HUDWindowController.shared.handleMessagePreferenceChange(for: category, isEnabled: isEnabled)
+            }
         }
     }
 

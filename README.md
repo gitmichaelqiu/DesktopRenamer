@@ -110,6 +110,10 @@ You can switch on/off the API in Settings → Advanced.
 
 When enabled in Settings → Switch, unlocking a space automatically restores the windows moved away by its lock. The existing “Restore windows moved by lock” action remains available to restore the full queue manually.
 
+## HUD Messages
+
+Use Settings → General → Show HUD to turn action progress and result messages on or off. When enabled, choose **Customize HUD messages** to toggle progress, information, success, warning, and error messages individually. **Reset to Defaults** restores all message types. Disabling HUD messages does not disable the actions themselves.
+
 ## Batch Window Actions
 
 When a batch operation skips one or more actions, the HUD shows the completed and skipped counts. Select its info button to see which app or window and action failed. The button appears only when a batch has failures.

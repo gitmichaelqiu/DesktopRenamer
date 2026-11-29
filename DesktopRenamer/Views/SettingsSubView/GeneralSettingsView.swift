@@ -13,6 +13,8 @@ struct GeneralSettingsView: View {
     @State private var autoCheckUpdate: Bool = UpdateManager.shared.updaterController.updater.automaticallyChecksForUpdates
     @State private var autoDownloadUpdate: Bool = UpdateManager.shared.updaterController.updater.automaticallyDownloadsUpdates
     @AppStorage("ShowDemoVideos") private var showDemoVideos = true
+    @AppStorage(HUDWindowController.isEnabledPreferenceKey) private var isHUDEnabled = true
+    @State private var showHUDCustomization = false
     @State private var isResetting: Bool = false
     @State private var isAPIEnabled: Bool = SpaceManager.isAPIEnabled
     @State private var isStatusBarHidden: Bool = StatusBarController.isStatusBarHidden
@@ -49,6 +51,28 @@ struct GeneralSettingsView: View {
                             .labelsHidden()
                             .toggleStyle(.switch)
                             .onChange(of: launchAtLogin) { value in toggleLaunchAtLogin(value) }
+                    }
+
+                    Divider()
+
+                    SettingsRow("Show HUD") {
+                        Toggle("", isOn: $isHUDEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .onChange(of: isHUDEnabled) { isEnabled in
+                                HUDWindowController.shared.handleEnabledPreferenceChange(isEnabled)
+                            }
+                    }
+
+                    if isHUDEnabled {
+                        Divider()
+
+                        SettingsRow("Customize HUD messages") {
+                            Button("Customize…") {
+                                showHUDCustomization = true
+                            }
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
 
@@ -176,6 +200,9 @@ struct GeneralSettingsView: View {
                     usageStatistics: spaceAPI.usageStatistics
                 )
             }
+        }
+        .sheet(isPresented: $showHUDCustomization) {
+            HUDCustomizationView()
         }
         .alert(Text(settingsFileErrorTitle), isPresented: $showSettingsFileError) {
             Button("OK", role: .cancel) {}
