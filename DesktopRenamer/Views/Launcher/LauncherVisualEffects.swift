@@ -33,29 +33,6 @@ extension View {
     func launcherFrosted<ShapeType: Shape>(in shape: ShapeType) -> some View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
-
-    func launcherBottomBarChrome<ShapeType: Shape>(in shape: ShapeType) -> some View {
-        modifier(LauncherBottomBarChrome(shape: shape))
-    }
-}
-
-private struct LauncherBottomBarChrome<ShapeType: Shape>: ViewModifier {
-    let shape: ShapeType
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        let borderColor = Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.08)
-        let shadowOpacity = colorScheme == .dark ? 0.30 : 0.20
-
-        content
-            .clipShape(shape)
-            .overlay {
-                shape
-                    .stroke(borderColor, lineWidth: 0.75)
-                    .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 3)
-                    .allowsHitTesting(false)
-            }
-    }
 }
 
 private struct LauncherSurface: ViewModifier {
