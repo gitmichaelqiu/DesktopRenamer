@@ -44,19 +44,16 @@ private struct LauncherBottomBarChrome<ShapeType: Shape>: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let fillColor = Color.white.opacity(colorScheme == .dark ? 0.04 : 0.10)
         let borderColor = Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.08)
         let shadowOpacity = colorScheme == .dark ? 0.30 : 0.20
 
         content
             .clipShape(shape)
-            .background {
-                shape
-                    .fill(fillColor)
-                    .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 3)
-            }
             .overlay {
-                shape.stroke(borderColor, lineWidth: 0.75)
+                shape
+                    .stroke(borderColor, lineWidth: 0.75)
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 3)
+                    .allowsHitTesting(false)
             }
     }
 }
