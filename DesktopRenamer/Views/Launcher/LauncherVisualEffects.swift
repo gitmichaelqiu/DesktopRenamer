@@ -79,12 +79,25 @@ private struct LauncherEdgeFade: ViewModifier {
                 let searchFadeEnd = min(top / height, 1)
                 let topFadeEnd = min((top + topExtension) / height, 1)
                 let bottomFadeStart = max(topFadeEnd, 1 - bottom / height)
+                let searchBarOpacity = LauncherLayout.searchBarContentOpacity
+                let searchFadeInStops: [Gradient.Stop] = (0...4).map { index in
+                    let progress = CGFloat(index) / 4
+                    let easedProgress = progress * progress * (3 - 2 * progress)
+                    return .init(
+                        color: .black.opacity(searchBarOpacity * easedProgress),
+                        location: searchFadeStart * progress
+                    )
+                }
+                let searchFadeOutStops: [Gradient.Stop] = (0...8).map { index in
+                    let progress = CGFloat(index) / 8
+                    let easedProgress = progress * progress * (3 - 2 * progress)
+                    let opacity = searchBarOpacity + (1 - searchBarOpacity) * easedProgress
+                    let location = searchFadeEnd + (topFadeEnd - searchFadeEnd) * progress
+                    return .init(color: .black.opacity(opacity), location: location)
+                }
 
                 LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(LauncherLayout.searchBarContentOpacity), location: searchFadeStart),
-                        .init(color: .black.opacity(LauncherLayout.searchBarContentOpacity), location: searchFadeEnd),
+                    stops: searchFadeInStops + searchFadeOutStops + [
                         .init(color: .black, location: topFadeEnd),
                         .init(color: .black, location: bottomFadeStart),
                         .init(color: .clear, location: 1)
