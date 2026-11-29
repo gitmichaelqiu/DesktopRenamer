@@ -91,6 +91,8 @@ struct BatchMoveBottomBar: View {
             }
             .padding(LauncherLayout.bottomBarCapsulePadding)
             .launcherFrosted(in: Capsule())
+            .clipShape(Capsule())
+            .launcherBottomBarShadow()
             
             Spacer()
             
@@ -172,6 +174,7 @@ struct BatchMoveBottomBar: View {
                 .padding(LauncherLayout.bottomBarCapsulePadding)
                 .launcherFrosted(in: Capsule())
                 .clipShape(Capsule())
+                .launcherBottomBarShadow()
             }
         }
         .padding(.horizontal, LauncherLayout.bottomBarHorizontalPadding)
@@ -435,6 +438,7 @@ struct SpacesBottomBar: View {
                 .padding(LauncherLayout.bottomBarCapsulePadding)
                 .launcherFrosted(in: Capsule())
                 .clipShape(Capsule())
+                .launcherBottomBarShadow()
             }
             .padding(.leading, 12)
             .fixedSize(horizontal: true, vertical: false)
