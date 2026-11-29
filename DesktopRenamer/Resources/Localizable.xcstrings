@@ -92,6 +92,26 @@
         }
       }
     },
+    "%@ — %@ failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@的%2$@操作失败"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
+    },
     "%@ would like to use AppleScript with DesktopRenamer." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1338,6 +1358,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复出厂设置"
+          }
+        }
+      }
+    },
+    "Failed Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败的操作"
           }
         }
       }
@@ -4095,6 +4125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在设置中展示演示视频"
+          }
+        }
+      }
+    },
+    "Show failed actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看失败的操作"
           }
         }
       }

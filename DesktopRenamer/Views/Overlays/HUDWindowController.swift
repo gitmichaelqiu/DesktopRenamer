@@ -2,6 +2,12 @@ import Foundation
 import AppKit
 import SwiftUI
 
+struct HUDActionDetail: Identifiable {
+    let id = UUID()
+    let text: String
+    let appIcon: NSImage?
+}
+
 struct HUDView: View {
     let message: String
     let appIcon: NSImage?
@@ -9,13 +15,17 @@ struct HUDView: View {
     let iconColor: Color
     let buttonTitle: String?
     let buttonAction: (() -> Void)?
+    let actionDetails: [HUDActionDetail]
+    let presentationID: UUID
     let onDismiss: () -> Void
     let onHoverChanged: (Bool) -> Void
+    let onDetailsVisibilityChanged: (Bool) -> Void
     let forceHover: Bool
     let statusTint: HUDStatusTint?
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
+    @State private var isShowingDetails = false
 
     private var foregroundColor: Color {
         colorScheme == .light ? .black : .white
@@ -89,13 +99,77 @@ struct HUDView: View {
                 }
                 .buttonStyle(HUDActionButtonStyle(foregroundColor: foregroundColor))
             }
+
+            if !actionDetails.isEmpty {
+                Button {
+                    isShowingDetails = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(foregroundColor)
+                        .frame(width: 28, height: 28)
+                        .background(foregroundColor.opacity(0.14), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Show failed actions"))
+                .accessibilityLabel(String(localized: "Show failed actions"))
+                .popover(isPresented: $isShowingDetails, arrowEdge: .top) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(String(localized: "Failed Actions"))
+                            .font(.headline)
+
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(actionDetails) { detail in
+                                    HStack(spacing: 10) {
+                                        actionDetailIcon(detail.appIcon)
+
+                                        Text(detail.text)
+                                            .font(.system(size: 12))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                        }
+                        .frame(height: min(max(CGFloat(actionDetails.count) * 34, 60), 272))
+                    }
+                    .padding(14)
+                    .frame(width: 300, alignment: .leading)
+                }
+                .onChange(of: isShowingDetails) { isPresented in
+                    onDetailsVisibilityChanged(isPresented)
+                }
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .contentShape(Capsule())
+        .onChange(of: presentationID) { _ in
+            if isShowingDetails {
+                isShowingDetails = false
+            }
+        }
         .onHover { hovering in
             isHovered = hovering
             onHoverChanged(hovering)
+        }
+    }
+
+    @ViewBuilder
+    private func actionDetailIcon(_ appIcon: NSImage?) -> some View {
+        if let appIcon {
+            Image(nsImage: appIcon)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 24, height: 24)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        } else {
+            Image(systemName: "app.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 24)
         }
     }
 }
@@ -172,6 +246,7 @@ class HUDWindowController: NSWindowController {
     private var legacyTintOverlayView: NSView?
     private var hideDuration: TimeInterval?
     private var isHoveringHUD = false
+    private var isShowingDetails = false
     private var presentationID = UUID()
     private var hideAnimationID: UUID?
     #if DEBUG
@@ -213,7 +288,8 @@ class HUDWindowController: NSWindowController {
         buttonTitle: String? = nil,
         buttonAction: (() -> Void)? = nil,
         autoHide: Bool = true,
-        statusTint: HUDStatusTint? = nil
+        statusTint: HUDStatusTint? = nil,
+        actionDetails: [HUDActionDetail] = []
     ) {
         present(
             message: message,
@@ -223,7 +299,8 @@ class HUDWindowController: NSWindowController {
             buttonTitle: buttonTitle,
             buttonAction: buttonAction,
             autoHide: autoHide,
-            statusTint: statusTint
+            statusTint: statusTint,
+            actionDetails: actionDetails
         )
     }
 
@@ -249,7 +326,8 @@ class HUDWindowController: NSWindowController {
         systemImage: String? = nil,
         buttonTitle: String? = nil,
         buttonAction: (() -> Void)? = nil,
-        statusTint: HUDStatusTint? = nil
+        statusTint: HUDStatusTint? = nil,
+        actionDetails: [HUDActionDetail] = []
     ) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             self?.show(
@@ -259,7 +337,8 @@ class HUDWindowController: NSWindowController {
                 systemImage: systemImage,
                 buttonTitle: buttonTitle,
                 buttonAction: buttonAction,
-                statusTint: statusTint
+                statusTint: statusTint,
+                actionDetails: actionDetails
             )
         }
     }
@@ -272,7 +351,8 @@ class HUDWindowController: NSWindowController {
         buttonTitle: String? = nil,
         buttonAction: (() -> Void)? = nil,
         autoHide: Bool = true,
-        statusTint: HUDStatusTint? = nil
+        statusTint: HUDStatusTint? = nil,
+        actionDetails: [HUDActionDetail] = []
     ) {
         present(
             message: message,
@@ -282,7 +362,8 @@ class HUDWindowController: NSWindowController {
             buttonTitle: buttonTitle,
             buttonAction: buttonAction,
             autoHide: autoHide,
-            statusTint: statusTint
+            statusTint: statusTint,
+            actionDetails: actionDetails
         )
     }
 
@@ -294,7 +375,8 @@ class HUDWindowController: NSWindowController {
         buttonTitle: String?,
         buttonAction: (() -> Void)?,
         autoHide: Bool,
-        statusTint: HUDStatusTint?
+        statusTint: HUDStatusTint?,
+        actionDetails: [HUDActionDetail]
     ) {
         guard let panel = window as? HUDNSPanel else { return }
 
@@ -305,9 +387,10 @@ class HUDWindowController: NSWindowController {
         hideTimer = nil
         hideDuration = nil
         isHoveringHUD = false
+        isShowingDetails = false
         
-        panel.isInteractive = (buttonTitle != nil)
-        panel.becomesKeyOnlyIfNeeded = (buttonTitle != nil)
+        panel.isInteractive = buttonTitle != nil || !actionDetails.isEmpty
+        panel.becomesKeyOnlyIfNeeded = panel.isInteractive
 
         let hudView = HUDView(
             message: message,
@@ -319,8 +402,13 @@ class HUDWindowController: NSWindowController {
                 buttonAction?()
                 self.hideWithAnimation()
             },
+            actionDetails: actionDetails,
+            presentationID: presentationID,
             onDismiss: { [weak self] in self?.hideWithAnimation() },
             onHoverChanged: { [weak self] hovering in self?.handleHoverChange(hovering) },
+            onDetailsVisibilityChanged: { [weak self] showing in
+                self?.handleDetailsVisibilityChange(showing)
+            },
             forceHover: {
                 #if DEBUG
                 self.forceHoverPreview
@@ -421,7 +509,7 @@ class HUDWindowController: NSWindowController {
         animateAlpha(1.0, on: panel, duration: 0.08)
 
         if autoHide {
-            let duration = (buttonTitle != nil) ? 5.0 : 1.8
+            let duration = (buttonTitle != nil || !actionDetails.isEmpty) ? 5.0 : 1.8
             hideDuration = duration
             scheduleHide(after: duration)
         }
@@ -431,7 +519,19 @@ class HUDWindowController: NSWindowController {
         isHoveringHUD = hovering
         guard let hideDuration else { return }
 
-        if hovering {
+        if hovering || isShowingDetails {
+            hideTimer?.invalidate()
+            hideTimer = nil
+        } else {
+            scheduleHide(after: hideDuration)
+        }
+    }
+
+    private func handleDetailsVisibilityChange(_ showing: Bool) {
+        isShowingDetails = showing
+        guard let hideDuration else { return }
+
+        if showing || isHoveringHUD {
             hideTimer?.invalidate()
             hideTimer = nil
         } else {
@@ -446,7 +546,7 @@ class HUDWindowController: NSWindowController {
 
     private func scheduleHide(after duration: TimeInterval) {
         hideTimer?.invalidate()
-        guard !isHoveringHUD else { return }
+        guard !isHoveringHUD, !isShowingDetails else { return }
         hideTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
             self?.hideWithAnimation()
         }
