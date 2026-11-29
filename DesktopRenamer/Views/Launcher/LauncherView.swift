@@ -12,7 +12,7 @@ struct LauncherView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 // Header (Typing Bar)
                 HStack(spacing: 0) {
                     Image(systemName: "magnifyingglass")
@@ -199,6 +199,7 @@ struct LauncherView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, LauncherLayout.searchBarTopPadding)
                 .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
+                .zIndex(1)
 
                 ZStack(alignment: .bottom) {
                     Group {
@@ -316,7 +317,7 @@ struct ListAreaView: View {
                                 }
                             }
                             .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                            .padding(.top, LauncherLayout.listTopPadding)
+                            .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                             .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
                         }
                         .scrollIndicators(.hidden)
@@ -376,7 +377,7 @@ struct ListAreaView: View {
                                     }
                                 }
                                 .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                .padding(.top, LauncherLayout.listTopPadding)
+                                .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                 .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
                             }
                             .scrollIndicators(.hidden)
@@ -443,7 +444,7 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
                                 }
                                 .scrollIndicators(.hidden)
@@ -500,7 +501,7 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
                                 }
                                 .scrollIndicators(.hidden)
@@ -571,7 +572,7 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
                                 }
                                 .scrollIndicators(.hidden)
