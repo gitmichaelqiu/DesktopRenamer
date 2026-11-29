@@ -12,7 +12,7 @@ struct LauncherView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 // Header (Typing Bar)
                 HStack(spacing: 0) {
                     Image(systemName: "magnifyingglass")
@@ -195,67 +195,69 @@ struct LauncherView: View {
                             .transition(.opacity)
                     }
                 }
-                .frame(height: 44)
+                .frame(height: LauncherLayout.searchBarHeight)
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
+                .padding(.top, LauncherLayout.searchBarTopPadding)
                 .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
+                .zIndex(1)
 
-                // Keep the footer as a sibling of the list so the scroll view reserves its height.
-                Group {
-                if viewModel.activeCommand?.type == .renameCurrentSpace {
-                    VStack(spacing: 12) {
-                        Spacer()
-                        Image(systemName: "pencil.line")
-                            .font(.system(size: 28, weight: .light))
-                            .foregroundColor(.secondary)
-                        
-                        Text(verbatim: String(localized: "Rename Current Space"))
-                            .font(.body)
-                            .foregroundColor(.primary)
- 
-                        Text(verbatim: String(localized: "Type a new name above and press Enter to save"))
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                        Spacer()
+                ZStack(alignment: .bottom) {
+                    Group {
+                        if viewModel.activeCommand?.type == .renameCurrentSpace {
+                            VStack(spacing: 12) {
+                                Spacer()
+                                Image(systemName: "pencil.line")
+                                    .font(.system(size: 28, weight: .light))
+                                    .foregroundColor(.secondary)
+
+                                Text(verbatim: String(localized: "Rename Current Space"))
+                                    .font(.body)
+                                    .foregroundColor(.primary)
+
+                                Text(verbatim: String(localized: "Type a new name above and press Enter to save"))
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                            }
+                            .frame(maxHeight: .infinity)
+                            .frame(maxWidth: .infinity)
+                        } else if viewModel.isExecutingBatchMove {
+                            VStack(spacing: 16) {
+                                ProgressView()
+                                    .scaleEffect(1.2)
+                                Text(verbatim: String(localized: "Executing batch window moves..."))
+                                    .font(.body)
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxHeight: .infinity)
+                            .frame(maxWidth: .infinity)
+                        } else if viewModel.isExecutingAction {
+                            VStack(spacing: 16) {
+                                ProgressView()
+                                    .scaleEffect(1.2)
+                                Text(verbatim: String(localized: "Executing action..."))
+                                    .font(.body)
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxHeight: .infinity)
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
+                                .frame(maxHeight: .infinity)
+                                .allowsHitTesting(!viewModel.isRearrangingSpace)
+                        }
                     }
-                    .frame(maxHeight: .infinity)
-                    .frame(maxWidth: .infinity)
-                } else if viewModel.isExecutingBatchMove {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .scaleEffect(1.2)
-                        Text(verbatim: String(localized: "Executing batch window moves..."))
-                            .font(.body)
-                            .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    if viewModel.activeCommand == nil {
+                        SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
+                    } else if viewModel.activeCommand?.type == .batchMoveWindows {
+                        BatchMoveBottomBar(viewModel: viewModel)
+                    } else {
+                        CommandBottomBar(viewModel: viewModel)
                     }
-                    .frame(maxHeight: .infinity)
-                    .frame(maxWidth: .infinity)
-                } else if viewModel.isExecutingAction {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .scaleEffect(1.2)
-                        Text(verbatim: String(localized: "Executing action..."))
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxHeight: .infinity)
-                    .frame(maxWidth: .infinity)
-                } else {
-                    ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
-                        .frame(maxHeight: .infinity)
-                        .allowsHitTesting(!viewModel.isRearrangingSpace)
-                }
-                
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if viewModel.activeCommand == nil {
-                    SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
-                } else if viewModel.activeCommand?.type == .batchMoveWindows {
-                    BatchMoveBottomBar(viewModel: viewModel)
-                } else {
-                    CommandBottomBar(viewModel: viewModel)
-                }
             }
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
@@ -269,6 +271,7 @@ struct ListAreaView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    @State private var scrollOffset: CGFloat = 0
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -276,6 +279,9 @@ struct ListAreaView: View {
 
     var body: some View {
         let currentSpaceIDsByDisplay = SpaceHelper.getCurrentSpaceIDsByDisplay()
+        let fadeActivationProgress = min(scrollOffset / LauncherLayout.searchBarFadeActivationDistance, 1)
+        let topFadeEnd = LauncherLayout.listTopPaddingWithSearchOverlay
+            + LauncherLayout.searchBarFadeScrollExtension * fadeActivationProgress
 
         VStack(spacing: 0) {
             let showsRootCommands = viewModel.activeCommand == nil || (
@@ -311,10 +317,12 @@ struct ListAreaView: View {
                                 }
                             }
                             .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                            .padding(.top, LauncherLayout.listTopPadding)
-                            .padding(.bottom, LauncherLayout.listBottomPadding)
+                            .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+                            .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                            .launcherScrollContentPosition()
                         }
                         .scrollIndicators(.hidden)
+                        .launcherScrollOffset { scrollOffset = $0 }
                         .onChange(of: viewModel.selectedRowIndex) { index in
                             if viewModel.isKeyboardSelection {
                                 withAnimation(.easeInOut(duration: 0.12)) {
@@ -371,10 +379,12 @@ struct ListAreaView: View {
                                     }
                                 }
                                 .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                .padding(.top, LauncherLayout.listTopPadding)
-                                .padding(.bottom, LauncherLayout.listBottomPadding)
+                                .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+                                .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                .launcherScrollContentPosition()
                             }
                             .scrollIndicators(.hidden)
+                            .launcherScrollOffset { scrollOffset = $0 }
                             .onChange(of: viewModel.selectedRowIndex) { index in
                                 if viewModel.isKeyboardSelection {
                                     withAnimation(.easeInOut(duration: 0.12)) {
@@ -438,10 +448,12 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
-                                    .padding(.bottom, LauncherLayout.listBottomPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+                                    .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         withAnimation(.easeInOut(duration: 0.12)) {
@@ -495,10 +507,12 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
-                                    .padding(.bottom, LauncherLayout.listBottomPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+                                    .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         guard let itemID = sections
@@ -566,10 +580,12 @@ struct ListAreaView: View {
                                         }
                                     }
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
-                                    .padding(.top, LauncherLayout.listTopPadding)
-                                    .padding(.bottom, LauncherLayout.listBottomPadding)
+                                    .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+                                    .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         guard viewModel.batchMoveSelectableItems.indices.contains(index) else { return }
@@ -595,5 +611,6 @@ struct ListAreaView: View {
                 }
             }
         }
+        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.bottomBarHeight)
     }
 }

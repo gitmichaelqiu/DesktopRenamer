@@ -304,8 +304,6 @@ extension LauncherViewModel {
 
     func dismissRenameSubmenu() {
         renameTargetSpace = nil
-        renameInputText = ""
-        submenuSearchQuery = ""
     }
 
     func executeRenameSubmenu() {

@@ -48,8 +48,6 @@ extension LauncherViewModel {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
             isSpaceMenuOpen = false
-            spaceMenuSelectedIndex = 0
-            submenuSearchQuery = ""
             if stagingWindow != nil {
                 let stagedWindowID = stagingWindow?.id
                 stagingWindow = nil
@@ -72,7 +70,6 @@ extension LauncherViewModel {
             stagingWindow = nil
             isStagingForRestoreTo = false
             isExecutingRestoreToImmediately = false
-            submenuSearchQuery = ""
             if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
                 restoreBatchMoveSelection(
                     toWindowID: stagedWindowID,
@@ -210,6 +207,15 @@ extension LauncherViewModel {
 
     func requestLauncherFieldFocus() {
         requestFocusNotification(named: "FocusLauncherTextField")
+    }
+
+    func finishSubmenuDismissal() {
+        guard !isSubmenuOpen else { return }
+
+        submenuSearchQuery = ""
+        renameInputText = ""
+        spaceMenuSelectedIndex = 0
+        commandKSelectedIndex = 0
     }
 
     func requestSubmenuFieldFocus() {

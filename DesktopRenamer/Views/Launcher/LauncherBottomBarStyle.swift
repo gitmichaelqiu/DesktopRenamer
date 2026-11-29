@@ -28,9 +28,7 @@ struct BottomBarCapsule: ViewModifier {
 
     @State private var isHovered: Bool = false
 
-    var greenBgColor: Color {
-        colorScheme == .dark ? Color(red: 0.16, green: 0.48, blue: 0.26) : Color(red: 0.12, green: 0.44, blue: 0.22)
-    }
+    var greenBgColor: Color { ThemeColors(isDark: colorScheme == .dark).greenActionBackground }
 
     func body(content: Content) -> some View {
         let selectionFill = isGreen
