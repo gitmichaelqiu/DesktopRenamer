@@ -43,7 +43,7 @@ struct HUDCustomizationView: View {
 
                         HUDMessageToggleRow(
                             "Success",
-                            description: "Confirmations such as “Switched to Desktop 2” or “Completed 3 operations.”",
+                            description: "Confirmations such as “Switched to Desktop 2,” “Completed 3 operations,” or “Active Space Label: Disabled.”",
                             isEnabled: $isSuccessEnabled
                         )
 

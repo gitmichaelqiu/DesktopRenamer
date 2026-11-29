@@ -334,6 +334,7 @@ class HUDWindowController: NSWindowController {
     func show(
         message: String,
         style: HUDPresentationStyle,
+        messageCategory: HUDMessageCategory? = nil,
         appIcon: NSImage? = nil,
         systemImage: String? = nil,
         buttonTitle: String? = nil,
@@ -344,7 +345,7 @@ class HUDWindowController: NSWindowController {
     ) {
         present(
             message: message,
-            messageCategory: autoHide ? style.messageCategory : .progress,
+            messageCategory: messageCategory ?? (autoHide ? style.messageCategory : .progress),
             systemImage: systemImage,
             iconColor: style.iconColor,
             appIcon: appIcon ?? (systemImage == nil ? NSApp.applicationIconImage : nil),
@@ -374,6 +375,7 @@ class HUDWindowController: NSWindowController {
     func showAfterLauncherDismissal(
         message: String,
         style: HUDPresentationStyle,
+        messageCategory: HUDMessageCategory? = nil,
         appIcon: NSImage? = nil,
         systemImage: String? = nil,
         buttonTitle: String? = nil,
@@ -385,6 +387,7 @@ class HUDWindowController: NSWindowController {
             self?.show(
                 message: message,
                 style: style,
+                messageCategory: messageCategory,
                 appIcon: appIcon,
                 systemImage: systemImage,
                 buttonTitle: buttonTitle,

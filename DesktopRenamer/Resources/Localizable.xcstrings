@@ -834,12 +834,12 @@
         }
       }
     },
-    "Confirmations such as “Switched to Desktop 2” or “Completed 3 operations.”" : {
+    "Confirmations such as “Switched to Desktop 2,” “Completed 3 operations,” or “Active Space Label: Disabled.”" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认消息，例如“已切换到桌面 2”或“已完成 3 项操作”。"
+            "value" : "确认消息，例如“已切换到桌面 2”、“已完成 3 项操作”或“当前桌面标签：已禁用”。"
           }
         }
       }
