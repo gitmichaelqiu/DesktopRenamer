@@ -48,12 +48,16 @@ private struct LauncherEdgeFade: ViewModifier {
         content.mask {
             GeometryReader { geometry in
                 let height = max(geometry.size.height, 1)
-                let topFadeEnd = min(top / height, 1)
+                let searchFadeStart = min(LauncherLayout.searchBarTopPadding / height, 1)
+                let searchFadeEnd = min(top / height, 1)
+                let topFadeEnd = min((top + LauncherLayout.searchBarFadeTailHeight) / height, 1)
                 let bottomFadeStart = max(topFadeEnd, 1 - bottom / height)
 
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(LauncherLayout.searchBarContentOpacity), location: searchFadeStart),
+                        .init(color: .black.opacity(LauncherLayout.searchBarContentOpacity), location: searchFadeEnd),
                         .init(color: .black, location: topFadeEnd),
                         .init(color: .black, location: bottomFadeStart),
                         .init(color: .clear, location: 1)
