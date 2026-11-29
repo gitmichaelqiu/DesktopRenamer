@@ -69,6 +69,8 @@ struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
 private struct LauncherEdgeFade: ViewModifier {
     let topFadeEnd: CGFloat
     let bottom: CGFloat
+    private let topFadeOpacityExponent = 2.0
+    private let bottomFadeOpacityExponent = 1.35
 
     func body(content: Content) -> some View {
         content.mask {
@@ -80,14 +82,14 @@ private struct LauncherEdgeFade: ViewModifier {
                     let progress = CGFloat(index) / 16
                     let easedProgress = smoothstep(progress)
                     return .init(
-                        color: .black.opacity(strengthenedOpacity(easedProgress)),
+                        color: .black.opacity(strengthenedOpacity(easedProgress, exponent: topFadeOpacityExponent)),
                         location: topFadeEndLocation * progress
                     )
                 }
                 let bottomFadeStops: [Gradient.Stop] = (0...16).map { index in
                     let progress = CGFloat(index) / 16
                     let easedProgress = smoothstep(progress)
-                    let opacity = strengthenedOpacity(1 - easedProgress)
+                    let opacity = strengthenedOpacity(1 - easedProgress, exponent: bottomFadeOpacityExponent)
                     return .init(
                         color: .black.opacity(opacity),
                         location: bottomFadeStart + (1 - bottomFadeStart) * progress
@@ -107,8 +109,8 @@ private struct LauncherEdgeFade: ViewModifier {
         progress * progress * (3 - 2 * progress)
     }
 
-    private func strengthenedOpacity(_ opacity: CGFloat) -> CGFloat {
-        CGFloat(pow(Double(opacity), 1.35))
+    private func strengthenedOpacity(_ opacity: CGFloat, exponent: Double) -> CGFloat {
+        CGFloat(pow(Double(opacity), exponent))
     }
 }
 
