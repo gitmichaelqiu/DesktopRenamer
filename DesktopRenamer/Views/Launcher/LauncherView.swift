@@ -245,10 +245,6 @@ struct LauncherView: View {
                             ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
                                 .frame(maxHeight: .infinity)
                                 .allowsHitTesting(!viewModel.isRearrangingSpace)
-                                .launcherEdgeFade(
-                                    top: LauncherLayout.searchBarFadeHeight,
-                                    bottom: LauncherLayout.bottomBarHeight
-                                )
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -275,6 +271,7 @@ struct ListAreaView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    @State private var scrollOffset: CGFloat = 0
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -319,8 +316,10 @@ struct ListAreaView: View {
                             .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                             .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                             .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                            .launcherScrollContentPosition()
                         }
                         .scrollIndicators(.hidden)
+                        .launcherScrollOffset { scrollOffset = $0 }
                         .onChange(of: viewModel.selectedRowIndex) { index in
                             if viewModel.isKeyboardSelection {
                                 withAnimation(.easeInOut(duration: 0.12)) {
@@ -379,8 +378,10 @@ struct ListAreaView: View {
                                 .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                 .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                 .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                .launcherScrollContentPosition()
                             }
                             .scrollIndicators(.hidden)
+                            .launcherScrollOffset { scrollOffset = $0 }
                             .onChange(of: viewModel.selectedRowIndex) { index in
                                 if viewModel.isKeyboardSelection {
                                     withAnimation(.easeInOut(duration: 0.12)) {
@@ -446,8 +447,10 @@ struct ListAreaView: View {
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         withAnimation(.easeInOut(duration: 0.12)) {
@@ -503,8 +506,10 @@ struct ListAreaView: View {
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         guard let itemID = sections
@@ -574,8 +579,10 @@ struct ListAreaView: View {
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .launcherScrollContentPosition()
                                 }
                                 .scrollIndicators(.hidden)
+                                .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         guard viewModel.batchMoveSelectableItems.indices.contains(index) else { return }
@@ -601,5 +608,10 @@ struct ListAreaView: View {
                 }
             }
         }
+        .launcherEdgeFade(
+            top: LauncherLayout.searchBarFadeHeight,
+            topExtension: LauncherLayout.listTopPadding + min(scrollOffset, LauncherLayout.searchBarFadeTailHeight),
+            bottom: LauncherLayout.bottomBarHeight
+        )
     }
 }

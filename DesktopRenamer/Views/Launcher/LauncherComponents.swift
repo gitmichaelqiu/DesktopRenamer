@@ -35,6 +35,7 @@ enum LauncherLayout {
     static let searchBarFadeHeight: CGFloat = searchBarHeight + searchBarTopPadding
     static let searchBarFadeTailHeight: CGFloat = 16
     static let searchBarContentOpacity: CGFloat = 0.55
+    static let listScrollCoordinateSpace = "launcher-list-scroll"
 
     static let listTopPadding: CGFloat = 4
     static let listTopPaddingWithSearchOverlay: CGFloat = searchBarFadeHeight + listTopPadding

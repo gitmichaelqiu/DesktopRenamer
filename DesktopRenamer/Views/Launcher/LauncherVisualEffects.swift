@@ -34,14 +34,41 @@ extension View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
 
-    func launcherEdgeFade(top: CGFloat, bottom: CGFloat) -> some View {
-        modifier(LauncherEdgeFade(top: top, bottom: bottom))
+    func launcherEdgeFade(top: CGFloat, topExtension: CGFloat, bottom: CGFloat) -> some View {
+        modifier(LauncherEdgeFade(top: top, topExtension: topExtension, bottom: bottom))
+    }
+
+    func launcherScrollContentPosition() -> some View {
+        background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: LauncherScrollOffsetPreferenceKey.self,
+                    value: geometry.frame(in: .named(LauncherLayout.listScrollCoordinateSpace)).minY
+                )
+            }
+        }
+    }
+
+    func launcherScrollOffset(_ onChange: @escaping (CGFloat) -> Void) -> some View {
+        coordinateSpace(name: LauncherLayout.listScrollCoordinateSpace)
+            .onPreferenceChange(LauncherScrollOffsetPreferenceKey.self) { contentMinY in
+                onChange(max(-contentMinY, 0))
+            }
+    }
+}
+
+struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
 /// Fades list rows beneath the floating search bar and footer.
 private struct LauncherEdgeFade: ViewModifier {
     let top: CGFloat
+    let topExtension: CGFloat
     let bottom: CGFloat
 
     func body(content: Content) -> some View {
@@ -50,7 +77,7 @@ private struct LauncherEdgeFade: ViewModifier {
                 let height = max(geometry.size.height, 1)
                 let searchFadeStart = min(LauncherLayout.searchBarTopPadding / height, 1)
                 let searchFadeEnd = min(top / height, 1)
-                let topFadeEnd = min((top + LauncherLayout.searchBarFadeTailHeight) / height, 1)
+                let topFadeEnd = min((top + topExtension) / height, 1)
                 let bottomFadeStart = max(topFadeEnd, 1 - bottom / height)
 
                 LinearGradient(
