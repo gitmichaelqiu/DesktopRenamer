@@ -112,7 +112,7 @@ When enabled in Settings → Switch, unlocking a space automatically restores th
 
 ## HUD Messages
 
-Use Settings → General → Show HUD to turn action progress and result messages on or off. Disabling HUD messages does not disable the actions themselves.
+Use Settings → General → Show HUD to turn action progress and result messages on or off. When enabled, choose **Customize HUD messages** to toggle progress, information, success, warning, and error messages individually. **Reset to Defaults** restores all message types. Disabling HUD messages does not disable the actions themselves.
 
 ## Batch Window Actions
 
