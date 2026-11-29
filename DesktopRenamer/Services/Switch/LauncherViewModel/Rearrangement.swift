@@ -51,14 +51,6 @@ extension LauncherViewModel {
                 self.selectedRowIndex = self.filteredSpaces.firstIndex { $0.id == sourceID } ?? self.selectedRowIndex
             }
             manager.refreshSpaceState()
-            let message: String
-            switch direction {
-            case .up:
-                message = String(format: String(localized: "%@ moved up"), sourceSpace.name)
-            case .down:
-                message = String(format: String(localized: "%@ moved down"), sourceSpace.name)
-            }
-            HUDWindowController.shared.show(message: message, style: .success)
             self.startNextQueuedRearrangement()
         }
 
