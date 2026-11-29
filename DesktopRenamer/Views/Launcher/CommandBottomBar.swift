@@ -7,6 +7,20 @@ struct CommandBottomBar: View {
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
     }
+
+    private var showsActionCapsule: Bool {
+        guard !viewModel.isLoadingData,
+              let type = viewModel.activeCommand?.type else {
+            return false
+        }
+
+        switch type {
+        case .switchToDesktop, .moveWindow, .listWindows, .renameCurrentSpace:
+            return true
+        default:
+            return false
+        }
+    }
     
     var body: some View {
         HStack(spacing: 8) {
@@ -46,7 +60,7 @@ struct CommandBottomBar: View {
             Spacer()
             
             // Right side: Context-sensitive actions
-            if let type = viewModel.activeCommand?.type {
+            if showsActionCapsule, let type = viewModel.activeCommand?.type {
                 HStack(spacing: 2) {
                     switch type {
                 case .switchToDesktop:
@@ -138,6 +152,7 @@ struct CommandBottomBar: View {
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
                 .launcherFrosted(in: Capsule())
+                .clipShape(Capsule())
             }
         }
         .padding(.horizontal, LauncherLayout.bottomBarHorizontalPadding)
