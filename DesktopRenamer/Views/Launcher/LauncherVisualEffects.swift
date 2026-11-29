@@ -33,28 +33,36 @@ extension View {
     func launcherFrosted<ShapeType: Shape>(in shape: ShapeType) -> some View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
+
+    func launcherEdgeFade(top: CGFloat, bottom: CGFloat) -> some View {
+        modifier(LauncherEdgeFade(top: top, bottom: bottom))
+    }
 }
 
-struct LauncherBottomBarShadow: View {
-    @Environment(\.colorScheme) private var colorScheme
+/// Fades list rows beneath the floating search bar and footer.
+private struct LauncherEdgeFade: ViewModifier {
+    let top: CGFloat
+    let bottom: CGFloat
 
-    var body: some View {
-        let shadowOpacity = colorScheme == .dark ? 0.56 : 0.28
+    func body(content: Content) -> some View {
+        content.mask {
+            GeometryReader { geometry in
+                let height = max(geometry.size.height, 1)
+                let topFadeEnd = min(top / height, 1)
+                let bottomFadeStart = max(topFadeEnd, 1 - bottom / height)
 
-        LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .black.opacity(shadowOpacity * 0.12), location: 0.35),
-                .init(color: .black.opacity(shadowOpacity * 0.5), location: 0.72),
-                .init(color: .black.opacity(shadowOpacity), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: LauncherLayout.bottomBarShadowHeight)
-        .frame(maxWidth: .infinity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: topFadeEnd),
+                        .init(color: .black, location: bottomFadeStart),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        }
     }
 }
 
