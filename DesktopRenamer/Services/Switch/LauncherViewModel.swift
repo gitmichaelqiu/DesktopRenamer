@@ -173,8 +173,6 @@ enum DesktopRearrangementDirection {
         didSet {
             if commandKTargetWindow != nil {
                 commandKSelectedIndex = 0
-            } else if oldValue != nil {
-                submenuSearchQuery = ""
             }
         }
     }
@@ -182,19 +180,11 @@ enum DesktopRearrangementDirection {
         didSet {
             if commandKTargetSpace != nil {
                 commandKSelectedIndex = 0
-            } else if oldValue != nil {
-                submenuSearchQuery = ""
             }
         }
     }
     @Published var renameTargetSpace: SpaceGroup? = nil
-    @Published var isSpaceMenuOpen: Bool = false {
-        didSet {
-            if !isSpaceMenuOpen, oldValue {
-                submenuSearchQuery = ""
-            }
-        }
-    }
+    @Published var isSpaceMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
     @Published var commandKSelectedIndex: Int = 0
     @Published var isStagingForRestoreTo: Bool = false
