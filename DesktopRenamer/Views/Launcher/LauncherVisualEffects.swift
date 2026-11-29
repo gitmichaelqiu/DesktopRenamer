@@ -78,23 +78,37 @@ private struct LauncherEdgeFade: ViewModifier {
                 let bottomFadeStart = max(topFadeEndLocation, 1 - bottom / height)
                 let topFadeStops: [Gradient.Stop] = (0...16).map { index in
                     let progress = CGFloat(index) / 16
-                    let easedProgress = progress * progress * (3 - 2 * progress)
+                    let easedProgress = smoothstep(progress)
                     return .init(
-                        color: .black.opacity(easedProgress),
+                        color: .black.opacity(strengthenedOpacity(easedProgress)),
                         location: topFadeEndLocation * progress
+                    )
+                }
+                let bottomFadeStops: [Gradient.Stop] = (0...16).map { index in
+                    let progress = CGFloat(index) / 16
+                    let easedProgress = smoothstep(progress)
+                    let opacity = strengthenedOpacity(1 - easedProgress)
+                    return .init(
+                        color: .black.opacity(opacity),
+                        location: bottomFadeStart + (1 - bottomFadeStart) * progress
                     )
                 }
 
                 LinearGradient(
-                    stops: topFadeStops + [
-                        .init(color: .black, location: bottomFadeStart),
-                        .init(color: .clear, location: 1)
-                    ],
+                    stops: topFadeStops + bottomFadeStops,
                     startPoint: .top,
                     endPoint: .bottom
                 )
             }
         }
+    }
+
+    private func smoothstep(_ progress: CGFloat) -> CGFloat {
+        progress * progress * (3 - 2 * progress)
+    }
+
+    private func strengthenedOpacity(_ opacity: CGFloat) -> CGFloat {
+        CGFloat(pow(Double(opacity), 1.35))
     }
 }
 
