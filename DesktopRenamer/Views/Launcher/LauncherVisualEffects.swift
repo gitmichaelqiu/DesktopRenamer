@@ -39,7 +39,7 @@ struct LauncherBottomBarShadow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let shadowOpacity = colorScheme == .dark ? 0.38 : 0.18
+        let shadowOpacity = colorScheme == .dark ? 0.56 : 0.28
 
         LinearGradient(
             stops: [
