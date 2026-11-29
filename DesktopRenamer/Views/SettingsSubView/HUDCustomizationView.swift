@@ -27,7 +27,7 @@ struct HUDCustomizationView: View {
                     SettingsSection("Message Types") {
                         HUDMessageToggleRow(
                             "Progress",
-                            description: "Messages shown while an operation is running.",
+                            description: "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”",
                             isEnabled: $isProgressEnabled
                         )
 
@@ -35,7 +35,7 @@ struct HUDCustomizationView: View {
 
                         HUDMessageToggleRow(
                             "Information",
-                            description: "Neutral updates, such as reloading space labels.",
+                            description: "Notices such as “Space Labels Reloaded” after reloading labels.",
                             isEnabled: $isInformationEnabled
                         )
 
@@ -43,7 +43,7 @@ struct HUDCustomizationView: View {
 
                         HUDMessageToggleRow(
                             "Success",
-                            description: "Confirmation after an operation succeeds.",
+                            description: "Confirmations such as “Switched to Desktop 2” or “Completed 3 operations.”",
                             isEnabled: $isSuccessEnabled
                         )
 
@@ -51,7 +51,7 @@ struct HUDCustomizationView: View {
 
                         HUDMessageToggleRow(
                             "Warnings",
-                            description: "Partial results, such as batch actions with skipped items.",
+                            description: "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons.",
                             isEnabled: $isWarningEnabled
                         )
 
@@ -59,7 +59,7 @@ struct HUDCustomizationView: View {
 
                         HUDMessageToggleRow(
                             "Errors",
-                            description: "Messages shown when an action fails.",
+                            description: "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”",
                             isEnabled: $isFailureEnabled
                         )
                     }
