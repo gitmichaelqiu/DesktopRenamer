@@ -70,12 +70,12 @@ extension LauncherViewModel {
 
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
+        } else if isLauncherOptionsMenuOpen {
+            isLauncherOptionsMenuOpen = false
         } else if commandKTargetWindow != nil {
             commandKTargetWindow = nil
         } else if commandKTargetSpace != nil {
             commandKTargetSpace = nil
-        } else if isLauncherOptionsMenuOpen {
-            isLauncherOptionsMenuOpen = false
         } else if isBottomBarFocused {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
@@ -140,13 +140,17 @@ extension LauncherViewModel {
     }
 
     func toggleLauncherOptionsMenu() {
-        guard !isLauncherBusy else { return }
+        guard !isLauncherBusy, stagingWindow == nil else { return }
         if isLauncherOptionsMenuOpen {
             isLauncherOptionsMenuOpen = false
             return
         }
 
         isBottomBarFocused = false
+        dismissRenameSubmenu()
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
+        isSpaceMenuOpen = false
         submenuSearchQuery = ""
         commandKSelectedIndex = 0
         isLauncherOptionsMenuOpen = true
