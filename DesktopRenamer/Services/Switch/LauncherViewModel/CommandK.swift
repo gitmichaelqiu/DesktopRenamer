@@ -408,7 +408,7 @@ extension LauncherViewModel {
             commandKTargetWindow = nil
         case .unstageWindowAction:
             guard isListWindows, showWindowsWhenLauncherOpens else { return }
-            stagedMoves.removeValue(forKey: window.id)
+            unstageListWindowAction(for: window)
             commandKTargetWindow = nil
         case .window(let actionType):
             commandKTargetWindow = nil
@@ -434,7 +434,35 @@ extension LauncherViewModel {
 
     func stageListWindowAction(_ window: WindowEntry, actionType: BatchStagedActionType) {
         guard activeCommand?.type == .listWindows, showWindowsWhenLauncherOpens else { return }
+        selectedListWindowID = window.id
         stagedMoves[window.id] = BatchStagedAction(window: window, actionType: actionType)
+        reconcileListWindowsSelection()
+    }
+
+    func unstageSelectedListWindowAction() {
+        unstageListWindowAction()
+    }
+
+    private func unstageListWindowAction(for targetWindow: WindowEntry? = nil) {
+        guard activeCommand?.type == .listWindows,
+              showWindowsWhenLauncherOpens,
+              !stagedMoves.isEmpty else {
+            return
+        }
+
+        let selectedStagedWindow = selectedWindowForListWindows.flatMap { window in
+            stagedMoves[window.id] == nil ? nil : window
+        }
+        let firstVisibleStagedWindow = filteredWindows.first { stagedMoves[$0.id] != nil }
+        guard let window = targetWindow.flatMap({ stagedMoves[$0.id] == nil ? nil : $0 })
+                ?? selectedStagedWindow
+                ?? firstVisibleStagedWindow else {
+            return
+        }
+
+        selectedListWindowID = window.id
+        stagedMoves.removeValue(forKey: window.id)
+        reconcileListWindowsSelection()
     }
 
     /// Raycast stages window actions from the Manage Windows action panel.

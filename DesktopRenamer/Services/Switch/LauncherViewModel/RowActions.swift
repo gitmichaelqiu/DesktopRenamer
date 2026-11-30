@@ -54,7 +54,8 @@ extension LauncherViewModel {
                 if wasImmediateMove {
                     selectedRowIndex = batchMoveLastSelectedIndex
                 } else if showWindowsWhenLauncherOpens {
-                    selectedRowIndex = batchMoveLastSelectedIndex
+                    selectedListWindowID = staging.id
+                    reconcileListWindowsSelection()
                 } else {
                     restoreBatchMoveSelection(
                         afterActingOn: batchMoveLastSelectedIndex,
@@ -78,7 +79,11 @@ extension LauncherViewModel {
             case .listWindows:
                 let windows = filteredWindows
                 guard index >= 0 && index < windows.count else { return }
-                executeFocusWindow(windows[index])
+                if showWindowsWhenLauncherOpens && !stagedMoves.isEmpty {
+                    unstageSelectedListWindowAction()
+                } else {
+                    executeFocusWindow(windows[index])
+                }
                 
             case .batchMoveWindows:
                 let items = batchMoveSelectableItems

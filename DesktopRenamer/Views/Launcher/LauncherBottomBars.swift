@@ -465,14 +465,26 @@ struct SpacesBottomBar: View {
                             .transition(.launcherCapsule)
                         } else {
                             HStack(spacing: 8) {
-                                HStack(spacing: 4) {
-                                    Text(verbatim: String(localized: "Focus"))
-                                    KeycapView(text: "↵", isSelected: false)
-                                }
-                                .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    viewModel.executeRowAction()
+                                if !viewModel.stagedMoves.isEmpty {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Unstage Action"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.unstageSelectedListWindowAction()
+                                    }
+                                } else {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Focus"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.executeRowAction()
+                                    }
                                 }
 
                                 HStack(spacing: 4) {
