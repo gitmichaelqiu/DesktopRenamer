@@ -78,7 +78,10 @@ extension LauncherViewModel {
             }
         }
         
-        return (minimized: isMin, hidden: isHid)
+        // Hiding an app can leave its windows' accessibility minimized state
+        // set. Treat hidden as the active state so the launcher offers Unhide
+        // and Minimize, rather than presenting both inverse actions.
+        return (minimized: isMin && !isHid, hidden: isHid)
     }
 
     func getAvailableCommandKActions(for window: WindowEntry) -> [BatchStagedActionType] {
