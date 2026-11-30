@@ -30,6 +30,8 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         125, // Down arrow
         126, // Up arrow
     ]
+
+    private static let launcherRowNumberKeyCodes: Set<UInt16> = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     
     let viewModel = LauncherViewModel()
     
@@ -218,6 +220,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         // Reset state
         viewModel.resetForPresentation()
         viewModel.prepareDisplayContextForPresentation(cursorDisplayID: SpaceHelper.getCursorDisplayID())
+        if viewModel.showWindowsWhenLauncherOpens,
+           let windowsCommand = viewModel.allCommands.first(where: { $0.type == .listWindows }) {
+            viewModel.activeCommand = windowsCommand
+        }
         
         // A nonactivating panel can become key for text input without making
         // DesktopRenamer the active application. Activating the app here can
@@ -264,6 +270,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         guard event.type == .keyDown else { return false }
 
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let isCommandKShortcut = event.keyCode == 40 || characters == "k"
+        let isSpaceBarFocused = viewModel.isBottomBarFocused || isSpaceBarTextFieldFirstResponder
+
         if event.keyCode == 43,
            modifiers.contains(.command),
            !modifiers.contains(.option),
@@ -272,6 +282,48 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             AppDelegate.shared.statusBarController?.openSettingsWindow(
                 tab: modifiers.contains(.shift) ? .launcher : .general
             )
+            return true
+        }
+
+        let isCommandOnlyShortcut = modifiers.contains(.command) &&
+            modifiers.subtracting([.command, .numericPad, .function]).isEmpty
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, isCommandKShortcut {
+            if viewModel.isCommandKPanelOpen {
+                viewModel.commandKTargetWindow = nil
+                viewModel.commandKTargetSpace = nil
+                return true
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.showSelectedSpaceBarActions()
+            return true
+        }
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, characters == "r" {
+            if viewModel.commandKTargetSpace != nil {
+                return false
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.renameSelectedSpaceBarSpace()
+            return true
+        }
+
+        // The space bar owns its own keyboard interactions. Consume launcher
+        // action shortcuts here before they can reach launcher action handlers.
+        if isSpaceBarFocused, shouldIgnoreLauncherShortcutWhileSpaceBarFocused(event) {
+            return true
+        }
+
+        if isCommandKShortcut,
+           modifiers.contains(.command),
+           modifiers.contains(.shift),
+           modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+           (viewModel.activeCommand == nil || viewModel.activeCommand?.type == .listWindows ||
+            viewModel.isLauncherOptionsMenuOpen),
+           viewModel.stagingWindow == nil {
+            viewModel.toggleLauncherOptionsMenu()
             return true
         }
 
@@ -292,9 +344,21 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
               modifiers.subtracting([.command, .numericPad, .function]).isEmpty else {
             return false
         }
-        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
-        if event.keyCode == 40 || characters == "k" {
+        if isCommandKShortcut {
+            if viewModel.isLauncherOptionsMenuOpen {
+                guard (viewModel.activeCommand?.type == .batchMoveWindows ||
+                       viewModel.activeCommand?.type == .listWindows ||
+                       viewModel.activeCommand?.type == .switchToDesktop),
+                      viewModel.stagingWindow == nil else {
+                    return true
+                }
+
+                viewModel.isLauncherOptionsMenuOpen = false
+                viewModel.showCommandKPanel()
+                return true
+            }
+
             if viewModel.isCommandKPanelOpen {
                 viewModel.commandKTargetWindow = nil
                 viewModel.commandKTargetSpace = nil
@@ -327,6 +391,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             guard viewModel.commandKActions.indices.contains(index) else { return true }
             viewModel.commandKSelectedIndex = index
             viewModel.executeCommandKAction()
+        } else if viewModel.isLauncherOptionsMenuOpen {
+            let index = number - 1
+            guard viewModel.filteredLauncherOptions.indices.contains(index) else { return true }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeLauncherOptionsSelection(at: index)
         } else if viewModel.isSpaceMenuOpen {
             let index = number - 1
             guard viewModel.spaceMenuSpaces.indices.contains(index) else { return true }
@@ -336,6 +405,48 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeNthRowAction(number - 1)
         }
         return true
+    }
+
+    private var isSpaceBarTextFieldFirstResponder: Bool {
+        guard let panel = window as? LauncherNSPanel,
+              let textField = panel.spaceBarTextField,
+              textField.window === panel else {
+            return false
+        }
+
+        return panel.firstResponder === textField ||
+            panel.firstResponder === textField.currentEditor()
+    }
+
+    private func shouldIgnoreLauncherShortcutWhileSpaceBarFocused(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let hasCommand = modifiers.contains(.command)
+        let hasShift = modifiers.contains(.shift)
+        let hasOption = modifiers.contains(.option)
+        let hasControl = modifiers.contains(.control)
+
+        if hasCommand && !hasOption && !hasControl {
+            let isCommandNumber = Self.launcherRowNumberKeyCodes.contains(event.keyCode) ||
+                (characters.count == 1 && Int(characters).map { (1...9).contains($0) } == true)
+            let canTargetSpaceActions = viewModel.commandKTargetSpace != nil ||
+                (viewModel.isBottomBarFocused && !viewModel.isSubmenuOpen)
+            let spaceRearrangementKeyCodes = viewModel.isBottomBarFocused ? [123, 124] : [125, 126]
+            let isSpaceActionShortcut = canTargetSpaceActions &&
+                ((["l", "z", "r"].contains(characters) && !hasShift) ||
+                 (hasShift && spaceRearrangementKeyCodes.contains(Int(event.keyCode))))
+            let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters) && !isSpaceActionShortcut
+            let isSpaceRearrangement = hasShift && [123, 124, 125, 126].contains(Int(event.keyCode)) &&
+                !isSpaceActionShortcut
+
+            if isCommandNumber || isWindowOrMenuAction || isSpaceRearrangement {
+                return true
+            }
+        }
+
+        let hasOnlyControlAndShift = hasControl && hasShift && !hasCommand && !hasOption &&
+            modifiers.subtracting([.control, .shift, .numericPad, .function]).isEmpty
+        return hasOnlyControlAndShift && ["w", "m", "r", "f", "h", "q"].contains(characters)
     }
     
     func toggle() {

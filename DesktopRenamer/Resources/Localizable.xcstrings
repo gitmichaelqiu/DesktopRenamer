@@ -46,6 +46,16 @@
       },
       "shouldTranslate" : false
     },
+    "%@ — %@ failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@的%2$@操作失败"
+          }
+        }
+      }
+    },
     "%@ · Fullscreen" : {
       "localizations" : {
         "zh-Hans" : {
@@ -72,26 +82,6 @@
         }
       }
     },
-    "%@ — %@ failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@的%2$@操作失败"
-          }
-        }
-      }
-    },
-    "%@: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@：%2$@"
-          }
-        }
-      }
-    },
     "%@ would like to use AppleScript with DesktopRenamer." : {
       "localizations" : {
         "zh-Hans" : {
@@ -108,6 +98,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 想要使用 SpaceAPI。"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
           }
         }
       }
@@ -508,6 +508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "返回"
+          }
+        }
+      }
+    },
+    "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量操作的进度消息，例如“正在将 Mail 移动到桌面 2”和“正在关闭 Mail”。"
           }
         }
       }
@@ -954,22 +964,32 @@
         }
       }
     },
-    "Could not restore %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法恢复%@"
-          }
-        }
-      }
-    },
     "Could not switch to the selected space." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法切换到所选桌面。"
+          }
+        }
+      }
+    },
+    "Could not unhide %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Could not unminimize %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消%@的最小化"
           }
         }
       }
@@ -1316,6 +1336,16 @@
         }
       }
     },
+    "Execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行"
+          }
+        }
+      }
+    },
     "Executing action..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1398,6 +1428,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "报告保存失败"
+          }
+        }
+      }
+    },
+    "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败消息，例如“无法将 Mail 移动到桌面 2”或“批量操作已取消”。"
           }
         }
       }
@@ -1648,6 +1688,16 @@
         }
       }
     },
+    "Keep Visible on Desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示在桌面"
+          }
+        }
+      }
+    },
     "Keep visible on desktop: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1720,6 +1770,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动器指令排序"
+          }
+        }
+      }
+    },
+    "Launcher Options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher Options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器选项"
           }
         }
       }
@@ -1995,26 +2061,6 @@
         }
       }
     },
-    "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "批量操作的进度消息，例如“正在将 Mail 移动到桌面 2”和“正在关闭 Mail”。"
-          }
-        }
-      }
-    },
-    "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "失败消息，例如“无法将 Mail 移动到桌面 2”或“批量操作已取消”。"
-          }
-        }
-      }
-    },
     "Migrate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2108,6 +2154,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向下移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向左移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向右移动桌面"
           }
         }
       }
@@ -2304,16 +2370,6 @@
         }
       }
     },
-    "Notices such as “Space Labels Reloaded” after reloading labels." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新加载桌面标签后显示的通知，例如“桌面标签已重新加载”。"
-          }
-        }
-      }
-    },
     "New Space Name..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2460,6 +2516,16 @@
         }
       }
     },
+    "Notices such as “Space Labels Reloaded” after reloading labels." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载桌面标签后显示的通知，例如“桌面标签已重新加载”。"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2510,6 +2576,16 @@
         }
       }
     },
+    "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分完成的结果，例如“已完成 2 项操作，跳过 1 项”；以及带有“添加例外”或“编辑例外”按钮的窗口移动警告。"
+          }
+        }
+      }
+    },
     "Permissions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2526,16 +2602,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将桌面标签固定在桌面上，或在打开应用时隐藏"
-          }
-        }
-      }
-    },
-    "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "部分完成的结果，例如“已完成 2 项操作，跳过 1 项”；以及带有“添加例外”或“编辑例外”按钮的窗口移动警告。"
           }
         }
       }
@@ -3078,16 +3144,6 @@
         }
       }
     },
-    "Restore" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复"
-          }
-        }
-      }
-    },
     "Restore Moved Windows" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3138,26 +3194,6 @@
         }
       }
     },
-    "Restored %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已恢复%@"
-          }
-        }
-      }
-    },
-    "Restoring %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在恢复%@"
-          }
-        }
-      }
-    },
     "Review" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3184,16 +3220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "执行 ↵"
-          }
-        }
-      }
-    },
-    "Run Batch Actions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "批量操作"
           }
         }
       }
@@ -3271,6 +3297,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索项目..."
+          }
+        }
+      }
+    },
+    "Search options..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search options..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索选项..."
           }
         }
       }
@@ -4217,6 +4259,16 @@
         }
       }
     },
+    "Show Active Space Labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示当前桌面标签"
+          }
+        }
+      }
+    },
     "Show Demo Videos" : {
       "comment" : "A menu command that shows or hides demo videos.",
       "isCommentAutoGenerated" : true,
@@ -4290,6 +4342,16 @@
       }
     },
     "Show preview labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示预览标签"
+          }
+        }
+      }
+    },
+    "Show Preview Labels" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4429,16 +4491,6 @@
     "SpaceAPI v%@" : {
       "shouldTranslate" : false
     },
-    "Spaces:" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "桌面："
-          }
-        }
-      }
-    },
     "Stage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4465,6 +4517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂存：%@"
+          }
+        }
+      }
+    },
+    "Staged Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存操作"
           }
         }
       }
@@ -4881,6 +4943,36 @@
         }
       }
     },
+    "Unhidden %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Unhide" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消隐藏"
+          }
+        }
+      }
+    },
+    "Unhiding %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消隐藏%@"
+          }
+        }
+      }
+    },
     "Unlock All" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4921,6 +5013,46 @@
         }
       }
     },
+    "Unminimize" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消最小化"
+          }
+        }
+      }
+    },
+    "Unminimized %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Unminimizing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Unstage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消暂存"
+          }
+        }
+      }
+    },
     "Usage history" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4951,12 +5083,18 @@
         }
       }
     },
-    "Use instant space switching for trackpad gestures. Disable ‘Swipe between full-screen apps’ in System Settings → Trackpad → More Gestures to avoid conflicts." : {
+    "Use a separate window management launcher" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a separate window management launcher"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用触控板手势即时切换桌面。请在系统设置 → 触控板 → 更多手势中关闭“在全屏应用之间轻扫”以避免冲突。"
+            "value" : "使用独立的窗口管理启动器"
           }
         }
       }
@@ -4967,6 +5105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用均匀节奏的进度更新，而不是 macOS 默认动画曲线。"
+          }
+        }
+      }
+    },
+    "Use instant space switching for trackpad gestures. Disable ‘Swipe between full-screen apps’ in System Settings → Trackpad → More Gestures to avoid conflicts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用触控板手势即时切换桌面。请在系统设置 → 触控板 → 更多手势中关闭“在全屏应用之间轻扫”以避免冲突。"
           }
         }
       }
@@ -4987,6 +5135,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "适用于窗口需要轻微拖动后才能移动的应用，例如微信。"
+          }
+        }
+      }
+    },
+    "Use Unified Launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Unified Launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用统一启动器"
           }
         }
       }

@@ -114,7 +114,8 @@ enum BatchStagedActionType: Equatable {
     case enterFullScreen
     case exitFullScreen
     case quit
-    case restore
+    case unminimize
+    case unhide
     case restoreTo(targetSpace: SpaceGroup)
 
     var description: String {
@@ -126,27 +127,37 @@ enum BatchStagedActionType: Equatable {
         case .enterFullScreen: return "→ Enter Full Screen"
         case .exitFullScreen: return "→ Exit Full Screen"
         case .quit: return "→ Quit"
-        case .restore: return "→ Restore"
+        case .unminimize: return "→ Unminimize"
+        case .unhide: return "→ Unhide"
         case .restoreTo(let space): return "→ Restore to \(space.name)"
         }
     }
 }
 
 enum LauncherSpaceAction: Equatable {
+    case movePreviouslyActiveWindow
     case toggleLock(isLocked: Bool)
     case restoreMovedWindows(count: Int)
     case rename
+    case moveLeft
+    case moveRight
     case moveUp
     case moveDown
 
     var description: String {
         switch self {
+        case .movePreviouslyActiveWindow:
+            return "Move Window"
         case .toggleLock(let isLocked):
             return isLocked ? "Unlock Space" : "Lock Space"
         case .restoreMovedWindows(let count):
             return "Restore Moved Windows (\(count))"
         case .rename:
             return "Rename Space"
+        case .moveLeft:
+            return "Move Space Left"
+        case .moveRight:
+            return "Move Space Right"
         case .moveUp:
             return "Move Space Up"
         case .moveDown:

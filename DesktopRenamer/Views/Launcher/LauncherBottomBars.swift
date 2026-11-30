@@ -5,7 +5,7 @@ struct BatchMoveBottomBar: View {
 
     private var runBatchActionsLabel: some View {
         HStack(spacing: 4) {
-            Text(verbatim: String(localized: "Run Batch Actions"))
+            Text(verbatim: String(localized: "Execute"))
             KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
         }
     }
@@ -96,7 +96,7 @@ struct BatchMoveBottomBar: View {
             
             // Right side: Context-sensitive actions
             if hasBatchMoveActionContent {
-                HStack(spacing: 8) {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                     if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
                         // Staging target space selection
                         HStack(spacing: 4) {
@@ -117,15 +117,10 @@ struct BatchMoveBottomBar: View {
                             let selectedItem = items[index]
                             Group {
                                 switch selectedItem {
-                                case .staged(let action, _):
-                                    let isMove = {
-                                        if case .move = action.actionType { return true }
-                                        return false
-                                    }()
-
+                                case .staged:
                                     HStack(spacing: 8) {
                                         HStack(spacing: 4) {
-                                            Text(verbatim: String(localized: isMove ? "Unstage Move" : "Unstage Action"))
+                                            Text(verbatim: String(localized: "Unstage"))
                                             KeycapView(text: "↵", isSelected: false)
                                         }
                                         .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
@@ -183,15 +178,88 @@ struct BatchMoveBottomBar: View {
     }
 }
 
+private struct LauncherOptionsGlyph: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Capsule()
+                .frame(width: 16, height: 2)
+            Capsule()
+                .frame(width: 10, height: 2)
+        }
+        .frame(width: 28, height: 28)
+        .foregroundStyle(colors.textSecondary)
+        .accessibilityHidden(true)
+    }
+}
+
 struct SpacesBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    var isWindowManagementMode: Bool = false
 
     private let labelWidth: CGFloat = 56
+
+    @ViewBuilder
+    private var runBatchActionsControl: some View {
+        let label = HStack(spacing: 4) {
+            Text(verbatim: String(localized: "Execute"))
+            KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
+        }
+
+        if #available(macOS 26.0, *) {
+            Button {
+                viewModel.executeBatchMove()
+            } label: {
+                label
+                    .font(LauncherTypography.bar)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, LauncherLayout.bottomBarControlHorizontalPadding)
+                    .frame(height: LauncherLayout.bottomBarControlHeight)
+            }
+            .buttonStyle(.plain)
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive().tint(colors.greenActionBackground), in: Capsule())
+            .transition(.launcherCapsule)
+        } else {
+            label
+                .modifier(BottomBarCapsule(isSelected: true, isActive: false, isGreen: true, colorScheme: colorScheme))
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    viewModel.executeBatchMove()
+                }
+                .transition(.launcherCapsule)
+        }
+    }
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    private var launcherOptionsButton: some View {
+        Button {
+            viewModel.toggleLauncherOptionsMenu()
+        } label: {
+            LauncherOptionsGlyph()
+                .frame(
+                    width: LauncherLayout.bottomBarControlHeight,
+                    height: LauncherLayout.bottomBarControlHeight
+                )
+                .padding(LauncherLayout.bottomBarCapsulePadding)
+                .contentShape(Circle())
+                .launcherFrosted(in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Launcher Options"))
+        .frame(width: labelWidth, height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
+        .padding(.trailing, 8)
+        .transition(.launcherCapsule)
     }
     
     var body: some View {
@@ -219,20 +287,14 @@ struct SpacesBottomBar: View {
                                 return true
                             },
                             onEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                viewModel.executeBottomBarSpaceAction()
                             },
-                            onCommandEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: true)
-                            },
-                            onOptionEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
-                            },
+                            onCommandEnter: {},
+                            onOptionEnter: {},
                             onTab: {
                                 viewModel.handleTabKey()
                             },
-                            onEscape: {
-                                viewModel.handleEscapeKey()
-                            },
+                            onEscape: { viewModel.handleSearchEscape(in: .spaceBar) },
                             onKeyEquivalent: { _ in false },
                             placeholder: "",
                             textFieldFont: NSFont.systemFont(ofSize: 13, weight: .regular),
@@ -254,14 +316,7 @@ struct SpacesBottomBar: View {
                 .padding(.trailing, 8)
                 .transition(.launcherCapsule)
             } else {
-                Text(verbatim: String(localized: "Spaces:"))
-                    .font(.subheadline)
-                    .foregroundColor(colors.textTertiary)
-                    .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
-                    .frame(width: labelWidth, alignment: .leading)
-                    .padding(.trailing, 8)
-                    .layoutPriority(1)
-                    .transition(.launcherCapsule)
+                launcherOptionsButton
             }
             
             // Scrollable spaces list
@@ -273,6 +328,7 @@ struct SpacesBottomBar: View {
                             let isCurrent = space.id == viewModel.launcherCurrentSpaceID
                             let isSpaceSelected = viewModel.isBottomBarFocused && i == viewModel.selectedSpaceIndex
                             let name = spaceManager.getSpaceName(space.id)
+                            let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
                             
                             Button(action: {
                                 let isOptionPressed = NSEvent.modifierFlags.contains(.option)
@@ -285,15 +341,18 @@ struct SpacesBottomBar: View {
                                     viewModel.executeSwitchToSpaceID(space.id)
                                 }
                             }) {
-                                Text(name)
-                                    .modifier(
-                                        BottomBarCapsule(
-                                            isSelected: isSpaceSelected,
-                                            isActive: isCurrent,
-                                            colorScheme: colorScheme,
-                                            isHoverEnabled: !viewModel.isKeyboardSelection
-                                        )
+                                LauncherSpaceName(name: name, isLocked: isLocked)
+                                .modifier(
+                                    BottomBarCapsule(
+                                        isSelected: isSpaceSelected,
+                                        isActive: isCurrent,
+                                        colorScheme: colorScheme,
+                                        isHoverEnabled: !viewModel.isKeyboardSelection,
+                                        isPrimaryAction: isWindowManagementMode
                                     )
+                                )
+                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                             }
                             .buttonStyle(PlainButtonStyle())
                             .focusable(false)
@@ -329,13 +388,13 @@ struct SpacesBottomBar: View {
                 )
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                        scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
                 }
@@ -343,11 +402,12 @@ struct SpacesBottomBar: View {
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
                 }
-                .onChange(of: viewModel.selectedSpaceIndex) { selectedIndex in
+                .onChange(of: viewModel.spaceSelectionScrollRequest) { _ in
+                    let selectedIndex = viewModel.selectedSpaceIndex
                     if viewModel.isBottomBarFocused {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
@@ -358,31 +418,78 @@ struct SpacesBottomBar: View {
                         }
                     }
                 }
-                .onChange(of: viewModel.isBottomBarFocused) { isFocused in
-                    let spaces = viewModel.filteredDisplaySpaces
-                    if isFocused {
-                        if viewModel.selectedSpaceIndex >= 0 && viewModel.selectedSpaceIndex < spaces.count {
-                            let spaceID = spaces[viewModel.selectedSpaceIndex].id
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(spaceID, anchor: .center)
-                            }
-                        }
-                    } else {
-                        if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(currentSpaceID, anchor: .center)
-                            }
-                        }
-                    }
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             
             // Actions Overlay (No longer overlapping, placed in-line)
             HStack(spacing: 8) {
                 // Right side action indicators
-                HStack(spacing: 2) {
-                    if !viewModel.isBottomBarFocused {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                    if isWindowManagementMode && !viewModel.isBottomBarFocused {
+                        if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
+                            HStack(spacing: 4) {
+                                Text(verbatim: String(localized: "Move"))
+                                KeycapView(text: "↵", isSelected: false)
+                            }
+                            .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                viewModel.executeRowAction()
+                            }
+                            .transition(.launcherCapsule)
+                        } else {
+                            HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                                if viewModel.stagedMoves.isEmpty {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Focus"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.executeRowAction()
+                                    }
+                                    .transition(.launcherCapsule)
+                                } else if viewModel.selectedListWindowHasStagedAction {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Unstage"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.executeRowAction()
+                                    }
+                                    .transition(.launcherCapsule)
+                                } else {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Move to..."))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.executeRowAction()
+                                    }
+                                    .transition(.launcherCapsule)
+                                }
+
+                                if !viewModel.selectedListWindowHasStagedAction {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Actions"))
+                                        KeycapView(text: "⌘K", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                    }
+                                    .transition(.launcherCapsule)
+                                }
+                            }
+                            .transition(.launcherCapsule)
+                        }
+                    } else if !viewModel.isBottomBarFocused {
                         HStack(spacing: 4) {
                             Text(LocalizedStringKey("Action"))
                             KeycapView(text: "↵", isSelected: false)
@@ -416,20 +523,24 @@ struct SpacesBottomBar: View {
                             .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                viewModel.executeBottomBarSpaceAction()
                             }
 
                             HStack(spacing: 4) {
-                                Text(LocalizedStringKey("Move Window"))
-                                KeycapView(text: "⌥↵", isSelected: false)
+                                Text(verbatim: String(localized: "Actions"))
+                                KeycapView(text: "⌘K", isSelected: false)
                             }
                             .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
+                                viewModel.showSelectedSpaceBarActions()
                             }
                         }
                         .transition(.launcherCapsule)
+                    }
+
+                    if !viewModel.stagedMoves.isEmpty && !viewModel.isBottomBarFocused {
+                        runBatchActionsControl
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
@@ -443,5 +554,7 @@ struct SpacesBottomBar: View {
         .padding(.vertical, LauncherLayout.bottomBarVerticalPadding)
         .frame(height: LauncherLayout.bottomBarHeight)
         .animation(LauncherAnimation.capsule, value: viewModel.isBottomBarFocused)
+        .animation(LauncherAnimation.capsule, value: viewModel.stagedMoves.count)
+        .animation(LauncherAnimation.capsule, value: viewModel.selectedListWindowHasStagedAction)
     }
 }

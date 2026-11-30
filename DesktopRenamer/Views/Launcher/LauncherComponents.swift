@@ -28,7 +28,7 @@ enum LauncherLayout {
     static let submenuSearchFieldHeight: CGFloat = 24
     static let submenuSearchHorizontalPadding: CGFloat = 8
     static let submenuSearchVerticalPadding: CGFloat = 6
-    static let spaceBarFadeWidth: CGFloat = 32
+    static let spaceBarFadeWidth: CGFloat = 16
 
     static let searchBarHeight: CGFloat = 44
     static let searchBarTopPadding: CGFloat = 10
@@ -45,12 +45,14 @@ enum LauncherLayout {
     static let sectionHeaderBottomPadding: CGFloat = 4
 
     static let bottomBarCapsulePadding: CGFloat = 4
+    static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
     static let bottomBarScrollClearance: CGFloat = bottomBarHeight + listBottomPadding
+    static let listBottomFadeHeight: CGFloat = bottomBarHeight + 24
 
     static let keycapSide: CGFloat = 18
     static let keycapCornerRadius: CGFloat = 6
@@ -400,13 +402,47 @@ struct LauncherSubmenuWindowHeader: View {
 struct LauncherSubmenuTitleHeader: View {
     let title: String
     let color: Color
+    var isLocked: Bool = false
 
     var body: some View {
-        Text(title)
+        LauncherSpaceName(name: title, isLocked: isLocked)
             .font(LauncherTypography.submenuHeader)
             .foregroundStyle(color)
-            .lineLimit(1)
             .truncationMode(.tail)
+    }
+}
+
+/// Displays a space label with a small lock badge raised over its trailing edge.
+struct LauncherSpaceName: View {
+    let name: String
+    let isLocked: Bool
+
+    var body: some View {
+        Text(name)
+            .lineLimit(1)
+            .mask(alignment: .topTrailing) {
+                Rectangle()
+                    .overlay(alignment: .topTrailing) {
+                        if isLocked {
+                            Circle()
+                                .fill(.black)
+                                .frame(width: 12, height: 12)
+                                .offset(x: 5.5, y: -3.5)
+                                .blendMode(.destinationOut)
+                        }
+                    }
+                    .compositingGroup()
+            }
+            .overlay(alignment: .topTrailing) {
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 9))
+                        .frame(width: 9, height: 9)
+                        .fixedSize()
+                        .offset(x: 4, y: -2)
+                }
+            }
+            .padding(.trailing, isLocked ? 6 : 0)
     }
 }
 
@@ -428,6 +464,7 @@ enum LauncherSubmenuSearchKind {
     case actions
     case spaceActions
     case spaces
+    case launcherOptions
 }
 
 struct LauncherSubmenuSearchField: View {
@@ -455,7 +492,7 @@ struct LauncherSubmenuSearchField: View {
             onCommandEnter: executeSelection,
             onCommandNumber: executeNumberedSelection,
             onTab: {},
-            onEscape: dismissSubmenu,
+            onEscape: { viewModel.handleSearchEscape(in: .submenu) },
             onKeyEquivalent: { _ in false },
             placeholder: placeholder,
             textFieldFont: NSFont.systemFont(ofSize: 14, weight: .regular),
@@ -478,6 +515,8 @@ struct LauncherSubmenuSearchField: View {
         case .spaces:
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
+        case .launcherOptions:
+            viewModel.moveLauncherOptionsSelection(by: -1)
         }
     }
 
@@ -493,6 +532,8 @@ struct LauncherSubmenuSearchField: View {
                 viewModel.spaceMenuSelectedIndex + 1,
                 max(viewModel.spaceMenuSpaces.count - 1, 0)
             )
+        case .launcherOptions:
+            viewModel.moveLauncherOptionsSelection(by: 1)
         }
     }
 
@@ -505,6 +546,8 @@ struct LauncherSubmenuSearchField: View {
             viewModel.executeCommandKAction()
         case .spaces:
             viewModel.executeSpaceMenuSelection()
+        case .launcherOptions:
+            viewModel.executeLauncherOptionsSelection()
         }
     }
 
@@ -522,19 +565,13 @@ struct LauncherSubmenuSearchField: View {
             guard viewModel.spaceMenuSpaces.indices.contains(index) else { return }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
+        case .launcherOptions:
+            guard viewModel.filteredLauncherOptions.indices.contains(index) else { return }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeLauncherOptionsSelection(at: index)
         }
     }
 
-    private func dismissSubmenu() {
-        switch kind {
-        case .actions:
-            viewModel.commandKTargetWindow = nil
-        case .spaceActions:
-            viewModel.commandKTargetSpace = nil
-        case .spaces:
-            viewModel.handleEscapeKey()
-        }
-    }
 }
 
 /// Shared frosted panel chrome for every launcher submenu.

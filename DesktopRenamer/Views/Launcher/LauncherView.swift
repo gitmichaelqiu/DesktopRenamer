@@ -107,18 +107,20 @@ struct LauncherView: View {
                                 } else if viewModel.isSpaceMenuOpen {
                                     viewModel.executeSpaceMenuSelection()
                                 } else if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                    viewModel.executeBottomBarSpaceAction()
                                 } else {
                                     viewModel.executeRowAction()
                                 }
                             },
                             onCommandEnter: {
-                                if viewModel.isCommandKPanelOpen {
+                                if viewModel.isBottomBarFocused {
+                                    return
+                                } else if viewModel.isCommandKPanelOpen {
                                     viewModel.executeCommandKAction()
                                 } else if viewModel.isSpaceMenuOpen {
                                     viewModel.executeSpaceMenuSelection()
-                                } else if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: true)
+                                } else if !viewModel.stagedMoves.isEmpty {
+                                    viewModel.executeBatchMove()
                                 } else if viewModel.activeCommand?.type == .batchMoveWindows {
                                     viewModel.executeBatchMove()
                                 } else if viewModel.activeCommand?.type == .switchToDesktop || viewModel.activeCommand?.type == .moveWindow {
@@ -126,9 +128,10 @@ struct LauncherView: View {
                                 }
                             },
                             onOptionEnter: {
-                                if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
-                                if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
+                                if viewModel.isCommandKPanelOpen ||
+                                    viewModel.isSpaceMenuOpen ||
+                                    viewModel.isBottomBarFocused {
+                                    return
                                 }
                             },
                             onCommandNumber: { num in
@@ -138,6 +141,13 @@ struct LauncherView: View {
                                     if index >= 0 && index < actions.count {
                                         viewModel.commandKSelectedIndex = index
                                         viewModel.executeCommandKAction()
+                                    }
+                                } else if viewModel.isLauncherOptionsMenuOpen {
+                                    let options = viewModel.filteredLauncherOptions
+                                    let index = num - 1
+                                    if options.indices.contains(index) {
+                                        viewModel.commandKSelectedIndex = index
+                                        viewModel.executeLauncherOptionsSelection(at: index)
                                     }
                                 } else if viewModel.isSpaceMenuOpen {
                                     let index = num - 1
@@ -153,17 +163,9 @@ struct LauncherView: View {
                                 if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
                                 viewModel.handleTabKey()
                             },
-                            onEscape: {
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.commandKTargetWindow = nil
-                                    viewModel.commandKTargetSpace = nil
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.handleEscapeKey()
-                                } else {
-                                    viewModel.handleEscapeKey()
-                                }
-                            },
+                            onEscape: { viewModel.handleSearchEscape(in: .launcher) },
                             onCommandK: {
+                                guard !viewModel.isBottomBarFocused else { return }
                                 if viewModel.isCommandKPanelOpen {
                                     viewModel.commandKTargetWindow = nil
                                     viewModel.commandKTargetSpace = nil
@@ -251,6 +253,13 @@ struct LauncherView: View {
 
                     if viewModel.activeCommand == nil {
                         SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
+                    } else if viewModel.showWindowsWhenLauncherOpens,
+                              viewModel.activeCommand?.type == .listWindows {
+                        SpacesBottomBar(
+                            viewModel: viewModel,
+                            spaceManager: spaceManager,
+                            isWindowManagementMode: true
+                        )
                     } else if viewModel.activeCommand?.type == .batchMoveWindows {
                         BatchMoveBottomBar(viewModel: viewModel)
                     } else {
@@ -483,17 +492,33 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedListWindowID == item.window.id
+                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
+                                                let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 LauncherRightClickContainer(onRightClick: {
                                                     viewModel.selectedRowIndex = item.index
                                                     viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                 }) {
-                                                    WindowRowView(
-                                                        window: item.window,
-                                                        isSelected: isSelected,
-                                                        shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                        ignoresHover: viewModel.shouldIgnoreMainListHover
-                                                    )
+                                                    Group {
+                                                        if let stagedAction {
+                                                            WindowBatchRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                isStaged: true,
+                                                                stagedActionText: stagedAction.actionType.description,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
+                                                            )
+                                                        } else {
+                                                            WindowRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
+                                                            )
+                                                        }
+                                                    }
                                                     .contentShape(Rectangle())
                                                     .onTapGesture {
                                                         viewModel.isKeyboardSelection = true
@@ -502,7 +527,7 @@ struct ListAreaView: View {
                                                         viewModel.finishPointerAction()
                                                     }
                                                 }
-                                                .id(item.id)
+                                                .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
                                             }
                                         }
                                     }
@@ -550,7 +575,15 @@ struct ListAreaView: View {
                                                 
                                                 switch item {
                                                 case .staged(let move, _):
-                                                    WindowBatchRowView(window: move.window, isSelected: isSelected, isStaged: true, stagedActionText: move.actionType.description, shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil, ignoresHover: viewModel.shouldIgnoreMainListHover)
+                                                    WindowBatchRowView(
+                                                        window: move.window,
+                                                        isSelected: isSelected,
+                                                        isStaged: true,
+                                                        stagedActionText: move.actionType.description,
+                                                        shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                        ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                        hoverResetKey: viewModel.stagedMoves.count
+                                                    )
                                                         .contentShape(Rectangle())
                                                         .onTapGesture {
                                                             viewModel.isKeyboardSelection = true
@@ -565,7 +598,15 @@ struct ListAreaView: View {
                                                         viewModel.selectedRowIndex = item.index
                                                         viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                     }) {
-                                                        WindowBatchRowView(window: window, isSelected: isSelected, isStaged: false, stagedActionText: "", shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil, ignoresHover: viewModel.shouldIgnoreMainListHover)
+                                                        WindowBatchRowView(
+                                                            window: window,
+                                                            isSelected: isSelected,
+                                                            isStaged: false,
+                                                            stagedActionText: "",
+                                                            shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                            ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                            hoverResetKey: viewModel.stagedMoves.count
+                                                        )
                                                             .contentShape(Rectangle())
                                                             .onTapGesture {
                                                                 viewModel.isKeyboardSelection = true
@@ -611,6 +652,6 @@ struct ListAreaView: View {
                 }
             }
         }
-        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.bottomBarHeight)
+        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.listBottomFadeHeight)
     }
 }

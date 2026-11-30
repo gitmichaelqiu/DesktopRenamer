@@ -53,6 +53,13 @@ extension LauncherViewModel {
                 isSpaceMenuOpen = false
                 if wasImmediateMove {
                     selectedRowIndex = batchMoveLastSelectedIndex
+                } else if showWindowsWhenLauncherOpens {
+                    selectListWindowAfterStaging(
+                        nextWindowID: selectedListWindowIDAfterStaging,
+                        fallbackIndex: selectedListWindowIndexAfterStaging ?? batchMoveLastSelectedIndex
+                    )
+                    selectedListWindowIDAfterStaging = nil
+                    selectedListWindowIndexAfterStaging = nil
                 } else {
                     restoreBatchMoveSelection(
                         afterActingOn: batchMoveLastSelectedIndex,
@@ -76,7 +83,16 @@ extension LauncherViewModel {
             case .listWindows:
                 let windows = filteredWindows
                 guard index >= 0 && index < windows.count else { return }
-                executeFocusWindow(windows[index])
+                let window = windows[index]
+                if showWindowsWhenLauncherOpens && !stagedMoves.isEmpty {
+                    if stagedMoves[window.id] != nil {
+                        unstageListWindowAction(for: window)
+                    } else {
+                        stageSelectedListWindowForMove()
+                    }
+                } else {
+                    executeFocusWindow(window)
+                }
                 
             case .batchMoveWindows:
                 let items = batchMoveSelectableItems
