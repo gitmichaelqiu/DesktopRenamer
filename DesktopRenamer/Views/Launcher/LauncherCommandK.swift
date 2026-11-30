@@ -248,6 +248,9 @@ struct LauncherOptionsMenuView: View {
                             let commandNumber: Int? = viewModel.shouldShowCommandNumbersInSubmenu && index < 9
                                 ? index + 1
                                 : nil
+                            if item == .unifiedLauncher && index > 0 {
+                                LauncherSubmenuSeparator()
+                            }
                             LauncherSubmenuRow(
                                 isSelected: viewModel.commandKSelectedIndex == index,
                                 commandNumber: commandNumber,
@@ -274,7 +277,7 @@ struct LauncherOptionsMenuView: View {
                                             Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
                                                 .font(.system(size: 15, weight: .regular))
                                                 .foregroundStyle(isEnabled ? colors.greenText : colors.textQuaternary)
-                                        } else {
+                                        } else if item == .unifiedLauncher {
                                             Image(systemName: "chevron.right")
                                                 .font(.system(size: 11, weight: .semibold))
                                                 .foregroundStyle(colors.textQuaternary)

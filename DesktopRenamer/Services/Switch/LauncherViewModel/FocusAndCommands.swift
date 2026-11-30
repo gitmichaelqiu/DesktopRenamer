@@ -163,7 +163,7 @@ extension LauncherViewModel {
         commandKSelectedIndex = selectedIndex
 
         switch filteredLauncherOptions[selectedIndex] {
-        case .separateWindowManagementLauncher:
+        case .unifiedLauncher:
             setWindowManagementLauncherEnabled(!showWindowsWhenLauncherOpens)
         case .showActiveLabels:
             AppDelegate.shared.statusBarController?.labelManager.showActiveLabels.toggle()
@@ -171,6 +171,8 @@ extension LauncherViewModel {
             AppDelegate.shared.statusBarController?.labelManager.showPreviewLabels.toggle()
         case .keepActiveLabelVisibleOnDesktop:
             AppDelegate.shared.statusBarController?.labelManager.showOnDesktop.toggle()
+        case .reloadSpaceLabels:
+            executeSimpleCommand(.reloadLabels)
         }
     }
     
