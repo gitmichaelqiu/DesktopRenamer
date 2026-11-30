@@ -46,23 +46,26 @@ extension LauncherViewModel {
 
         switch field {
         case .launcher:
-            guard !searchQuery.isEmpty else {
-                closeLauncher()
+            if !searchQuery.isEmpty {
+                searchQuery = ""
                 return
             }
-            searchQuery = ""
         case .submenu:
-            guard !submenuSearchQuery.isEmpty else {
-                closeLauncher()
+            if !submenuSearchQuery.isEmpty {
+                submenuSearchQuery = ""
                 return
             }
-            submenuSearchQuery = ""
         case .spaceBar:
-            guard !spaceBarQuery.isEmpty else {
-                closeLauncher()
+            if !spaceBarQuery.isEmpty {
+                spaceBarQuery = ""
                 return
             }
-            spaceBarQuery = ""
+        }
+
+        if isSubmenuOpen {
+            handleEscapeKey()
+        } else {
+            closeLauncher()
         }
     }
     
