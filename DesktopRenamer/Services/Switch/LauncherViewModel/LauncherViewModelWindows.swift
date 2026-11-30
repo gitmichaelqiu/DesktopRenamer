@@ -172,7 +172,7 @@ extension LauncherViewModel {
         if !stagedWindows.isEmpty {
             sections.append(ListWindowsSection(
                 id: "staged-actions",
-                title: String(localized: "Staged Actions (Pending)"),
+                title: String(localized: "Staged Actions"),
                 subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
                 items: stagedWindows.map { window in
                     ListWindowsItem(window: window, index: windowToGlobalIndex[window.id] ?? 0)

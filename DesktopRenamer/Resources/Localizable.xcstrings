@@ -4583,6 +4583,16 @@
         }
       }
     },
+    "Staged Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存操作"
+          }
+        }
+      }
+    },
     "Staged Moves (Pending)" : {
       "localizations" : {
         "zh-Hans" : {
