@@ -200,21 +200,7 @@ extension LauncherViewModel {
                         }
                     }
                 case .minimize:
-                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                        actionSucceeded = !app.isHidden || app.unhide()
-                    }
-
-                    var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                    if axWindow == nil, actionSucceeded {
-                        if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                            app.activate(options: .activateIgnoringOtherApps)
-                            try await Task.sleep(nanoseconds: 400_000_000)
-                            axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                        }
-                    }
-                    actionSucceeded = actionSucceeded && (axWindow.map {
-                        setWindowMinimized(true, for: $0)
-                    } ?? false)
+                    actionSucceeded = await minimizeWindow(action.window)
                 case .hide:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.hide() ?? false
                 case .enterFullScreen:
@@ -248,12 +234,17 @@ extension LauncherViewModel {
                 case .quit:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.terminate() ?? false
                 case .unminimize:
-                    actionSucceeded = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid).map {
-                        setWindowMinimized(false, for: $0)
-                    } ?? false
+                    if let axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid) {
+                        actionSucceeded = await setWindowMinimized(false, for: axWindow)
+                    } else {
+                        actionSucceeded = false
+                    }
                 case .unhide:
-                    actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)
-                        .map { !$0.isHidden || $0.unhide() } ?? false
+                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
+                        actionSucceeded = await unhideApplication(app)
+                    } else {
+                        actionSucceeded = false
+                    }
                 default:
                     break
                 }

@@ -5,29 +5,68 @@ import SwiftUI
 @MainActor
 extension LauncherViewModel {
 
-    func setWindowMinimized(_ minimized: Bool, for axWindow: AXUIElement) -> Bool {
+    func setWindowMinimized(_ minimized: Bool, for axWindow: AXUIElement) async -> Bool {
         if let currentState = readWindowMinimizedState(for: axWindow), currentState == minimized {
             return true
         }
 
-        let status = AXUIElementSetAttributeValue(
+        AXUIElementSetAttributeValue(
             axWindow,
             kAXMinimizedAttribute as CFString,
             minimized as CFTypeRef
         )
-        if status == .success {
-            return true
+
+        // AX setters can return before the window server reflects the new
+        // state, or report an error even when the request took effect.
+        for _ in 0..<10 {
+            if readWindowMinimizedState(for: axWindow) == minimized {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
         }
 
-        // Some apps report an AX error after applying the requested state.
-        // Trust the observed final state over the setter's status in that case.
-        guard let finalState = readWindowMinimizedState(for: axWindow) else {
-            return false
-        }
-        return finalState == minimized
+        return readWindowMinimizedState(for: axWindow) == minimized
     }
 
-    private func readWindowMinimizedState(for axWindow: AXUIElement) -> Bool? {
+    func unhideApplication(_ app: NSRunningApplication) async -> Bool {
+        guard app.isHidden else { return true }
+
+        _ = app.unhide()
+        for _ in 0..<20 {
+            if !app.isHidden {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+
+        return !app.isHidden
+    }
+
+    func minimizeWindow(_ window: WindowEntry) async -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: window.pid) else {
+            return false
+        }
+
+        var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
+        let wasAlreadyMinimized = axWindow.flatMap { readWindowMinimizedState(for: $0) } == true
+        guard await unhideApplication(app) else { return false }
+
+        if axWindow == nil {
+            app.activate(options: .activateIgnoringOtherApps)
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
+        }
+
+        guard let axWindow else { return wasAlreadyMinimized }
+
+        let setterReachedState = await setWindowMinimized(true, for: axWindow)
+        if let finalState = readWindowMinimizedState(for: axWindow) {
+            return finalState
+        }
+        return setterReachedState || wasAlreadyMinimized
+    }
+
+    func readWindowMinimizedState(for axWindow: AXUIElement) -> Bool? {
         var minimizedRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(
             axWindow,

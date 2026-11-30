@@ -648,21 +648,7 @@ extension LauncherViewModel {
                     }
                 }
             case .minimize:
-                if let app = NSRunningApplication(processIdentifier: window.pid) {
-                    moveSucceeded = !app.isHidden || app.unhide()
-                }
-
-                var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                if axWindow == nil, moveSucceeded {
-                    if let app = NSRunningApplication(processIdentifier: window.pid) {
-                        app.activate(options: .activateIgnoringOtherApps)
-                        try? await Task.sleep(nanoseconds: 400_000_000)
-                        axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                    }
-                }
-                moveSucceeded = moveSucceeded && (axWindow.map {
-                    setWindowMinimized(true, for: $0)
-                } ?? false)
+                moveSucceeded = await minimizeWindow(window)
             case .hide:
                 if let app = NSRunningApplication(processIdentifier: window.pid) {
                     app.hide()
@@ -699,12 +685,17 @@ extension LauncherViewModel {
                 }
             case .unminimize:
                 let axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                moveSucceeded = axWindow.map {
-                    setWindowMinimized(false, for: $0)
-                } ?? false
+                if let axWindow {
+                    moveSucceeded = await setWindowMinimized(false, for: axWindow)
+                } else {
+                    moveSucceeded = false
+                }
             case .unhide:
-                moveSucceeded = NSRunningApplication(processIdentifier: window.pid)
-                    .map { !$0.isHidden || $0.unhide() } ?? false
+                if let app = NSRunningApplication(processIdentifier: window.pid) {
+                    moveSucceeded = await unhideApplication(app)
+                } else {
+                    moveSucceeded = false
+                }
             case .restoreTo(let space):
                 moveSucceeded = await WindowActionCoordinator.moveWindow(
                     windowID: window.id,
