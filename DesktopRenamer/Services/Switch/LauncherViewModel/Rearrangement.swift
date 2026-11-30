@@ -36,8 +36,7 @@ extension LauncherViewModel {
     ) {
         guard let manager = AppDelegate.shared.spaceManager else { return }
 
-        let orderedSpaces = currentSpaces
-            .filter { $0.displayID == sourceSpace.displayID && (sourceSpace.isFullscreen || !$0.isFullscreen) }
+        let orderedSpaces = currentSpaces.filter { $0.displayID == sourceSpace.displayID }
         guard let sourceIndex = orderedSpaces.firstIndex(where: { $0.id == sourceSpace.id }) else { return }
 
         let sourceID = sourceSpace.id
