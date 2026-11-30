@@ -53,6 +53,8 @@ extension LauncherViewModel {
             if stagingWindow != nil {
                 let stagedWindowID = stagingWindow?.id
                 stagingWindow = nil
+                selectedListWindowIDAfterStaging = nil
+                selectedListWindowIndexAfterStaging = nil
                 isStagingForRestoreTo = false
                 isExecutingRestoreToImmediately = false
                 if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
@@ -70,6 +72,8 @@ extension LauncherViewModel {
         } else if stagingWindow != nil {
             let stagedWindowID = stagingWindow?.id
             stagingWindow = nil
+            selectedListWindowIDAfterStaging = nil
+            selectedListWindowIndexAfterStaging = nil
             isStagingForRestoreTo = false
             isExecutingRestoreToImmediately = false
             if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
@@ -192,6 +196,8 @@ extension LauncherViewModel {
     func focusSpaceBar(movingBy offset: Int = 0, isKeyboardInitiated: Bool = true) {
         guard !isLauncherBusy else { return }
 
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
         spaceBarQuery = ""
         isBottomBarFocused = true
         isKeyboardSelection = isKeyboardInitiated
@@ -206,6 +212,9 @@ extension LauncherViewModel {
 
         let currentIndex = spaces.firstIndex(where: { $0.id == launcherCurrentSpaceID }) ?? 0
         selectedSpaceIndex = min(max(currentIndex + offset, 0), spaces.count - 1)
+        if offset != 0 {
+            spaceSelectionScrollRequest += 1
+        }
     }
 
     func moveSpaceSelection(by offset: Int) {
@@ -218,6 +227,7 @@ extension LauncherViewModel {
         }
 
         selectedSpaceIndex = min(max(selectedSpaceIndex + offset, 0), spaces.count - 1)
+        spaceSelectionScrollRequest += 1
     }
     
     func executeBottomBarSpaceAction(isOption: Bool, isCommand: Bool) {
@@ -254,6 +264,8 @@ extension LauncherViewModel {
         isSpaceMenuOpen = false
         spaceMenuSelectedIndex = 0
         isBottomBarFocused = false
+        selectedListWindowIDAfterStaging = nil
+        selectedListWindowIndexAfterStaging = nil
         onClose?()
     }
 
@@ -267,6 +279,8 @@ extension LauncherViewModel {
         rootCommandSelectionID = nil
         activeCommand = nil
         stagingWindow = nil
+        selectedListWindowIDAfterStaging = nil
+        selectedListWindowIndexAfterStaging = nil
         isSpaceMenuOpen = false
         spaceMenuSelectedIndex = 0
         isBottomBarFocused = false

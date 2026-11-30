@@ -173,6 +173,7 @@ struct LauncherView: View {
                                 }
                             },
                             onCommandK: {
+                                guard !viewModel.isBottomBarFocused else { return }
                                 if viewModel.isCommandKPanelOpen {
                                     viewModel.commandKTargetWindow = nil
                                     viewModel.commandKTargetSpace = nil
@@ -659,6 +660,6 @@ struct ListAreaView: View {
                 }
             }
         }
-        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.bottomBarHeight)
+        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.listBottomFadeHeight)
     }
 }

@@ -268,6 +268,22 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         guard event.type == .keyDown else { return false }
 
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let isCommandKShortcut = event.keyCode == 40 || characters == "k"
+        let isSpaceBarTextFieldFocused = isSpaceBarTextFieldFirstResponder
+
+        // Cmd-K is also handled by the text field's key-equivalent path. Consume
+        // it here while the space list owns focus so neither path can open the
+        // window Actions menu over the list.
+        if isCommandKShortcut,
+           modifiers.contains(.command),
+           !modifiers.contains(.shift),
+           !modifiers.contains(.option),
+           !modifiers.contains(.control),
+           (viewModel.isBottomBarFocused || isSpaceBarTextFieldFocused) {
+            return true
+        }
+
         if event.keyCode == 43,
            modifiers.contains(.command),
            !modifiers.contains(.option),
@@ -279,9 +295,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
 
-        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
-        let isLauncherOptionsShortcut = event.keyCode == 40 || characters == "k"
-        if isLauncherOptionsShortcut,
+        if isCommandKShortcut,
            modifiers.contains(.command),
            modifiers.contains(.shift),
            modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
@@ -310,7 +324,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return false
         }
 
-        if isLauncherOptionsShortcut {
+        if isCommandKShortcut {
             if viewModel.isCommandKPanelOpen {
                 viewModel.commandKTargetWindow = nil
                 viewModel.commandKTargetSpace = nil
@@ -357,6 +371,17 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeNthRowAction(number - 1)
         }
         return true
+    }
+
+    private var isSpaceBarTextFieldFirstResponder: Bool {
+        guard let panel = window as? LauncherNSPanel,
+              let textField = panel.spaceBarTextField,
+              textField.window === panel else {
+            return false
+        }
+
+        return panel.firstResponder === textField ||
+            panel.firstResponder === textField.currentEditor()
     }
     
     func toggle() {

@@ -61,6 +61,11 @@ extension LauncherViewModel {
 
         let previousRowIndex = selectedRowIndex
         batchMoveLastSelectedIndex = previousRowIndex
+        if showWindowsWhenLauncherOpens {
+            let windows = filteredWindows
+            selectedListWindowIDAfterStaging = listWindowIDBelow(window, in: windows)
+            selectedListWindowIndexAfterStaging = previousRowIndex
+        }
         submenuSearchQuery = ""
         stagingWindow = window
         isSpaceMenuOpen = true

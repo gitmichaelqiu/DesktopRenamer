@@ -93,6 +93,30 @@ extension LauncherViewModel {
         return stagedMoves[window.id] != nil
     }
 
+    func listWindowIDBelow(_ window: WindowEntry, in windows: [WindowEntry]? = nil) -> Int? {
+        let windows = windows ?? filteredWindows
+        guard let index = windows.firstIndex(where: { $0.id == window.id }) else { return nil }
+        let nextIndex = index + 1
+        return windows.indices.contains(nextIndex) ? windows[nextIndex].id : nil
+    }
+
+    func selectListWindowAfterStaging(nextWindowID: Int?, fallbackIndex: Int) {
+        let windows = filteredWindows
+        guard !windows.isEmpty else {
+            selectedRowIndex = 0
+            selectedListWindowID = nil
+            return
+        }
+
+        if let nextWindowID,
+           let nextIndex = windows.firstIndex(where: { $0.id == nextWindowID }) {
+            selectedListWindowID = nextWindowID
+            selectedRowIndex = nextIndex
+        } else {
+            reconcileListWindowsSelection(preferredIndex: fallbackIndex)
+        }
+    }
+
     /// Keeps the list's visual selection attached to the selected window as
     /// filtering and WindowServer refreshes change the array's indices.
     func synchronizeSelectedListWindowID() {
@@ -107,7 +131,7 @@ extension LauncherViewModel {
             : nil
     }
 
-    func reconcileListWindowsSelection() {
+    func reconcileListWindowsSelection(preferredIndex: Int? = nil) {
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return
@@ -117,6 +141,13 @@ extension LauncherViewModel {
         guard !windows.isEmpty else {
             selectedRowIndex = 0
             selectedListWindowID = nil
+            return
+        }
+
+        if let preferredIndex {
+            let index = min(max(preferredIndex, 0), windows.count - 1)
+            selectedListWindowID = windows[index].id
+            selectedRowIndex = index
             return
         }
 
