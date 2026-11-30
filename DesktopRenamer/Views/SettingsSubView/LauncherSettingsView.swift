@@ -18,6 +18,8 @@ struct LauncherSettingsView: View {
                             .labelsHidden()
                     }
 
+                    Divider()
+
                     SettingsRow(
                         "Automatically return to original space"
                     ) {
