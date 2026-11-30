@@ -312,6 +312,16 @@ enum LauncherOptionItem: String, Identifiable {
         }
     }
 
+    var selectedSpaceBarSpaceGroup: SpaceGroup? {
+        let spaces = filteredDisplaySpaces
+        guard spaces.indices.contains(selectedSpaceIndex) else { return nil }
+
+        let selectedSpace = spaces[selectedSpaceIndex]
+        return currentSpaces.first {
+            $0.id == selectedSpace.id && $0.displayID == selectedSpace.displayID
+        }
+    }
+
     func prepareDisplayContextForPresentation(cursorDisplayID: String?) {
         guard let manager = AppDelegate.shared.spaceManager else { return }
         let cursorDisplayHasSpaces = cursorDisplayID.map { displayID in

@@ -133,6 +133,7 @@ enum BatchStagedActionType: Equatable {
 }
 
 enum LauncherSpaceAction: Equatable {
+    case movePreviouslyActiveWindow
     case toggleLock(isLocked: Bool)
     case restoreMovedWindows(count: Int)
     case rename
@@ -141,6 +142,8 @@ enum LauncherSpaceAction: Equatable {
 
     var description: String {
         switch self {
+        case .movePreviouslyActiveWindow:
+            return "Move Window"
         case .toggleLock(let isLocked):
             return isLocked ? "Unlock Space" : "Lock Space"
         case .restoreMovedWindows(let count):

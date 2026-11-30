@@ -325,7 +325,7 @@ extension LauncherViewModel {
         manager.renameSpace(space.id, to: newName)
         dismissRenameSubmenu()
         loadData()
-        requestLauncherFieldFocus()
+        requestCurrentFieldFocus()
     }
 
     func toggleSelectedSwitchDesktopSpaceLock() {
