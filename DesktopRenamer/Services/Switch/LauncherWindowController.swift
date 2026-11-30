@@ -416,11 +416,15 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         if hasCommand && !hasOption && !hasControl {
             let isCommandNumber = Self.launcherRowNumberKeyCodes.contains(event.keyCode) ||
                 (characters.count == 1 && Int(characters).map { (1...9).contains($0) } == true)
-            let isSpaceActionShortcut = viewModel.commandKTargetSpace != nil &&
+            let canTargetSpaceActions = viewModel.commandKTargetSpace != nil ||
+                (viewModel.isBottomBarFocused && !viewModel.isSubmenuOpen)
+            let spaceRearrangementKeyCodes = viewModel.isBottomBarFocused ? [123, 124] : [125, 126]
+            let isSpaceActionShortcut = canTargetSpaceActions &&
                 ((["l", "z", "r"].contains(characters) && !hasShift) ||
-                 (hasShift && [125, 126].contains(event.keyCode)))
+                 (hasShift && spaceRearrangementKeyCodes.contains(Int(event.keyCode))))
             let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters) && !isSpaceActionShortcut
-            let isSpaceRearrangement = hasShift && [125, 126].contains(event.keyCode) && !isSpaceActionShortcut
+            let isSpaceRearrangement = hasShift && [123, 124, 125, 126].contains(Int(event.keyCode)) &&
+                !isSpaceActionShortcut
 
             if isCommandNumber || isWindowOrMenuAction || isSpaceRearrangement {
                 return true

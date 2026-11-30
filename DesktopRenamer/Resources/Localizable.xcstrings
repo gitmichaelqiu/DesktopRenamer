@@ -2170,6 +2170,26 @@
         }
       }
     },
+    "Move Space Left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向左移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向右移动桌面"
+          }
+        }
+      }
+    },
     "Move Space Up" : {
       "localizations" : {
         "zh-Hans" : {

@@ -842,6 +842,10 @@ struct CommandKActionRowView: View {
                 return "arrow.uturn.backward"
             case .rename:
                 return "pencil"
+            case .moveLeft:
+                return "arrow.left"
+            case .moveRight:
+                return "arrow.right"
             case .moveUp:
                 return "arrow.up"
             case .moveDown:
