@@ -5,6 +5,40 @@ import SwiftUI
 @MainActor
 extension LauncherViewModel {
 
+    func setWindowMinimized(_ minimized: Bool, for axWindow: AXUIElement) -> Bool {
+        if let currentState = readWindowMinimizedState(for: axWindow), currentState == minimized {
+            return true
+        }
+
+        let status = AXUIElementSetAttributeValue(
+            axWindow,
+            kAXMinimizedAttribute as CFString,
+            minimized as CFTypeRef
+        )
+        if status == .success {
+            return true
+        }
+
+        // Some apps report an AX error after applying the requested state.
+        // Trust the observed final state over the setter's status in that case.
+        guard let finalState = readWindowMinimizedState(for: axWindow) else {
+            return false
+        }
+        return finalState == minimized
+    }
+
+    private func readWindowMinimizedState(for axWindow: AXUIElement) -> Bool? {
+        var minimizedRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(
+            axWindow,
+            kAXMinimizedAttribute as CFString,
+            &minimizedRef
+        ) == .success else {
+            return nil
+        }
+        return minimizedRef as? Bool
+    }
+
     func executeSwitchToDesktop(_ space: SpaceGroup) {
         DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeSwitchToDesktop: space=\(space.name) (id=\(space.id))")
         incrementCommandFrequency(LauncherCommandType.switchToDesktop.rawValue)
