@@ -183,6 +183,26 @@ struct BatchMoveBottomBar: View {
     }
 }
 
+private struct LauncherOptionsGlyph: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Capsule()
+                .frame(width: 16, height: 2)
+            Capsule()
+                .frame(width: 10, height: 2)
+        }
+        .frame(width: 28, height: 28)
+        .foregroundStyle(colors.textPrimary)
+        .accessibilityHidden(true)
+    }
+}
+
 struct SpacesBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
@@ -193,6 +213,26 @@ struct SpacesBottomBar: View {
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    private var launcherOptionsButton: some View {
+        Button {
+            viewModel.toggleLauncherOptionsMenu()
+        } label: {
+            LauncherOptionsGlyph()
+                .frame(
+                    width: LauncherLayout.bottomBarControlHeight,
+                    height: LauncherLayout.bottomBarControlHeight
+                )
+                .padding(LauncherLayout.bottomBarCapsulePadding)
+                .contentShape(Circle())
+                .launcherFrosted(in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Launcher options"))
+        .frame(width: labelWidth, height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
+        .padding(.trailing, 8)
+        .transition(.launcherCapsule)
     }
     
     var body: some View {
@@ -254,34 +294,8 @@ struct SpacesBottomBar: View {
                 .frame(width: labelWidth, height: 28, alignment: .leading)
                 .padding(.trailing, 8)
                 .transition(.launcherCapsule)
-            } else if isWindowManagementMode {
-                Button {
-                    viewModel.toggleLauncherOptionsMenu()
-                } label: {
-                    Image(systemName: "line.2.horizontal.decrease")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(colors.textPrimary)
-                        .frame(
-                            width: LauncherLayout.bottomBarControlHeight,
-                            height: LauncherLayout.bottomBarControlHeight
-                        )
-                        .padding(LauncherLayout.bottomBarCapsulePadding)
-                        .contentShape(Circle())
-                        .launcherFrosted(in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Launcher options"))
-                .padding(.trailing, 8)
-                .transition(.launcherCapsule)
             } else {
-                Text(verbatim: String(localized: "Spaces:"))
-                    .font(.subheadline)
-                    .foregroundColor(colors.textTertiary)
-                    .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
-                    .frame(width: labelWidth, alignment: .leading)
-                    .padding(.trailing, 8)
-                    .layoutPriority(1)
-                    .transition(.launcherCapsule)
+                launcherOptionsButton
             }
             
             // Scrollable spaces list
@@ -311,7 +325,8 @@ struct SpacesBottomBar: View {
                                             isSelected: isSpaceSelected,
                                             isActive: isCurrent,
                                             colorScheme: colorScheme,
-                                            isHoverEnabled: !viewModel.isKeyboardSelection
+                                            isHoverEnabled: !viewModel.isKeyboardSelection,
+                                            isPrimaryAction: isWindowManagementMode
                                         )
                                     )
                             }

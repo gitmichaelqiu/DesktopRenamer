@@ -8,7 +8,7 @@ enum DesktopRearrangementDirection {
 }
 
 enum LauncherOptionItem: String, Identifiable {
-    case allCommands
+    case separateWindowManagementLauncher
     case showActiveLabels
     case showPreviewLabels
     case keepActiveLabelVisibleOnDesktop
@@ -17,8 +17,8 @@ enum LauncherOptionItem: String, Identifiable {
 
     var title: String {
         switch self {
-        case .allCommands:
-            return String(localized: "All commands")
+        case .separateWindowManagementLauncher:
+            return String(localized: "Use a separate window management launcher")
         case .showActiveLabels:
             return String(localized: "Show active space labels")
         case .showPreviewLabels:
@@ -30,7 +30,7 @@ enum LauncherOptionItem: String, Identifiable {
 
     var systemImage: String {
         switch self {
-        case .allCommands:
+        case .separateWindowManagementLauncher:
             return "list.bullet"
         case .showActiveLabels:
             return "rectangle.inset.filled.and.cursorarrow"
@@ -236,13 +236,15 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     var filteredLauncherOptions: [LauncherOptionItem] {
-        var options: [LauncherOptionItem] = [
-            .allCommands,
-            .showActiveLabels,
-            .showPreviewLabels,
-        ]
-        if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
-            options.append(.keepActiveLabelVisibleOnDesktop)
+        var options: [LauncherOptionItem] = []
+        if stagingWindow == nil {
+            options.append(.separateWindowManagementLauncher)
+        }
+        if showWindowsWhenLauncherOpens {
+            options.append(contentsOf: [.showActiveLabels, .showPreviewLabels])
+            if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
+                options.append(.keepActiveLabelVisibleOnDesktop)
+            }
         }
 
         let query = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -251,16 +253,15 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     func isLauncherOptionEnabled(_ option: LauncherOptionItem) -> Bool? {
-        guard let labelManager = AppDelegate.shared.statusBarController?.labelManager else { return nil }
         switch option {
-        case .allCommands:
-            return nil
+        case .separateWindowManagementLauncher:
+            return showWindowsWhenLauncherOpens
         case .showActiveLabels:
-            return labelManager.showActiveLabels
+            return AppDelegate.shared.statusBarController?.labelManager.showActiveLabels
         case .showPreviewLabels:
-            return labelManager.showPreviewLabels
+            return AppDelegate.shared.statusBarController?.labelManager.showPreviewLabels
         case .keepActiveLabelVisibleOnDesktop:
-            return labelManager.showOnDesktop
+            return AppDelegate.shared.statusBarController?.labelManager.showOnDesktop
         }
     }
 

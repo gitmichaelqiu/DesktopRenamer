@@ -90,7 +90,7 @@ struct LauncherSubmenuOverlay: View {
                 }
 
             submenuView(for: displayedSubmenu)
-                .offset(x: isPresented ? 0 : 6, y: isPresented ? 0 : 6)
+                .offset(x: displayedSubmenuHorizontalOffset, y: isPresented ? 0 : 6)
                 .opacity(isPresented ? 1 : 0)
                 .padding(8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: displayedSubmenuAlignment)
@@ -110,6 +110,13 @@ struct LauncherSubmenuOverlay: View {
             return .bottomLeading
         }
         return .bottomTrailing
+    }
+
+    private var displayedSubmenuHorizontalOffset: CGFloat {
+        if case .launcherOptions = displayedSubmenu {
+            return isPresented ? 0 : -6
+        }
+        return isPresented ? 0 : 6
     }
 
     @ViewBuilder
@@ -238,11 +245,12 @@ struct LauncherOptionsMenuView: View {
                 } else {
                     LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            let commandNumber: Int? = viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                ? index + 1
+                                : nil
                             LauncherSubmenuRow(
                                 isSelected: viewModel.commandKSelectedIndex == index,
-                                commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
-                                    ? index + 1
-                                    : nil,
+                                commandNumber: commandNumber,
                                 ignoresHover: viewModel.isKeyboardSelection,
                                 action: {
                                     viewModel.executeLauncherOptionsSelection(at: index)
@@ -251,7 +259,7 @@ struct LauncherOptionsMenuView: View {
                                 HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
                                     Image(systemName: item.systemImage)
                                         .font(.system(size: LauncherLayout.submenuIconSymbolSize, weight: .regular))
-                                        .foregroundStyle(colors.textSecondary)
+                                        .foregroundStyle(colors.textPrimary)
                                         .frame(width: LauncherLayout.submenuIconSlot)
 
                                     Text(item.title)
@@ -261,15 +269,24 @@ struct LauncherOptionsMenuView: View {
 
                                     Spacer(minLength: 0)
 
-                                    if let isEnabled = viewModel.isLauncherOptionEnabled(item) {
-                                        Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
-                                            .font(.system(size: 15, weight: .regular))
-                                            .foregroundStyle(isEnabled ? colors.greenText : colors.textQuaternary)
-                                    } else {
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundStyle(colors.textQuaternary)
+                                    Group {
+                                        if let isEnabled = viewModel.isLauncherOptionEnabled(item) {
+                                            Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
+                                                .font(.system(size: 15, weight: .regular))
+                                                .foregroundStyle(isEnabled ? colors.greenText : colors.textQuaternary)
+                                        } else {
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundStyle(colors.textQuaternary)
+                                        }
                                     }
+                                    .padding(
+                                        .trailing,
+                                        commandNumber == nil
+                                            ? 0
+                                            : LauncherLayout.commandNumberIndicatorWidth
+                                                + LauncherLayout.commandNumberIndicatorTrailingGap
+                                    )
                                 }
                             }
                         }
