@@ -227,7 +227,7 @@ struct LauncherOptionsMenuView: View {
             VStack(spacing: 0) {
                 LauncherSubmenuHeader {
                     LauncherSubmenuTitleHeader(
-                        title: String(localized: "Launcher options"),
+                        title: String(localized: "Launcher Options"),
                         color: colors.textSecondary
                     )
                 }

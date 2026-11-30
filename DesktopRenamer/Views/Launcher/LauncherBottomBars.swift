@@ -256,7 +256,7 @@ struct SpacesBottomBar: View {
                 .launcherFrosted(in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Launcher options"))
+        .accessibilityLabel(Text("Launcher Options"))
         .frame(width: labelWidth, height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
         .padding(.trailing, 8)
         .transition(.launcherCapsule)
