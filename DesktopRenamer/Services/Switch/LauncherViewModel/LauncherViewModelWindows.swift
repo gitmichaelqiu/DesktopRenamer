@@ -49,23 +49,21 @@ extension LauncherViewModel {
             }
         }
 
-        let displayOrderedWindows: [WindowEntry]
-        if shouldShowDisplayNameForSpaces {
-            let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
-                ($0.element.id, $0.offset)
-            })
-            displayOrderedWindows = matchingWindows.enumerated()
-                .sorted { left, right in
-                    let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
-                    let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
-                    return leftSpaceOrder == rightSpaceOrder
-                        ? left.offset < right.offset
-                        : leftSpaceOrder < rightSpaceOrder
-                }
-                .map(\.element)
-        } else {
-            displayOrderedWindows = matchingWindows
-        }
+        // Keep this order aligned with listWindowsSections, which renders one
+        // section per space. selectedRowIndex and the row highlight both use
+        // this flattened order, even when display names are hidden.
+        let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
+            ($0.element.id, $0.offset)
+        })
+        let displayOrderedWindows = matchingWindows.enumerated()
+            .sorted { left, right in
+                let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
+                let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
+                return leftSpaceOrder == rightSpaceOrder
+                    ? left.offset < right.offset
+                    : leftSpaceOrder < rightSpaceOrder
+            }
+            .map(\.element)
 
         guard showWindowsWhenLauncherOpens else { return displayOrderedWindows }
 
