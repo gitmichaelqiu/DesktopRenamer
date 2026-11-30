@@ -213,7 +213,7 @@ extension LauncherViewModel {
                         }
                     }
                     actionSucceeded = actionSucceeded && (axWindow.map {
-                        AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
+                        setWindowMinimized(true, for: $0)
                     } ?? false)
                 case .hide:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.hide() ?? false
@@ -249,7 +249,7 @@ extension LauncherViewModel {
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.terminate() ?? false
                 case .unminimize:
                     actionSucceeded = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid).map {
-                        AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
+                        setWindowMinimized(false, for: $0)
                     } ?? false
                 case .unhide:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)

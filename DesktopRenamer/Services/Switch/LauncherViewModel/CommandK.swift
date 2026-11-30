@@ -661,7 +661,7 @@ extension LauncherViewModel {
                     }
                 }
                 moveSucceeded = moveSucceeded && (axWindow.map {
-                    AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
+                    setWindowMinimized(true, for: $0)
                 } ?? false)
             case .hide:
                 if let app = NSRunningApplication(processIdentifier: window.pid) {
@@ -700,7 +700,7 @@ extension LauncherViewModel {
             case .unminimize:
                 let axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
                 moveSucceeded = axWindow.map {
-                    AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
+                    setWindowMinimized(false, for: $0)
                 } ?? false
             case .unhide:
                 moveSucceeded = NSRunningApplication(processIdentifier: window.pid)
