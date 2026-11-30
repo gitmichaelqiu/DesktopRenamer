@@ -346,6 +346,19 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         }
 
         if isCommandKShortcut {
+            if viewModel.isLauncherOptionsMenuOpen {
+                guard (viewModel.activeCommand?.type == .batchMoveWindows ||
+                       viewModel.activeCommand?.type == .listWindows ||
+                       viewModel.activeCommand?.type == .switchToDesktop),
+                      viewModel.stagingWindow == nil else {
+                    return true
+                }
+
+                viewModel.isLauncherOptionsMenuOpen = false
+                viewModel.showCommandKPanel()
+                return true
+            }
+
             if viewModel.isCommandKPanelOpen {
                 viewModel.commandKTargetWindow = nil
                 viewModel.commandKTargetSpace = nil
