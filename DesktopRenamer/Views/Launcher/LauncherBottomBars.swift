@@ -294,9 +294,7 @@ struct SpacesBottomBar: View {
                             onTab: {
                                 viewModel.handleTabKey()
                             },
-                            onEscape: {
-                                viewModel.handleEscapeKey()
-                            },
+                            onEscape: { viewModel.handleSearchEscape(in: .spaceBar) },
                             onKeyEquivalent: { _ in false },
                             placeholder: "",
                             textFieldFont: NSFont.systemFont(ofSize: 13, weight: .regular),

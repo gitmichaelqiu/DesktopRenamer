@@ -478,7 +478,7 @@ struct LauncherSubmenuSearchField: View {
             onCommandEnter: executeSelection,
             onCommandNumber: executeNumberedSelection,
             onTab: {},
-            onEscape: dismissSubmenu,
+            onEscape: { viewModel.handleSearchEscape(in: .submenu) },
             onKeyEquivalent: { _ in false },
             placeholder: placeholder,
             textFieldFont: NSFont.systemFont(ofSize: 14, weight: .regular),
@@ -558,18 +558,6 @@ struct LauncherSubmenuSearchField: View {
         }
     }
 
-    private func dismissSubmenu() {
-        switch kind {
-        case .actions:
-            viewModel.commandKTargetWindow = nil
-        case .spaceActions:
-            viewModel.commandKTargetSpace = nil
-        case .spaces:
-            viewModel.handleEscapeKey()
-        case .launcherOptions:
-            viewModel.isLauncherOptionsMenuOpen = false
-        }
-    }
 }
 
 /// Shared frosted panel chrome for every launcher submenu.

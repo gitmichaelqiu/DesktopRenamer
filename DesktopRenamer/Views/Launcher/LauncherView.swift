@@ -163,16 +163,7 @@ struct LauncherView: View {
                                 if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
                                 viewModel.handleTabKey()
                             },
-                            onEscape: {
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.commandKTargetWindow = nil
-                                    viewModel.commandKTargetSpace = nil
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.handleEscapeKey()
-                                } else {
-                                    viewModel.handleEscapeKey()
-                                }
-                            },
+                            onEscape: { viewModel.handleSearchEscape(in: .launcher) },
                             onCommandK: {
                                 guard !viewModel.isBottomBarFocused else { return }
                                 if viewModel.isCommandKPanelOpen {
