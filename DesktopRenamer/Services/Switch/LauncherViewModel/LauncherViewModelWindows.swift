@@ -49,20 +49,36 @@ extension LauncherViewModel {
             }
         }
 
-        guard shouldShowDisplayNameForSpaces else { return matchingWindows }
+        let displayOrderedWindows: [WindowEntry]
+        if shouldShowDisplayNameForSpaces {
+            let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
+                ($0.element.id, $0.offset)
+            })
+            displayOrderedWindows = matchingWindows.enumerated()
+                .sorted { left, right in
+                    let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
+                    let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
+                    return leftSpaceOrder == rightSpaceOrder
+                        ? left.offset < right.offset
+                        : leftSpaceOrder < rightSpaceOrder
+                }
+                .map(\.element)
+        } else {
+            displayOrderedWindows = matchingWindows
+        }
 
-        let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
-            ($0.element.id, $0.offset)
-        })
-        return matchingWindows.enumerated()
-            .sorted { left, right in
-                let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
-                let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
-                return leftSpaceOrder == rightSpaceOrder
-                    ? left.offset < right.offset
-                    : leftSpaceOrder < rightSpaceOrder
+        guard showWindowsWhenLauncherOpens else { return displayOrderedWindows }
+
+        let stagedWindows = displayOrderedWindows
+            .filter { stagedMoves[$0.id] != nil }
+            .sorted {
+                if $0.title != $1.title {
+                    return $0.title < $1.title
+                }
+                return $0.id < $1.id
             }
-            .map(\.element)
+        let unstagedWindows = displayOrderedWindows.filter { stagedMoves[$0.id] == nil }
+        return stagedWindows + unstagedWindows
     }
     
     var selectedWindowForListWindows: WindowEntry? {
@@ -115,12 +131,30 @@ extension LauncherViewModel {
         for (idx, w) in windows.enumerated() {
             windowToGlobalIndex[w.id] = idx
         }
+
+        let stagedWindows = showWindowsWhenLauncherOpens
+            ? windows.filter { stagedMoves[$0.id] != nil }
+            : []
+        if !stagedWindows.isEmpty {
+            sections.append(ListWindowsSection(
+                id: "staged-actions",
+                title: String(localized: "Staged Actions (Pending)"),
+                subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
+                items: stagedWindows.map { window in
+                    ListWindowsItem(window: window, index: windowToGlobalIndex[window.id] ?? 0)
+                }
+            ))
+        }
+
+        let windowsToGroupBySpace = showWindowsWhenLauncherOpens
+            ? windows.filter { stagedMoves[$0.id] == nil }
+            : windows
         
         for space in spacesGroupedByDisplay {
-            let spaceWindows = windows.filter { $0.space.id == space.id }
-            if spaceWindows.isEmpty { continue }
+            let windowsInSpace = windowsToGroupBySpace.filter { $0.space.id == space.id }
+            if windowsInSpace.isEmpty { continue }
             
-            let items = spaceWindows.map { w in
+            let items = windowsInSpace.map { w in
                 ListWindowsItem(window: w, index: windowToGlobalIndex[w.id] ?? 0)
             }
             
