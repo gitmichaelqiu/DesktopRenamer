@@ -119,7 +119,8 @@ extension LauncherViewModel {
 
         guard let window = commandKTargetWindow else { return [] }
         var available: [LauncherCommandKAction] = []
-        if activeCommand?.type == .listWindows {
+        if activeCommand?.type == .listWindows,
+           !showWindowsWhenLauncherOpens || stagedMoves[window.id] == nil {
             available.append(.moveWindowTo)
             if !showWindowsWhenLauncherOpens {
                 available.append(.moveWindow)

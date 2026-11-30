@@ -500,12 +500,13 @@ struct ListAreaView: View {
                                             
                                             ForEach(section.items) { item in
                                                 let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
+                                                let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 LauncherRightClickContainer(onRightClick: {
                                                     viewModel.selectedRowIndex = item.index
                                                     viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                 }) {
                                                     Group {
-                                                        if let stagedAction = viewModel.stagedMoves[item.window.id] {
+                                                        if let stagedAction {
                                                             WindowBatchRowView(
                                                                 window: item.window,
                                                                 isSelected: isSelected,
@@ -533,7 +534,7 @@ struct ListAreaView: View {
                                                         viewModel.finishPointerAction()
                                                     }
                                                 }
-                                                .id(item.id)
+                                                .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
                                             }
                                         }
                                     }

@@ -54,7 +54,8 @@ extension LauncherViewModel {
     func stageSelectedListWindowForMove() -> Bool {
         guard activeCommand?.type == .listWindows,
               stagingWindow == nil,
-              let window = selectedWindowForListWindows else {
+              let window = selectedWindowForListWindows,
+              !showWindowsWhenLauncherOpens || stagedMoves[window.id] == nil else {
             return false
         }
 
