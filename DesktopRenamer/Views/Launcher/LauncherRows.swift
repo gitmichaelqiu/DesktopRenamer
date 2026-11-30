@@ -347,6 +347,7 @@ struct WindowBatchRowView: View {
                         color: colors.greenText,
                         background: colors.greenText.opacity(0.12)
                     )
+                    .layoutPriority(1)
                 }
             }
             .padding(

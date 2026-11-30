@@ -472,14 +472,17 @@ struct SpacesBottomBar: View {
                                     }
                                     .transition(.launcherCapsule)
                                 } else if viewModel.selectedListWindowHasStagedAction {
-                                    Text(verbatim: String(localized: "Unstage"))
-                                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
-                                        .contentShape(Capsule())
-                                        .onTapGesture {
-                                            viewModel.unstageSelectedListWindowAction()
-                                        }
-                                        .transition(.launcherCapsule)
-
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Unstage"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.executeRowAction()
+                                    }
+                                    .transition(.launcherCapsule)
+                                } else {
                                     HStack(spacing: 4) {
                                         Text(verbatim: String(localized: "Move to..."))
                                         KeycapView(text: "↵", isSelected: false)
@@ -492,16 +495,18 @@ struct SpacesBottomBar: View {
                                     .transition(.launcherCapsule)
                                 }
 
-                                HStack(spacing: 4) {
-                                    Text(verbatim: String(localized: "Actions"))
-                                    KeycapView(text: "⌘K", isSelected: false)
+                                if !viewModel.selectedListWindowHasStagedAction {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Actions"))
+                                        KeycapView(text: "⌘K", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                    }
+                                    .transition(.launcherCapsule)
                                 }
-                                .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    viewModel.showCommandKPanel(isKeyboardInitiated: false)
-                                }
-                                .transition(.launcherCapsule)
                             }
                             .transition(.launcherCapsule)
                         }

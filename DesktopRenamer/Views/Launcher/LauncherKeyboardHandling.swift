@@ -64,6 +64,10 @@ extension LauncherView {
                             if hasShift {
                                 viewModel.moveSelectedListWindowToCurrentDesktop()
                             } else {
+                                if viewModel.showWindowsWhenLauncherOpens,
+                                   viewModel.stagedMoves[window.id] != nil {
+                                    return true
+                                }
                                 viewModel.stageSelectedListWindowForMove()
                             }
                             return true
