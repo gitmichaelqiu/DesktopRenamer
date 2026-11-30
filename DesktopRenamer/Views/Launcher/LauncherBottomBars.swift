@@ -465,17 +465,7 @@ struct SpacesBottomBar: View {
                             .transition(.launcherCapsule)
                         } else {
                             HStack(spacing: 8) {
-                                if viewModel.selectedListWindowHasStagedAction {
-                                    HStack(spacing: 4) {
-                                        Text(verbatim: String(localized: "Unstage Action"))
-                                        KeycapView(text: "↵", isSelected: false)
-                                    }
-                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        viewModel.unstageSelectedListWindowAction()
-                                    }
-                                } else {
+                                if viewModel.stagedMoves.isEmpty {
                                     HStack(spacing: 4) {
                                         Text(verbatim: String(localized: "Focus"))
                                         KeycapView(text: "↵", isSelected: false)
@@ -484,6 +474,16 @@ struct SpacesBottomBar: View {
                                     .contentShape(Rectangle())
                                     .onTapGesture {
                                         viewModel.executeRowAction()
+                                    }
+                                } else if viewModel.selectedListWindowHasStagedAction {
+                                    HStack(spacing: 4) {
+                                        Text(verbatim: String(localized: "Unstage Action"))
+                                        KeycapView(text: "↵", isSelected: false)
+                                    }
+                                    .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        viewModel.unstageSelectedListWindowAction()
                                     }
                                 }
 
