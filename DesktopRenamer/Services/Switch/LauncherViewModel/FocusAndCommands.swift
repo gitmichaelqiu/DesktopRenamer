@@ -101,12 +101,6 @@ extension LauncherViewModel {
         selectedRowIndex = index
     }
 
-    func showAllCommands() {
-        rootCommandSelectionID = nil
-        isLauncherOptionsMenuOpen = false
-        returnToRootCommandList()
-    }
-
     func toggleLauncherOptionsMenu() {
         guard !isLauncherBusy else { return }
         if isLauncherOptionsMenuOpen {
@@ -118,6 +112,27 @@ extension LauncherViewModel {
         submenuSearchQuery = ""
         commandKSelectedIndex = 0
         isLauncherOptionsMenuOpen = true
+    }
+
+    func setWindowManagementLauncherEnabled(_ isEnabled: Bool) {
+        guard stagingWindow == nil,
+              showWindowsWhenLauncherOpens != isEnabled else { return }
+
+        showWindowsWhenLauncherOpens = isEnabled
+        rootCommandSelectionID = nil
+        isLauncherOptionsMenuOpen = false
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
+        isSpaceMenuOpen = false
+        searchQuery = ""
+        submenuSearchQuery = ""
+        isBottomBarFocused = false
+
+        if isEnabled {
+            activeCommand = allCommands.first(where: { $0.type == .listWindows })
+        } else {
+            activeCommand = nil
+        }
     }
 
     func moveLauncherOptionsSelection(by offset: Int) {
@@ -140,8 +155,8 @@ extension LauncherViewModel {
         commandKSelectedIndex = selectedIndex
 
         switch filteredLauncherOptions[selectedIndex] {
-        case .allCommands:
-            showAllCommands()
+        case .separateWindowManagementLauncher:
+            setWindowManagementLauncherEnabled(!showWindowsWhenLauncherOpens)
         case .showActiveLabels:
             AppDelegate.shared.statusBarController?.labelManager.showActiveLabels.toggle()
         case .showPreviewLabels:

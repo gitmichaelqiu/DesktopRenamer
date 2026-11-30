@@ -1772,6 +1772,22 @@
         }
       }
     },
+    "Use a separate window management launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a separate window management launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用独立的窗口管理启动器"
+          }
+        }
+      }
+    },
     "Launcher..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4343,22 +4359,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示预览标签"
-          }
-        }
-      }
-    },
-    "Show windows when opening launcher" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show windows when opening launcher"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开启动器时显示窗口"
           }
         }
       }

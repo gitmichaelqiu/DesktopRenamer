@@ -279,6 +279,19 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
 
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let isLauncherOptionsShortcut = event.keyCode == 40 || characters == "k"
+        if isLauncherOptionsShortcut,
+           modifiers.contains(.command),
+           modifiers.contains(.shift),
+           modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+           (viewModel.activeCommand == nil || viewModel.activeCommand?.type == .listWindows ||
+            viewModel.isLauncherOptionsMenuOpen),
+           viewModel.stagingWindow == nil {
+            viewModel.toggleLauncherOptionsMenu()
+            return true
+        }
+
         let isSpaceRearrangementShortcut = viewModel.activeCommand?.type == .switchToDesktop &&
             !viewModel.isSubmenuOpen &&
             !modifiers.contains(.option) && !modifiers.contains(.control) &&
@@ -296,9 +309,8 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
               modifiers.subtracting([.command, .numericPad, .function]).isEmpty else {
             return false
         }
-        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
-        if event.keyCode == 40 || characters == "k" {
+        if isLauncherOptionsShortcut {
             if viewModel.isCommandKPanelOpen {
                 viewModel.commandKTargetWindow = nil
                 viewModel.commandKTargetSpace = nil
@@ -331,6 +343,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             guard viewModel.commandKActions.indices.contains(index) else { return true }
             viewModel.commandKSelectedIndex = index
             viewModel.executeCommandKAction()
+        } else if viewModel.isLauncherOptionsMenuOpen {
+            let index = number - 1
+            guard viewModel.filteredLauncherOptions.indices.contains(index) else { return true }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeLauncherOptionsSelection(at: index)
         } else if viewModel.isSpaceMenuOpen {
             let index = number - 1
             guard viewModel.spaceMenuSpaces.indices.contains(index) else { return true }

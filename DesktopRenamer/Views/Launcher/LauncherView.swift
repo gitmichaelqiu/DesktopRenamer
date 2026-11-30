@@ -139,6 +139,13 @@ struct LauncherView: View {
                                         viewModel.commandKSelectedIndex = index
                                         viewModel.executeCommandKAction()
                                     }
+                                } else if viewModel.isLauncherOptionsMenuOpen {
+                                    let options = viewModel.filteredLauncherOptions
+                                    let index = num - 1
+                                    if options.indices.contains(index) {
+                                        viewModel.commandKSelectedIndex = index
+                                        viewModel.executeLauncherOptionsSelection(at: index)
+                                    }
                                 } else if viewModel.isSpaceMenuOpen {
                                     let index = num - 1
                                     if viewModel.spaceMenuSpaces.indices.contains(index) {

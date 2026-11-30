@@ -24,9 +24,9 @@ enum LauncherCommandKAction: Equatable {
     var shortcutText: String {
         switch self {
         case .moveWindow:
-            return "⌘T"
-        case .moveWindowTo:
             return "⌘⇧T"
+        case .moveWindowTo:
+            return "⌘T"
         case .window(let action):
             switch action {
             case .close: return "⌃⇧W"
@@ -120,8 +120,8 @@ extension LauncherViewModel {
         guard let window = commandKTargetWindow else { return [] }
         var available: [LauncherCommandKAction] = []
         if activeCommand?.type == .listWindows {
-            available.append(.moveWindow)
             available.append(.moveWindowTo)
+            available.append(.moveWindow)
         }
         available.append(contentsOf: getAvailableCommandKActions(for: window).map { .window($0) })
         return filterCommandKActions(available, query: submenuSearchQuery)
@@ -295,7 +295,7 @@ extension LauncherViewModel {
         if modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
            modifiers.contains(.command),
            characters == "t" {
-            action = modifiers.contains(.shift) ? .moveWindowTo : .moveWindow
+            action = modifiers.contains(.shift) ? .moveWindow : .moveWindowTo
         } else if modifiers.subtracting([.control, .shift, .numericPad, .function]).isEmpty,
                   modifiers.contains(.control),
                   modifiers.contains(.shift) {

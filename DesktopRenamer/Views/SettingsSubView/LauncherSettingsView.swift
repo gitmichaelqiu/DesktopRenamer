@@ -12,7 +12,7 @@ struct LauncherSettingsView: View {
         SettingsContainer(.launcher) {
             VStack(alignment: .leading, spacing: 20) {
                 SettingsSection("Launcher Settings") {
-                    SettingsRow("Show windows when opening launcher") {
+                    SettingsRow("Use a separate window management launcher") {
                         Toggle("", isOn: $viewModel.showWindowsWhenLauncherOpens)
                             .toggleStyle(.switch)
                             .labelsHidden()
