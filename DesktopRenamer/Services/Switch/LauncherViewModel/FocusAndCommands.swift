@@ -2,6 +2,12 @@ import AppKit
 import Foundation
 import SwiftUI
 
+enum LauncherSearchFieldKind {
+    case launcher
+    case submenu
+    case spaceBar
+}
+
 @MainActor
 extension LauncherViewModel {
 
@@ -33,6 +39,31 @@ extension LauncherViewModel {
         isKeyboardSelection = true
         selectedRowIndex = index
         executeRowAction()
+    }
+
+    func handleSearchEscape(in field: LauncherSearchFieldKind) {
+        guard !isLauncherBusy else { return }
+
+        switch field {
+        case .launcher:
+            guard !searchQuery.isEmpty else {
+                closeLauncher()
+                return
+            }
+            searchQuery = ""
+        case .submenu:
+            guard !submenuSearchQuery.isEmpty else {
+                closeLauncher()
+                return
+            }
+            submenuSearchQuery = ""
+        case .spaceBar:
+            guard !spaceBarQuery.isEmpty else {
+                closeLauncher()
+                return
+            }
+            spaceBarQuery = ""
+        }
     }
     
     func handleEscapeKey() {
