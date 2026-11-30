@@ -440,23 +440,17 @@ extension LauncherViewModel {
     }
 
     func unstageSelectedListWindowAction() {
-        unstageListWindowAction()
-    }
-
-    private func unstageListWindowAction(for targetWindow: WindowEntry? = nil) {
-        guard activeCommand?.type == .listWindows,
-              showWindowsWhenLauncherOpens,
-              !stagedMoves.isEmpty else {
+        guard let window = selectedWindowForListWindows,
+              stagedMoves[window.id] != nil else {
             return
         }
+        unstageListWindowAction(for: window)
+    }
 
-        let selectedStagedWindow = selectedWindowForListWindows.flatMap { window in
-            stagedMoves[window.id] == nil ? nil : window
-        }
-        let firstVisibleStagedWindow = filteredWindows.first { stagedMoves[$0.id] != nil }
-        guard let window = targetWindow.flatMap({ stagedMoves[$0.id] == nil ? nil : $0 })
-                ?? selectedStagedWindow
-                ?? firstVisibleStagedWindow else {
+    func unstageListWindowAction(for window: WindowEntry) {
+        guard activeCommand?.type == .listWindows,
+              showWindowsWhenLauncherOpens,
+              stagedMoves[window.id] != nil else {
             return
         }
 

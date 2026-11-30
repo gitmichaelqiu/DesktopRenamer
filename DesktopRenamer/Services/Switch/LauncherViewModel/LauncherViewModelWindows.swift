@@ -88,6 +88,11 @@ extension LauncherViewModel {
         return windows[index]
     }
 
+    var selectedListWindowHasStagedAction: Bool {
+        guard let window = selectedWindowForListWindows else { return false }
+        return stagedMoves[window.id] != nil
+    }
+
     /// Keeps the list's visual selection attached to the selected window as
     /// filtering and WindowServer refreshes change the array's indices.
     func synchronizeSelectedListWindowID() {

@@ -195,6 +195,7 @@ struct WindowRowView: View {
     let isSelected: Bool
     var shortcutNumber: Int? = nil
     var ignoresHover: Bool = false
+    var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
     @State private var isHovered = false
     
@@ -247,6 +248,9 @@ struct WindowRowView: View {
         .onHover { hovering in
             isHovered = hovering
         }
+        .onChange(of: hoverResetKey) { _ in
+            isHovered = false
+        }
     }
 }
 
@@ -298,6 +302,7 @@ struct WindowBatchRowView: View {
     let stagedActionText: String
     var shortcutNumber: Int? = nil
     var ignoresHover: Bool = false
+    var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
     @State private var isHovered = false
     
@@ -358,6 +363,9 @@ struct WindowBatchRowView: View {
         .launcherCommandNumberOverlay(shortcutNumber)
         .onHover { hovering in
             isHovered = hovering
+        }
+        .onChange(of: hoverResetKey) { _ in
+            isHovered = false
         }
     }
 }

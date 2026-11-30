@@ -512,14 +512,16 @@ struct ListAreaView: View {
                                                                 isStaged: true,
                                                                 stagedActionText: stagedAction.actionType.description,
                                                                 shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
                                                             )
                                                         } else {
                                                             WindowRowView(
                                                                 window: item.window,
                                                                 isSelected: isSelected,
                                                                 shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
                                                             )
                                                         }
                                                     }
@@ -579,7 +581,15 @@ struct ListAreaView: View {
                                                 
                                                 switch item {
                                                 case .staged(let move, _):
-                                                    WindowBatchRowView(window: move.window, isSelected: isSelected, isStaged: true, stagedActionText: move.actionType.description, shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil, ignoresHover: viewModel.shouldIgnoreMainListHover)
+                                                    WindowBatchRowView(
+                                                        window: move.window,
+                                                        isSelected: isSelected,
+                                                        isStaged: true,
+                                                        stagedActionText: move.actionType.description,
+                                                        shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                        ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                        hoverResetKey: viewModel.stagedMoves.count
+                                                    )
                                                         .contentShape(Rectangle())
                                                         .onTapGesture {
                                                             viewModel.isKeyboardSelection = true
@@ -594,7 +604,15 @@ struct ListAreaView: View {
                                                         viewModel.selectedRowIndex = item.index
                                                         viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                     }) {
-                                                        WindowBatchRowView(window: window, isSelected: isSelected, isStaged: false, stagedActionText: "", shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil, ignoresHover: viewModel.shouldIgnoreMainListHover)
+                                                        WindowBatchRowView(
+                                                            window: window,
+                                                            isSelected: isSelected,
+                                                            isStaged: false,
+                                                            stagedActionText: "",
+                                                            shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                            ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                            hoverResetKey: viewModel.stagedMoves.count
+                                                        )
                                                             .contentShape(Rectangle())
                                                             .onTapGesture {
                                                                 viewModel.isKeyboardSelection = true

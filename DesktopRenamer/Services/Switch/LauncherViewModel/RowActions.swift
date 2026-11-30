@@ -79,10 +79,11 @@ extension LauncherViewModel {
             case .listWindows:
                 let windows = filteredWindows
                 guard index >= 0 && index < windows.count else { return }
-                if showWindowsWhenLauncherOpens && !stagedMoves.isEmpty {
-                    unstageSelectedListWindowAction()
+                let window = windows[index]
+                if showWindowsWhenLauncherOpens && stagedMoves[window.id] != nil {
+                    unstageListWindowAction(for: window)
                 } else {
-                    executeFocusWindow(windows[index])
+                    executeFocusWindow(window)
                 }
                 
             case .batchMoveWindows:
