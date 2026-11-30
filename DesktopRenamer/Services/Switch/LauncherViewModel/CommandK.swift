@@ -5,7 +5,6 @@ import SwiftUI
 enum LauncherCommandKAction: Equatable {
     case moveWindow
     case moveWindowTo
-    case unstageWindowAction
     case window(BatchStagedActionType)
     case space(LauncherSpaceAction)
 
@@ -15,8 +14,6 @@ enum LauncherCommandKAction: Equatable {
             return "Move Window"
         case .moveWindowTo:
             return "Move to..."
-        case .unstageWindowAction:
-            return "Unstage Action"
         case .window(let action):
             return action.description
         case .space(let action):
@@ -30,8 +27,6 @@ enum LauncherCommandKAction: Equatable {
             return "⌘⇧T"
         case .moveWindowTo:
             return "⌘T"
-        case .unstageWindowAction:
-            return ""
         case .window(let action):
             switch action {
             case .close: return "⌃⇧W"
@@ -128,8 +123,6 @@ extension LauncherViewModel {
             available.append(.moveWindowTo)
             if !showWindowsWhenLauncherOpens {
                 available.append(.moveWindow)
-            } else if stagedMoves[window.id] != nil {
-                available.append(.unstageWindowAction)
             }
         }
         available.append(contentsOf: getAvailableCommandKActions(for: window).map { .window($0) })
@@ -157,8 +150,6 @@ extension LauncherViewModel {
             return NSLocalizedString("Move Window", comment: "")
         case .moveWindowTo:
             return NSLocalizedString("Move to...", comment: "")
-        case .unstageWindowAction:
-            return NSLocalizedString("Unstage Action", comment: "")
         case .window(let action):
             switch action {
             case .close: return NSLocalizedString("Close", comment: "")
@@ -405,10 +396,6 @@ extension LauncherViewModel {
             guard stageSelectedListWindowForMove() else { return }
             // Clear the action target only after the target-space state is
             // ready, so the overlay transitions directly to the space menu.
-            commandKTargetWindow = nil
-        case .unstageWindowAction:
-            guard isListWindows, showWindowsWhenLauncherOpens else { return }
-            unstageListWindowAction(for: window)
             commandKTargetWindow = nil
         case .window(let actionType):
             commandKTargetWindow = nil

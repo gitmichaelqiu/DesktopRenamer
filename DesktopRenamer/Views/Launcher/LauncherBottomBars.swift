@@ -5,7 +5,7 @@ struct BatchMoveBottomBar: View {
 
     private var runBatchActionsLabel: some View {
         HStack(spacing: 4) {
-            Text(verbatim: String(localized: "Run Batch Actions"))
+            Text(verbatim: String(localized: "Execute"))
             KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
         }
     }
@@ -96,7 +96,7 @@ struct BatchMoveBottomBar: View {
             
             // Right side: Context-sensitive actions
             if hasBatchMoveActionContent {
-                HStack(spacing: 8) {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                     if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
                         // Staging target space selection
                         HStack(spacing: 4) {
@@ -117,15 +117,10 @@ struct BatchMoveBottomBar: View {
                             let selectedItem = items[index]
                             Group {
                                 switch selectedItem {
-                                case .staged(let action, _):
-                                    let isMove = {
-                                        if case .move = action.actionType { return true }
-                                        return false
-                                    }()
-
+                                case .staged:
                                     HStack(spacing: 8) {
                                         HStack(spacing: 4) {
-                                            Text(verbatim: String(localized: isMove ? "Unstage Move" : "Unstage Action"))
+                                            Text(verbatim: String(localized: "Unstage"))
                                             KeycapView(text: "↵", isSelected: false)
                                         }
                                         .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
@@ -214,7 +209,7 @@ struct SpacesBottomBar: View {
     @ViewBuilder
     private var runBatchActionsControl: some View {
         let label = HStack(spacing: 4) {
-            Text(verbatim: String(localized: "Run Batch Actions"))
+            Text(verbatim: String(localized: "Execute"))
             KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
         }
 
@@ -450,7 +445,7 @@ struct SpacesBottomBar: View {
             // Actions Overlay (No longer overlapping, placed in-line)
             HStack(spacing: 8) {
                 // Right side action indicators
-                HStack(spacing: 2) {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                     if isWindowManagementMode && !viewModel.isBottomBarFocused {
                         if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
                             HStack(spacing: 4) {
@@ -464,7 +459,7 @@ struct SpacesBottomBar: View {
                             }
                             .transition(.launcherCapsule)
                         } else {
-                            HStack(spacing: 8) {
+                            HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                                 if viewModel.stagedMoves.isEmpty {
                                     HStack(spacing: 4) {
                                         Text(verbatim: String(localized: "Focus"))
@@ -475,16 +470,26 @@ struct SpacesBottomBar: View {
                                     .onTapGesture {
                                         viewModel.executeRowAction()
                                     }
+                                    .transition(.launcherCapsule)
                                 } else if viewModel.selectedListWindowHasStagedAction {
+                                    Text(verbatim: String(localized: "Unstage"))
+                                        .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
+                                        .contentShape(Capsule())
+                                        .onTapGesture {
+                                            viewModel.unstageSelectedListWindowAction()
+                                        }
+                                        .transition(.launcherCapsule)
+
                                     HStack(spacing: 4) {
-                                        Text(verbatim: String(localized: "Unstage Action"))
+                                        Text(verbatim: String(localized: "Move to..."))
                                         KeycapView(text: "↵", isSelected: false)
                                     }
                                     .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
                                     .contentShape(Rectangle())
                                     .onTapGesture {
-                                        viewModel.unstageSelectedListWindowAction()
+                                        viewModel.executeRowAction()
                                     }
+                                    .transition(.launcherCapsule)
                                 }
 
                                 HStack(spacing: 4) {
@@ -496,6 +501,7 @@ struct SpacesBottomBar: View {
                                 .onTapGesture {
                                     viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                 }
+                                .transition(.launcherCapsule)
                             }
                             .transition(.launcherCapsule)
                         }
@@ -565,5 +571,6 @@ struct SpacesBottomBar: View {
         .frame(height: LauncherLayout.bottomBarHeight)
         .animation(LauncherAnimation.capsule, value: viewModel.isBottomBarFocused)
         .animation(LauncherAnimation.capsule, value: viewModel.stagedMoves.count)
+        .animation(LauncherAnimation.capsule, value: viewModel.selectedListWindowHasStagedAction)
     }
 }

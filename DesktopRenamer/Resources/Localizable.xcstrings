@@ -1362,6 +1362,16 @@
         }
       }
     },
+    "Execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行"
+          }
+        }
+      }
+    },
     "Exited Full Screen for %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4981,6 +4991,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解锁桌面"
+          }
+        }
+      }
+    },
+    "Unstage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消暂存"
           }
         }
       }
