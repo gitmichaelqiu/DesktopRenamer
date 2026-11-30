@@ -356,9 +356,17 @@ enum LauncherOptionItem: String, Identifiable {
 
     private func launcherDisplaySpaces(using manager: SpaceManager) -> [DesktopSpace] {
         let displayID = launcherDisplayID ?? manager.currentDisplayID
-        return manager.spaceNameDict
-            .filter { $0.displayID == displayID }
-            .sorted { $0.num < $1.num }
+        let displaySpaces = manager.spaceNameDict.filter { $0.displayID == displayID }
+        let locallyOrderedSpaces = currentSpaces.filter { $0.displayID == displayID }
+        let displaySpaceIDs = Set(displaySpaces.map(\.id))
+
+        guard Set(locallyOrderedSpaces.map(\.id)) == displaySpaceIDs else {
+            return displaySpaces.sorted { $0.num < $1.num }
+        }
+
+        // Use the launcher's local ordering until SpaceManager publishes the rearrangement.
+        let spacesByID = Dictionary(uniqueKeysWithValues: displaySpaces.map { ($0.id, $0) })
+        return locallyOrderedSpaces.compactMap { spacesByID[$0.id] }
     }
     
     var onClose: (() -> Void)?
