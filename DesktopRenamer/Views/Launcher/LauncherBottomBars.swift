@@ -393,13 +393,13 @@ struct SpacesBottomBar: View {
                 )
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                        scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
                 }
@@ -407,34 +407,18 @@ struct SpacesBottomBar: View {
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .center)
+                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
                 }
-                .onChange(of: viewModel.selectedSpaceIndex) { selectedIndex in
+                .onChange(of: viewModel.spaceSelectionScrollRequest) { _ in
+                    let selectedIndex = viewModel.selectedSpaceIndex
                     if viewModel.isBottomBarFocused {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 scrollProxy.scrollTo(spaceID, anchor: .center)
-                            }
-                        }
-                    }
-                }
-                .onChange(of: viewModel.isBottomBarFocused) { isFocused in
-                    let spaces = viewModel.filteredDisplaySpaces
-                    if isFocused {
-                        if viewModel.selectedSpaceIndex >= 0 && viewModel.selectedSpaceIndex < spaces.count {
-                            let spaceID = spaces[viewModel.selectedSpaceIndex].id
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(spaceID, anchor: .center)
-                            }
-                        }
-                    } else {
-                        if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(currentSpaceID, anchor: .center)
                             }
                         }
                     }

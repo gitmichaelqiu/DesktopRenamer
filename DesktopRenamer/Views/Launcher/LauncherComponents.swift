@@ -28,7 +28,7 @@ enum LauncherLayout {
     static let submenuSearchFieldHeight: CGFloat = 24
     static let submenuSearchHorizontalPadding: CGFloat = 8
     static let submenuSearchVerticalPadding: CGFloat = 6
-    static let spaceBarFadeWidth: CGFloat = 32
+    static let spaceBarFadeWidth: CGFloat = 16
 
     static let searchBarHeight: CGFloat = 44
     static let searchBarTopPadding: CGFloat = 10
@@ -52,6 +52,7 @@ enum LauncherLayout {
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
     static let bottomBarScrollClearance: CGFloat = bottomBarHeight + listBottomPadding
+    static let listBottomFadeHeight: CGFloat = bottomBarHeight + 24
 
     static let keycapSide: CGFloat = 18
     static let keycapCornerRadius: CGFloat = 6

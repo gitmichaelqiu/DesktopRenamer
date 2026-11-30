@@ -113,6 +113,9 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             selectedSpaceIndex = 0
             isKeyboardSelection = true
+            if isBottomBarFocused {
+                spaceSelectionScrollRequest += 1
+            }
         }
     }
     @Published var selectedRowIndex: Int = 0 {
@@ -123,6 +126,8 @@ enum LauncherOptionItem: String, Identifiable {
     }
     var selectedBatchWindowID: Int?
     var selectedListWindowID: Int?
+    var selectedListWindowIDAfterStaging: Int?
+    var selectedListWindowIndexAfterStaging: Int?
     // Keep the root command identity while a command page is open. The
     // visible root order can change when command ranking is updated, so an
     // index alone cannot reliably restore the selected command.
@@ -167,6 +172,7 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var showCommandNumbers: Bool = false
     @Published var isBottomBarFocused: Bool = false
     @Published var selectedSpaceIndex: Int = 0
+    @Published var spaceSelectionScrollRequest: Int = 0
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
     private var commandNumberRevealTask: Task<Void, Never>?

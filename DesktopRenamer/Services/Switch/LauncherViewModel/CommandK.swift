@@ -189,6 +189,8 @@ extension LauncherViewModel {
     }
     
     func showCommandKPanel(isKeyboardInitiated: Bool = true) {
+        guard !isBottomBarFocused else { return }
+
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
@@ -422,9 +424,14 @@ extension LauncherViewModel {
 
     func stageListWindowAction(_ window: WindowEntry, actionType: BatchStagedActionType) {
         guard activeCommand?.type == .listWindows, showWindowsWhenLauncherOpens else { return }
-        selectedListWindowID = window.id
+        let windows = filteredWindows
+        let originalIndex = windows.firstIndex(where: { $0.id == window.id }) ?? selectedRowIndex
+        let nextWindowID = listWindowIDBelow(window, in: windows)
         stagedMoves[window.id] = BatchStagedAction(window: window, actionType: actionType)
-        reconcileListWindowsSelection()
+        selectListWindowAfterStaging(
+            nextWindowID: nextWindowID,
+            fallbackIndex: originalIndex
+        )
     }
 
     func unstageSelectedListWindowAction() {
@@ -442,9 +449,10 @@ extension LauncherViewModel {
             return
         }
 
-        selectedListWindowID = window.id
+        let previousIndex = filteredWindows.firstIndex(where: { $0.id == window.id }) ?? selectedRowIndex
         stagedMoves.removeValue(forKey: window.id)
-        reconcileListWindowsSelection()
+        selectedListWindowID = nil
+        reconcileListWindowsSelection(preferredIndex: previousIndex)
     }
 
     /// Raycast stages window actions from the Manage Windows action panel.

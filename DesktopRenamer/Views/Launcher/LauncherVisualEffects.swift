@@ -70,7 +70,7 @@ private struct LauncherEdgeFade: ViewModifier {
     let topFadeEnd: CGFloat
     let bottom: CGFloat
     private let topFadeOpacityExponent = 2.0
-    private let bottomFadeOpacityExponent = 2.2
+    private let bottomFadeOpacityExponent = 2.8
 
     func body(content: Content) -> some View {
         content.mask {

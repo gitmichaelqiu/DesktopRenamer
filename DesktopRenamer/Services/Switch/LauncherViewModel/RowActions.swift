@@ -54,8 +54,12 @@ extension LauncherViewModel {
                 if wasImmediateMove {
                     selectedRowIndex = batchMoveLastSelectedIndex
                 } else if showWindowsWhenLauncherOpens {
-                    selectedListWindowID = staging.id
-                    reconcileListWindowsSelection()
+                    selectListWindowAfterStaging(
+                        nextWindowID: selectedListWindowIDAfterStaging,
+                        fallbackIndex: selectedListWindowIndexAfterStaging ?? batchMoveLastSelectedIndex
+                    )
+                    selectedListWindowIDAfterStaging = nil
+                    selectedListWindowIndexAfterStaging = nil
                 } else {
                     restoreBatchMoveSelection(
                         afterActingOn: batchMoveLastSelectedIndex,
