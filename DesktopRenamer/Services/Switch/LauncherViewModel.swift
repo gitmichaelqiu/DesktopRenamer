@@ -8,36 +8,41 @@ enum DesktopRearrangementDirection {
 }
 
 enum LauncherOptionItem: String, Identifiable {
-    case separateWindowManagementLauncher
-    case showActiveLabels
     case showPreviewLabels
+    case showActiveLabels
     case keepActiveLabelVisibleOnDesktop
+    case reloadSpaceLabels
+    case unifiedLauncher
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .separateWindowManagementLauncher:
-            return String(localized: "Use a separate window management launcher")
-        case .showActiveLabels:
-            return String(localized: "Show active space labels")
         case .showPreviewLabels:
             return String(localized: "Show preview labels")
+        case .showActiveLabels:
+            return String(localized: "Show active space labels")
         case .keepActiveLabelVisibleOnDesktop:
             return String(localized: "Keep visible on desktop")
+        case .reloadSpaceLabels:
+            return String(localized: "Reload Space Labels")
+        case .unifiedLauncher:
+            return String(localized: "Use unified launcher")
         }
     }
 
     var systemImage: String {
         switch self {
-        case .separateWindowManagementLauncher:
-            return "list.bullet"
-        case .showActiveLabels:
-            return "rectangle.inset.filled.and.cursorarrow"
         case .showPreviewLabels:
             return "appwindow.swipe.rectangle"
+        case .showActiveLabels:
+            return "rectangle.inset.filled.and.cursorarrow"
         case .keepActiveLabelVisibleOnDesktop:
             return "desktopcomputer"
+        case .reloadSpaceLabels:
+            return "arrow.clockwise"
+        case .unifiedLauncher:
+            return "list.bullet"
         }
     }
 }
@@ -244,13 +249,14 @@ enum LauncherOptionItem: String, Identifiable {
     var filteredLauncherOptions: [LauncherOptionItem] {
         var options: [LauncherOptionItem] = []
         if showWindowsWhenLauncherOpens {
-            options.append(contentsOf: [.showActiveLabels, .showPreviewLabels])
+            options.append(contentsOf: [.showPreviewLabels, .showActiveLabels])
             if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
                 options.append(.keepActiveLabelVisibleOnDesktop)
             }
         }
+        options.append(.reloadSpaceLabels)
         if stagingWindow == nil {
-            options.append(.separateWindowManagementLauncher)
+            options.append(.unifiedLauncher)
         }
 
         let query = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -260,8 +266,10 @@ enum LauncherOptionItem: String, Identifiable {
 
     func isLauncherOptionEnabled(_ option: LauncherOptionItem) -> Bool? {
         switch option {
-        case .separateWindowManagementLauncher:
+        case .unifiedLauncher:
             return showWindowsWhenLauncherOpens
+        case .reloadSpaceLabels:
+            return nil
         case .showActiveLabels:
             return AppDelegate.shared.statusBarController?.labelManager.showActiveLabels
         case .showPreviewLabels:

@@ -5075,6 +5075,22 @@
         }
       }
     },
+    "Use unified launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use unified launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用统一启动器"
+          }
+        }
+      }
+    },
     "v%@" : {
       "localizations" : {
         "zh-Hans" : {
