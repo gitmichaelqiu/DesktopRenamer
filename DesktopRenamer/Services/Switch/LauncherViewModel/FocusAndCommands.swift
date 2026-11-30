@@ -232,21 +232,14 @@ extension LauncherViewModel {
         spaceSelectionScrollRequest += 1
     }
     
-    func executeBottomBarSpaceAction(isOption: Bool, isCommand: Bool) {
+    func executeBottomBarSpaceAction() {
         guard !isLauncherBusy,
               AppDelegate.shared.spaceManager != nil else { return }
         let spaces = filteredDisplaySpaces
         guard selectedSpaceIndex >= 0 && selectedSpaceIndex < spaces.count else { return }
         let space = spaces[selectedSpaceIndex]
-        
-        if isOption || isCommand {
-            let handled = movePreviouslyActiveWindow(toSpaceID: space.id)
-            if !handled {
-                closeLauncher()
-            }
-        } else {
-            executeSwitchToSpaceID(space.id)
-        }
+
+        executeSwitchToSpaceID(space.id)
     }
     
     func closeLauncher() {

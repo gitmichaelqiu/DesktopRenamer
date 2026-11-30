@@ -107,20 +107,20 @@ struct LauncherView: View {
                                 } else if viewModel.isSpaceMenuOpen {
                                     viewModel.executeSpaceMenuSelection()
                                 } else if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                    viewModel.executeBottomBarSpaceAction()
                                 } else {
                                     viewModel.executeRowAction()
                                 }
                             },
                             onCommandEnter: {
-                                if viewModel.isCommandKPanelOpen {
+                                if viewModel.isBottomBarFocused {
+                                    return
+                                } else if viewModel.isCommandKPanelOpen {
                                     viewModel.executeCommandKAction()
                                 } else if viewModel.isSpaceMenuOpen {
                                     viewModel.executeSpaceMenuSelection()
                                 } else if !viewModel.stagedMoves.isEmpty {
                                     viewModel.executeBatchMove()
-                                } else if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: true)
                                 } else if viewModel.activeCommand?.type == .batchMoveWindows {
                                     viewModel.executeBatchMove()
                                 } else if viewModel.activeCommand?.type == .switchToDesktop || viewModel.activeCommand?.type == .moveWindow {
@@ -128,9 +128,10 @@ struct LauncherView: View {
                                 }
                             },
                             onOptionEnter: {
-                                if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
-                                if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
+                                if viewModel.isCommandKPanelOpen ||
+                                    viewModel.isSpaceMenuOpen ||
+                                    viewModel.isBottomBarFocused {
+                                    return
                                 }
                             },
                             onCommandNumber: { num in

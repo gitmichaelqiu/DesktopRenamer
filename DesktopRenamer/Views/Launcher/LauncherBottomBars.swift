@@ -287,14 +287,10 @@ struct SpacesBottomBar: View {
                                 return true
                             },
                             onEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                viewModel.executeBottomBarSpaceAction()
                             },
-                            onCommandEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: true)
-                            },
-                            onOptionEnter: {
-                                viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
-                            },
+                            onCommandEnter: {},
+                            onOptionEnter: {},
                             onTab: {
                                 viewModel.handleTabKey()
                             },
@@ -528,17 +524,17 @@ struct SpacesBottomBar: View {
                             .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: false)
+                                viewModel.executeBottomBarSpaceAction()
                             }
 
                             HStack(spacing: 4) {
-                                Text(LocalizedStringKey("Move Window"))
-                                KeycapView(text: "⌥↵", isSelected: false)
+                                Text(verbatim: String(localized: "Actions"))
+                                KeycapView(text: "⌘K", isSelected: false)
                             }
                             .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                viewModel.executeBottomBarSpaceAction(isOption: true, isCommand: false)
+                                viewModel.showSelectedSpaceBarActions()
                             }
                         }
                         .transition(.launcherCapsule)

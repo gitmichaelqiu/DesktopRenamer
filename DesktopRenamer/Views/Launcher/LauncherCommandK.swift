@@ -168,7 +168,7 @@ struct LauncherSubmenuOverlay: View {
                     return
                 }
                 viewModel.finishSubmenuDismissal()
-                viewModel.requestLauncherFieldFocus()
+                viewModel.requestCurrentFieldFocus()
             }
             return
         }
@@ -834,6 +834,8 @@ struct CommandKActionRowView: View {
             }
         case .space(let action):
             switch action {
+            case .movePreviouslyActiveWindow:
+                return "arrow.right"
             case .toggleLock:
                 return "lock"
             case .restoreMovedWindows:

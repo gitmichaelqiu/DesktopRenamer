@@ -39,6 +39,8 @@ enum LauncherCommandKAction: Equatable {
             }
         case .space(let action):
             switch action {
+            case .movePreviouslyActiveWindow:
+                return "⌥↵"
             case .toggleLock:
                 return "⌘L"
             case .restoreMovedWindows:
@@ -107,6 +109,7 @@ extension LauncherViewModel {
                 let isLocked = AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true
                 let movedWindowsCount = AppDelegate.shared.spaceManager?.movedWindowsOriginalSpaces.count ?? 0
                 available = [
+                    .space(.movePreviouslyActiveWindow),
                     .space(.toggleLock(isLocked: isLocked)),
                     .space(.restoreMovedWindows(count: movedWindowsCount)),
                     .space(.rename),
@@ -171,6 +174,8 @@ extension LauncherViewModel {
             }
         case .space(let action):
             switch action {
+            case .movePreviouslyActiveWindow:
+                return NSLocalizedString("Move Window", comment: "")
             case .toggleLock(let isLocked):
                 return isLocked
                     ? NSLocalizedString("Unlock Space", comment: "")
@@ -224,9 +229,34 @@ extension LauncherViewModel {
         }
     }
 
+    func showSelectedSpaceBarActions() {
+        guard isBottomBarFocused,
+              !isLauncherBusy,
+              !isSubmenuOpen,
+              let space = selectedSpaceBarSpaceGroup else {
+            return
+        }
+
+        submenuSearchQuery = ""
+        isKeyboardSelection = true
+        commandKTargetWindow = nil
+        commandKTargetSpace = space
+    }
+
+    func renameSelectedSpaceBarSpace() {
+        guard isBottomBarFocused,
+              !isLauncherBusy,
+              !isSubmenuOpen,
+              let space = selectedSpaceBarSpaceGroup else {
+            return
+        }
+
+        showRenameSubmenu(for: space)
+    }
+
     @discardableResult
     func handleCommandKActionShortcut(_ event: NSEvent) -> Bool {
-        guard !isBottomBarFocused,
+        guard (!isBottomBarFocused || commandKTargetSpace != nil),
               !isLauncherBusy,
               (commandKTargetWindow != nil || commandKTargetSpace != nil),
               event.type == .keyDown else {
@@ -237,51 +267,62 @@ extension LauncherViewModel {
         let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
         if commandKTargetSpace != nil {
-            let hasCommand = modifiers.contains(.command)
-            let hasShift = modifiers.contains(.shift)
-            guard modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
-                  hasCommand else {
-                return false
-            }
-
             let action: LauncherCommandKAction?
-            if characters == "l" && !hasShift {
+            if modifiers.subtracting([.option, .numericPad, .function]).isEmpty,
+               modifiers.contains(.option),
+               [36, 76].contains(event.keyCode) {
                 action = commandKActions.first(where: {
-                    if case .space(.toggleLock) = $0 {
-                        return true
-                    }
-                    return false
-                })
-            } else if characters == "z" && !hasShift {
-                action = commandKActions.first(where: {
-                    if case .space(.restoreMovedWindows) = $0 {
-                        return true
-                    }
-                    return false
-                })
-            } else if characters == "r" && !hasShift {
-                action = commandKActions.first(where: {
-                    if case .space(.rename) = $0 {
-                        return true
-                    }
-                    return false
-                })
-            } else if hasShift && event.keyCode == 126 {
-                action = commandKActions.first(where: {
-                    if case .space(.moveUp) = $0 {
-                        return true
-                    }
-                    return false
-                })
-            } else if hasShift && event.keyCode == 125 {
-                action = commandKActions.first(where: {
-                    if case .space(.moveDown) = $0 {
+                    if case .space(.movePreviouslyActiveWindow) = $0 {
                         return true
                     }
                     return false
                 })
             } else {
-                return false
+                let hasCommand = modifiers.contains(.command)
+                let hasShift = modifiers.contains(.shift)
+                guard modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+                      hasCommand else {
+                    return false
+                }
+
+                if characters == "l" && !hasShift {
+                    action = commandKActions.first(where: {
+                        if case .space(.toggleLock) = $0 {
+                            return true
+                        }
+                        return false
+                    })
+                } else if characters == "z" && !hasShift {
+                    action = commandKActions.first(where: {
+                        if case .space(.restoreMovedWindows) = $0 {
+                            return true
+                        }
+                        return false
+                    })
+                } else if characters == "r" && !hasShift {
+                    action = commandKActions.first(where: {
+                        if case .space(.rename) = $0 {
+                            return true
+                        }
+                        return false
+                    })
+                } else if hasShift && event.keyCode == 126 {
+                    action = commandKActions.first(where: {
+                        if case .space(.moveUp) = $0 {
+                            return true
+                        }
+                        return false
+                    })
+                } else if hasShift && event.keyCode == 125 {
+                    action = commandKActions.first(where: {
+                        if case .space(.moveDown) = $0 {
+                            return true
+                        }
+                        return false
+                    })
+                } else {
+                    return false
+                }
             }
 
             guard let action,
@@ -370,16 +411,28 @@ extension LauncherViewModel {
                 guard !space.isFullscreen else { return }
                 _ = manager.toggleLockSpace(space.id)
                 loadData()
-                requestLauncherFieldFocus()
+                requestCurrentFieldFocus()
             case .space(.restoreMovedWindows):
                 manager.restoreAllMovedWindows()
                 closeLauncher()
             case .space(.rename):
                 showRenameSubmenu(for: space)
             case .space(.moveUp):
-                rearrangeSelectedDesktop(direction: .up)
+                if isBottomBarFocused {
+                    rearrangeSpaceBarSpace(space, direction: .up)
+                } else {
+                    rearrangeSelectedDesktop(direction: .up)
+                }
             case .space(.moveDown):
-                rearrangeSelectedDesktop(direction: .down)
+                if isBottomBarFocused {
+                    rearrangeSpaceBarSpace(space, direction: .down)
+                } else {
+                    rearrangeSelectedDesktop(direction: .down)
+                }
+            case .space(.movePreviouslyActiveWindow):
+                if !movePreviouslyActiveWindow(toSpaceID: space.id) {
+                    closeLauncher()
+                }
             default:
                 break
             }

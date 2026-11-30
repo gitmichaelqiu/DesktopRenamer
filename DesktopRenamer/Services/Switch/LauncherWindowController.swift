@@ -285,6 +285,31 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
 
+        let isCommandOnlyShortcut = modifiers.contains(.command) &&
+            modifiers.subtracting([.command, .numericPad, .function]).isEmpty
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, isCommandKShortcut {
+            if viewModel.isCommandKPanelOpen {
+                viewModel.commandKTargetWindow = nil
+                viewModel.commandKTargetSpace = nil
+                return true
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.showSelectedSpaceBarActions()
+            return true
+        }
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, characters == "r" {
+            if viewModel.commandKTargetSpace != nil {
+                return false
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.renameSelectedSpaceBarSpace()
+            return true
+        }
+
         // The space bar owns its own keyboard interactions. Consume launcher
         // action shortcuts here before they can reach launcher action handlers.
         if isSpaceBarFocused, shouldIgnoreLauncherShortcutWhileSpaceBarFocused(event) {
@@ -391,8 +416,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         if hasCommand && !hasOption && !hasControl {
             let isCommandNumber = Self.launcherRowNumberKeyCodes.contains(event.keyCode) ||
                 (characters.count == 1 && Int(characters).map { (1...9).contains($0) } == true)
-            let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters)
-            let isSpaceRearrangement = hasShift && [125, 126].contains(event.keyCode)
+            let isSpaceActionShortcut = viewModel.commandKTargetSpace != nil &&
+                ((["l", "z", "r"].contains(characters) && !hasShift) ||
+                 (hasShift && [125, 126].contains(event.keyCode)))
+            let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters) && !isSpaceActionShortcut
+            let isSpaceRearrangement = hasShift && [125, 126].contains(event.keyCode) && !isSpaceActionShortcut
 
             if isCommandNumber || isWindowOrMenuAction || isSpaceRearrangement {
                 return true

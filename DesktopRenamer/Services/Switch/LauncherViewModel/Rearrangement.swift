@@ -19,8 +19,22 @@ extension LauncherViewModel {
         let spaces = filteredSpaces
         guard selectedRowIndex >= 0,
               selectedRowIndex < spaces.count,
-              let manager = AppDelegate.shared.spaceManager,
               let sourceSpace = currentSpaces.first(where: { $0.id == spaces[selectedRowIndex].id }) else { return }
+
+        rearrangeSpace(sourceSpace, direction: direction, preservesSpaceBarSelection: false)
+    }
+
+    func rearrangeSpaceBarSpace(_ space: SpaceGroup, direction: DesktopRearrangementDirection) {
+        guard isBottomBarFocused, !isLauncherBusy else { return }
+        rearrangeSpace(space, direction: direction, preservesSpaceBarSelection: true)
+    }
+
+    private func rearrangeSpace(
+        _ sourceSpace: SpaceGroup,
+        direction: DesktopRearrangementDirection,
+        preservesSpaceBarSelection: Bool
+    ) {
+        guard let manager = AppDelegate.shared.spaceManager else { return }
 
         let orderedSpaces = currentSpaces
             .filter { $0.displayID == sourceSpace.displayID && (sourceSpace.isFullscreen || !$0.isFullscreen) }
@@ -33,7 +47,7 @@ extension LauncherViewModel {
             self.rearrangementRecoveryWorkItem?.cancel()
             self.rearrangementRecoveryWorkItem = nil
             self.isRearrangingSpace = false
-            self.requestLauncherFieldFocus()
+            self.requestCurrentFieldFocus()
             guard case .success = result else {
                 if case .failure(let message) = result {
                     HUDWindowController.shared.show(message: message, style: .failure, statusTint: .failure)
@@ -42,13 +56,21 @@ extension LauncherViewModel {
                 return
             }
 
+            let reorderedIDs = self.expectedOrder(
+                from: orderedIDs,
+                sourceIndex: sourceIndex,
+                direction: direction
+            )
             withAnimation(.easeInOut(duration: 0.2)) {
-                self.applyLocalSpaceOrder(orderedIDs: self.expectedOrder(
-                    from: orderedIDs,
-                    sourceIndex: sourceIndex,
-                    direction: direction
-                ), displayID: sourceSpace.displayID)
-                self.selectedRowIndex = self.filteredSpaces.firstIndex { $0.id == sourceID } ?? self.selectedRowIndex
+                self.applyLocalSpaceOrder(orderedIDs: reorderedIDs, displayID: sourceSpace.displayID)
+                if preservesSpaceBarSelection {
+                    self.selectedSpaceIndex = self.filteredDisplaySpaces.firstIndex { $0.id == sourceID }
+                        ?? self.selectedSpaceIndex
+                    self.spaceSelectionScrollRequest += 1
+                } else {
+                    self.selectedRowIndex = self.filteredSpaces.firstIndex { $0.id == sourceID }
+                        ?? self.selectedRowIndex
+                }
             }
             manager.refreshSpaceState()
             self.startNextQueuedRearrangement()
@@ -116,7 +138,7 @@ extension LauncherViewModel {
             )
             self.isRearrangingSpace = false
             self.pendingRearrangementDirections.removeAll()
-            self.requestLauncherFieldFocus()
+            self.requestCurrentFieldFocus()
             manager?.refreshSpaceState()
             HUDWindowController.shared.show(
                 message: String(localized: "Space rearrangement timed out."),
@@ -133,14 +155,14 @@ extension LauncherViewModel {
         rearrangementRecoveryWorkItem = nil
         isRearrangingSpace = false
         pendingRearrangementDirections.removeAll()
-        requestLauncherFieldFocus()
+        requestCurrentFieldFocus()
     }
 
     private func finishBoundaryRearrangement() {
         rearrangementRecoveryWorkItem?.cancel()
         rearrangementRecoveryWorkItem = nil
         isRearrangingSpace = false
-        requestLauncherFieldFocus()
+        requestCurrentFieldFocus()
         startNextQueuedRearrangement()
     }
 
