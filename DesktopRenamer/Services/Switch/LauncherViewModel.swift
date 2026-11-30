@@ -7,6 +7,41 @@ enum DesktopRearrangementDirection {
     case down
 }
 
+enum LauncherOptionItem: String, Identifiable {
+    case allCommands
+    case showActiveLabels
+    case showPreviewLabels
+    case keepActiveLabelVisibleOnDesktop
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .allCommands:
+            return String(localized: "All commands")
+        case .showActiveLabels:
+            return String(localized: "Show active space labels")
+        case .showPreviewLabels:
+            return String(localized: "Show preview labels")
+        case .keepActiveLabelVisibleOnDesktop:
+            return String(localized: "Keep visible on desktop")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .allCommands:
+            return "list.bullet"
+        case .showActiveLabels:
+            return "rectangle.inset.filled.and.cursorarrow"
+        case .showPreviewLabels:
+            return "appwindow.swipe.rectangle"
+        case .keepActiveLabelVisibleOnDesktop:
+            return "desktopcomputer"
+        }
+    }
+}
+
 @MainActor class LauncherViewModel: ObservableObject {
     @AppStorage("com.michaelqiu.desktoprenamer.automaticallyRankCommands") var automaticallyRankCommands: Bool = true
     @AppStorage("com.michaelqiu.desktoprenamer.launcherManualCommandOrder") var launcherManualCommandOrder: String = ""
@@ -186,6 +221,7 @@ enum DesktopRearrangementDirection {
     }
     @Published var renameTargetSpace: SpaceGroup? = nil
     @Published var isSpaceMenuOpen: Bool = false
+    @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
     @Published var commandKSelectedIndex: Int = 0
     @Published var isStagingForRestoreTo: Bool = false
@@ -196,7 +232,36 @@ enum DesktopRearrangementDirection {
     }
 
     var isSubmenuOpen: Bool {
-        isCommandKPanelOpen || isSpaceMenuOpen || renameTargetSpace != nil
+        isCommandKPanelOpen || isSpaceMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
+    }
+
+    var filteredLauncherOptions: [LauncherOptionItem] {
+        var options: [LauncherOptionItem] = [
+            .allCommands,
+            .showActiveLabels,
+            .showPreviewLabels,
+        ]
+        if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
+            options.append(.keepActiveLabelVisibleOnDesktop)
+        }
+
+        let query = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return options }
+        return options.filter { $0.title.localizedCaseInsensitiveContains(query) }
+    }
+
+    func isLauncherOptionEnabled(_ option: LauncherOptionItem) -> Bool? {
+        guard let labelManager = AppDelegate.shared.statusBarController?.labelManager else { return nil }
+        switch option {
+        case .allCommands:
+            return nil
+        case .showActiveLabels:
+            return labelManager.showActiveLabels
+        case .showPreviewLabels:
+            return labelManager.showPreviewLabels
+        case .keepActiveLabelVisibleOnDesktop:
+            return labelManager.showOnDesktop
+        }
     }
 
     var isLauncherBusy: Bool {

@@ -428,6 +428,7 @@ enum LauncherSubmenuSearchKind {
     case actions
     case spaceActions
     case spaces
+    case launcherOptions
 }
 
 struct LauncherSubmenuSearchField: View {
@@ -478,6 +479,8 @@ struct LauncherSubmenuSearchField: View {
         case .spaces:
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
+        case .launcherOptions:
+            viewModel.moveLauncherOptionsSelection(by: -1)
         }
     }
 
@@ -493,6 +496,8 @@ struct LauncherSubmenuSearchField: View {
                 viewModel.spaceMenuSelectedIndex + 1,
                 max(viewModel.spaceMenuSpaces.count - 1, 0)
             )
+        case .launcherOptions:
+            viewModel.moveLauncherOptionsSelection(by: 1)
         }
     }
 
@@ -505,6 +510,8 @@ struct LauncherSubmenuSearchField: View {
             viewModel.executeCommandKAction()
         case .spaces:
             viewModel.executeSpaceMenuSelection()
+        case .launcherOptions:
+            viewModel.executeLauncherOptionsSelection()
         }
     }
 
@@ -522,6 +529,10 @@ struct LauncherSubmenuSearchField: View {
             guard viewModel.spaceMenuSpaces.indices.contains(index) else { return }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
+        case .launcherOptions:
+            guard viewModel.filteredLauncherOptions.indices.contains(index) else { return }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeLauncherOptionsSelection(at: index)
         }
     }
 
@@ -533,6 +544,8 @@ struct LauncherSubmenuSearchField: View {
             viewModel.commandKTargetSpace = nil
         case .spaces:
             viewModel.handleEscapeKey()
+        case .launcherOptions:
+            viewModel.isLauncherOptionsMenuOpen = false
         }
     }
 }

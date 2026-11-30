@@ -24,14 +24,8 @@ struct CommandBottomBar: View {
     
     var body: some View {
         HStack(spacing: 8) {
-            // The window-first launcher uses Raycast's compact options button
-            // in place of the active-command pill.
-            if viewModel.showWindowsWhenLauncherOpens,
-               viewModel.activeCommand?.type == .listWindows,
-               let labelManager = AppDelegate.shared.statusBarController?.labelManager {
-                WindowManagementOptionsMenu(viewModel: viewModel, labelManager: labelManager)
-            } else if let active = viewModel.activeCommand {
-                // Left side: Active command pill matching Raycast look
+            // Left side: Active command pill matching Raycast look
+            if let active = viewModel.activeCommand {
                 HStack(spacing: 2) {
                     HStack(spacing: 6) {
                         Image(systemName: active.iconName)
@@ -165,43 +159,5 @@ struct CommandBottomBar: View {
         .padding(.vertical, LauncherLayout.bottomBarVerticalPadding)
         .frame(height: LauncherLayout.bottomBarHeight)
         .animation(LauncherAnimation.capsule, value: viewModel.stagingWindow?.id ?? 0)
-    }
-}
-
-@MainActor
-private struct WindowManagementOptionsMenu: View {
-    @ObservedObject var viewModel: LauncherViewModel
-    @ObservedObject var labelManager: SpaceLabelManager
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Menu {
-            Button {
-                viewModel.showAllCommands()
-            } label: {
-                Label("All commands", systemImage: "list.bullet")
-            }
-
-            Divider()
-
-            Toggle("Show active space labels", isOn: $labelManager.showActiveLabels)
-            Toggle("Show preview labels", isOn: $labelManager.showPreviewLabels)
-
-            if labelManager.showActiveLabels {
-                Toggle("Keep visible on desktop", isOn: $labelManager.showOnDesktop)
-            }
-        } label: {
-            Image(systemName: "equal")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(ThemeColors(isDark: colorScheme == .dark).textPrimary)
-                .frame(
-                    width: LauncherLayout.bottomBarControlHeight,
-                    height: LauncherLayout.bottomBarControlHeight
-                )
-                .contentShape(Circle())
-                .launcherFrosted(in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Launcher options"))
     }
 }

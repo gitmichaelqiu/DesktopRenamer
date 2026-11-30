@@ -187,6 +187,7 @@ struct SpacesBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    var isWindowManagementMode: Bool = false
 
     private let labelWidth: CGFloat = 56
     
@@ -251,6 +252,25 @@ struct SpacesBottomBar: View {
                 }
                 .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
                 .frame(width: labelWidth, height: 28, alignment: .leading)
+                .padding(.trailing, 8)
+                .transition(.launcherCapsule)
+            } else if isWindowManagementMode {
+                Button {
+                    viewModel.toggleLauncherOptionsMenu()
+                } label: {
+                    Image(systemName: "line.2.horizontal.decrease")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(colors.textPrimary)
+                        .frame(
+                            width: LauncherLayout.bottomBarControlHeight,
+                            height: LauncherLayout.bottomBarControlHeight
+                        )
+                        .padding(LauncherLayout.bottomBarCapsulePadding)
+                        .contentShape(Circle())
+                        .launcherFrosted(in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Launcher options"))
                 .padding(.trailing, 8)
                 .transition(.launcherCapsule)
             } else {
@@ -382,7 +402,43 @@ struct SpacesBottomBar: View {
             HStack(spacing: 8) {
                 // Right side action indicators
                 HStack(spacing: 2) {
-                    if !viewModel.isBottomBarFocused {
+                    if isWindowManagementMode && !viewModel.isBottomBarFocused {
+                        if viewModel.stagingWindow != nil && !viewModel.isSpaceMenuOpen {
+                            HStack(spacing: 4) {
+                                Text(verbatim: String(localized: "Move"))
+                                KeycapView(text: "↵", isSelected: false)
+                            }
+                            .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                viewModel.executeRowAction()
+                            }
+                            .transition(.launcherCapsule)
+                        } else {
+                            HStack(spacing: 8) {
+                                HStack(spacing: 4) {
+                                    Text(verbatim: String(localized: "Focus"))
+                                    KeycapView(text: "↵", isSelected: false)
+                                }
+                                .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme, isPrimaryAction: true))
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    viewModel.executeRowAction()
+                                }
+
+                                HStack(spacing: 4) {
+                                    Text(verbatim: String(localized: "Actions"))
+                                    KeycapView(text: "⌘K", isSelected: false)
+                                }
+                                .modifier(BottomBarCapsule(isSelected: false, isActive: false, colorScheme: colorScheme))
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                }
+                            }
+                            .transition(.launcherCapsule)
+                        }
+                    } else if !viewModel.isBottomBarFocused {
                         HStack(spacing: 4) {
                             Text(LocalizedStringKey("Action"))
                             KeycapView(text: "↵", isSelected: false)

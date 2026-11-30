@@ -44,6 +44,8 @@ extension LauncherViewModel {
             commandKTargetWindow = nil
         } else if commandKTargetSpace != nil {
             commandKTargetSpace = nil
+        } else if isLauncherOptionsMenuOpen {
+            isLauncherOptionsMenuOpen = false
         } else if isBottomBarFocused {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
@@ -101,8 +103,52 @@ extension LauncherViewModel {
 
     func showAllCommands() {
         rootCommandSelectionID = nil
+        isLauncherOptionsMenuOpen = false
         returnToRootCommandList()
-        requestLauncherFieldFocus()
+    }
+
+    func toggleLauncherOptionsMenu() {
+        guard !isLauncherBusy else { return }
+        if isLauncherOptionsMenuOpen {
+            isLauncherOptionsMenuOpen = false
+            return
+        }
+
+        isBottomBarFocused = false
+        submenuSearchQuery = ""
+        commandKSelectedIndex = 0
+        isLauncherOptionsMenuOpen = true
+    }
+
+    func moveLauncherOptionsSelection(by offset: Int) {
+        guard !isLauncherBusy else { return }
+        let count = filteredLauncherOptions.count
+        guard count > 0 else {
+            commandKSelectedIndex = 0
+            return
+        }
+
+        isKeyboardSelection = true
+        commandKSelectedIndex = min(max(commandKSelectedIndex + offset, 0), count - 1)
+    }
+
+    func executeLauncherOptionsSelection(at index: Int? = nil) {
+        guard !isLauncherBusy else { return }
+        let selectedIndex = index ?? commandKSelectedIndex
+        guard filteredLauncherOptions.indices.contains(selectedIndex) else { return }
+        isKeyboardSelection = true
+        commandKSelectedIndex = selectedIndex
+
+        switch filteredLauncherOptions[selectedIndex] {
+        case .allCommands:
+            showAllCommands()
+        case .showActiveLabels:
+            AppDelegate.shared.statusBarController?.labelManager.showActiveLabels.toggle()
+        case .showPreviewLabels:
+            AppDelegate.shared.statusBarController?.labelManager.showPreviewLabels.toggle()
+        case .keepActiveLabelVisibleOnDesktop:
+            AppDelegate.shared.statusBarController?.labelManager.showOnDesktop.toggle()
+        }
     }
     
     func handleTabKey() {
@@ -112,7 +158,8 @@ extension LauncherViewModel {
             requestSubmenuFieldFocus()
         } else if isBottomBarFocused {
             leaveSpaceBarFocus()
-        } else if activeCommand == nil {
+        } else if activeCommand == nil ||
+                    (showWindowsWhenLauncherOpens && activeCommand?.type == .listWindows) {
             focusSpaceBar()
         }
     }
@@ -183,6 +230,7 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isLauncherOptionsMenuOpen = false
         renameInputText = ""
         isSpaceMenuOpen = false
         spaceMenuSelectedIndex = 0
@@ -208,6 +256,7 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0
     }

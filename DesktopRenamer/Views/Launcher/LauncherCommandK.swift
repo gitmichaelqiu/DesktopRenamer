@@ -3,6 +3,7 @@ import SwiftUI
 private enum LauncherSubmenu {
     case actions(window: WindowEntry, fallbackActions: [LauncherCommandKAction])
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
+    case launcherOptions
     case renameSpace(space: SpaceGroup)
     case spaces(
         fallbackSpaces: [SpaceGroup],
@@ -30,6 +31,9 @@ struct LauncherSubmenuOverlay: View {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
         }
+        if viewModel.isLauncherOptionsMenuOpen {
+            return .launcherOptions
+        }
         if let targetWindow = viewModel.commandKTargetWindow {
             return .actions(
                 window: targetWindow,
@@ -56,6 +60,9 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenuKey: String {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
+        }
+        if viewModel.isLauncherOptionsMenuOpen {
+            return "launcher-options"
         }
         if let targetWindow = viewModel.commandKTargetWindow {
             return "actions-\(targetWindow.id)"
@@ -86,7 +93,7 @@ struct LauncherSubmenuOverlay: View {
                 .offset(x: isPresented ? 0 : 6, y: isPresented ? 0 : 6)
                 .opacity(isPresented ? 1 : 0)
                 .padding(8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: displayedSubmenuAlignment)
                 .allowsHitTesting(isPresented)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -96,6 +103,13 @@ struct LauncherSubmenuOverlay: View {
         .onChange(of: requestedSubmenuKey) { _ in
             synchronizeSubmenu()
         }
+    }
+
+    private var displayedSubmenuAlignment: Alignment {
+        if case .launcherOptions = displayedSubmenu {
+            return .bottomLeading
+        }
+        return .bottomTrailing
     }
 
     @ViewBuilder
@@ -113,6 +127,10 @@ struct LauncherSubmenuOverlay: View {
                 space: space,
                 fallbackActions: fallbackActions
             )
+        case .launcherOptions:
+            if let labelManager = AppDelegate.shared.statusBarController?.labelManager {
+                LauncherOptionsMenuView(viewModel: viewModel, labelManager: labelManager)
+            }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
         case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
@@ -184,6 +202,88 @@ struct LauncherSubmenuOverlay: View {
                 isPresented = true
             }
             viewModel.requestSubmenuFieldFocus()
+        }
+    }
+}
+
+struct LauncherOptionsMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @ObservedObject var labelManager: SpaceLabelManager
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    LauncherSubmenuTitleHeader(
+                        title: String(localized: "Launcher options"),
+                        color: colors.textSecondary
+                    )
+                }
+
+                LauncherSubmenuSeparator()
+
+                let items = viewModel.filteredLauncherOptions
+                if items.isEmpty {
+                    Text(String(localized: "No actions found"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .frame(height: LauncherLayout.submenuRowHeight)
+                } else {
+                    LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            LauncherSubmenuRow(
+                                isSelected: viewModel.commandKSelectedIndex == index,
+                                commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                    ? index + 1
+                                    : nil,
+                                ignoresHover: viewModel.isKeyboardSelection,
+                                action: {
+                                    viewModel.executeLauncherOptionsSelection(at: index)
+                                }
+                            ) {
+                                HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                    Image(systemName: item.systemImage)
+                                        .font(.system(size: LauncherLayout.submenuIconSymbolSize, weight: .regular))
+                                        .foregroundStyle(colors.textSecondary)
+                                        .frame(width: LauncherLayout.submenuIconSlot)
+
+                                    Text(item.title)
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textPrimary)
+                                        .lineLimit(1)
+
+                                    Spacer(minLength: 0)
+
+                                    if let isEnabled = viewModel.isLauncherOptionEnabled(item) {
+                                        Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
+                                            .font(.system(size: 15, weight: .regular))
+                                            .foregroundStyle(isEnabled ? colors.greenText : colors.textQuaternary)
+                                    } else {
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(colors.textQuaternary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+
+                LauncherSubmenuSearchField(
+                    viewModel: viewModel,
+                    kind: .launcherOptions,
+                    placeholder: String(localized: "Search options...")
+                )
+            }
         }
     }
 }

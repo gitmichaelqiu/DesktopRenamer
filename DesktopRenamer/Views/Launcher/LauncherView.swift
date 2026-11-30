@@ -251,6 +251,13 @@ struct LauncherView: View {
 
                     if viewModel.activeCommand == nil {
                         SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
+                    } else if viewModel.showWindowsWhenLauncherOpens,
+                              viewModel.activeCommand?.type == .listWindows {
+                        SpacesBottomBar(
+                            viewModel: viewModel,
+                            spaceManager: spaceManager,
+                            isWindowManagementMode: true
+                        )
                     } else if viewModel.activeCommand?.type == .batchMoveWindows {
                         BatchMoveBottomBar(viewModel: viewModel)
                     } else {
