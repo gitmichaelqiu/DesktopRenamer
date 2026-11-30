@@ -343,15 +343,7 @@ struct SpacesBottomBar: View {
                                     viewModel.executeSwitchToSpaceID(space.id)
                                 }
                             }) {
-                                HStack(spacing: 4) {
-                                    Text(name)
-
-                                    if isLocked {
-                                        Image(systemName: "lock.fill")
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(colors.textPrimary)
-                                    }
-                                }
+                                LauncherSpaceName(name: name, isLocked: isLocked)
                                 .modifier(
                                     BottomBarCapsule(
                                         isSelected: isSpaceSelected,
