@@ -19,15 +19,15 @@ enum LauncherOptionItem: String, Identifiable {
     var title: String {
         switch self {
         case .showPreviewLabels:
-            return String(localized: "Show preview labels")
+            return String(localized: "Show Preview Labels")
         case .showActiveLabels:
-            return String(localized: "Show active space labels")
+            return String(localized: "Show Active Space Labels")
         case .keepActiveLabelVisibleOnDesktop:
-            return String(localized: "Keep visible on desktop")
+            return String(localized: "Keep Visible on Desktop")
         case .reloadSpaceLabels:
             return String(localized: "Reload Space Labels")
         case .unifiedLauncher:
-            return String(localized: "Use unified launcher")
+            return String(localized: "Use Unified Launcher")
         }
     }
 
