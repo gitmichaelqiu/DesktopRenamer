@@ -330,6 +330,7 @@ struct SpacesBottomBar: View {
                             let isCurrent = space.id == viewModel.launcherCurrentSpaceID
                             let isSpaceSelected = viewModel.isBottomBarFocused && i == viewModel.selectedSpaceIndex
                             let name = spaceManager.getSpaceName(space.id)
+                            let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
                             
                             Button(action: {
                                 let isOptionPressed = NSEvent.modifierFlags.contains(.option)
@@ -342,18 +343,26 @@ struct SpacesBottomBar: View {
                                     viewModel.executeSwitchToSpaceID(space.id)
                                 }
                             }) {
-                                Text(name)
-                                    .modifier(
-                                        BottomBarCapsule(
-                                            isSelected: isSpaceSelected,
-                                            isActive: isCurrent,
-                                            colorScheme: colorScheme,
-                                            isHoverEnabled: !viewModel.isKeyboardSelection,
-                                            isPrimaryAction: isWindowManagementMode
-                                        )
+                                HStack(spacing: 4) {
+                                    Text(name)
+
+                                    if isLocked {
+                                        Image(systemName: "lock.fill")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(colors.textPrimary)
+                                    }
+                                }
+                                .modifier(
+                                    BottomBarCapsule(
+                                        isSelected: isSpaceSelected,
+                                        isActive: isCurrent,
+                                        colorScheme: colorScheme,
+                                        isHoverEnabled: !viewModel.isKeyboardSelection,
+                                        isPrimaryAction: isWindowManagementMode
                                     )
-                                    .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
-                                    .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                )
+                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                             }
                             .buttonStyle(PlainButtonStyle())
                             .focusable(false)
