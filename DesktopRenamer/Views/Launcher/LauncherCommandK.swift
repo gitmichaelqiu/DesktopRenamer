@@ -817,7 +817,6 @@ struct CommandKActionRowView: View {
         switch action {
         case .moveWindow: return "arrow.right"
         case .moveWindowTo: return "arrow.right.square"
-        case .unstageWindowAction: return "minus.circle"
         case .window(let action):
             switch action {
             case .close: return "xmark"

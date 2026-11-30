@@ -81,9 +81,8 @@ extension LauncherViewModel {
                 guard index >= 0 && index < windows.count else { return }
                 let window = windows[index]
                 if showWindowsWhenLauncherOpens && !stagedMoves.isEmpty {
-                    if stagedMoves[window.id] != nil {
-                        unstageListWindowAction(for: window)
-                    }
+                    guard stagedMoves[window.id] != nil else { return }
+                    stageSelectedListWindowForMove()
                 } else {
                     executeFocusWindow(window)
                 }
