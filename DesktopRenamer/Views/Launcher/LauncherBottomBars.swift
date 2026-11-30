@@ -544,7 +544,7 @@ struct SpacesBottomBar: View {
                         .transition(.launcherCapsule)
                     }
 
-                    if !viewModel.stagedMoves.isEmpty {
+                    if !viewModel.stagedMoves.isEmpty && !viewModel.isBottomBarFocused {
                         runBatchActionsControl
                     }
                 }
