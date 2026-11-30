@@ -226,7 +226,8 @@ extension LauncherViewModel {
 
     @discardableResult
     func handleCommandKActionShortcut(_ event: NSEvent) -> Bool {
-        guard !isLauncherBusy,
+        guard !isBottomBarFocused,
+              !isLauncherBusy,
               (commandKTargetWindow != nil || commandKTargetSpace != nil),
               event.type == .keyDown else {
             return false
