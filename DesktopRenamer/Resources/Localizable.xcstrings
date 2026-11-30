@@ -3307,6 +3307,22 @@
         }
       }
     },
+    "Search options..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search options..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索选项..."
+          }
+        }
+      }
+    },
     "Search spaces..." : {
       "localizations" : {
         "zh-Hans" : {
