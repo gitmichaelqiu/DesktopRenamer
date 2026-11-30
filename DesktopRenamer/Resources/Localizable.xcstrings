@@ -980,6 +980,26 @@
         }
       }
     },
+    "Could not unhide %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Could not unminimize %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消%@的最小化"
+          }
+        }
+      }
+    },
     "Could not switch to the selected space." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4975,6 +4995,36 @@
         }
       }
     },
+    "Unhide" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消隐藏"
+          }
+        }
+      }
+    },
+    "Unhidden %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Unhiding %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消隐藏%@"
+          }
+        }
+      }
+    },
     "Unlock All" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5011,6 +5061,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解锁桌面"
+          }
+        }
+      }
+    },
+    "Unminimize" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消最小化"
+          }
+        }
+      }
+    },
+    "Unminimized %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Unminimizing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消%@的最小化"
           }
         }
       }

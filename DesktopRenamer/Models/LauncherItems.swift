@@ -114,7 +114,8 @@ enum BatchStagedActionType: Equatable {
     case enterFullScreen
     case exitFullScreen
     case quit
-    case restore
+    case unminimize
+    case unhide
     case restoreTo(targetSpace: SpaceGroup)
 
     var description: String {
@@ -126,7 +127,8 @@ enum BatchStagedActionType: Equatable {
         case .enterFullScreen: return "→ Enter Full Screen"
         case .exitFullScreen: return "→ Exit Full Screen"
         case .quit: return "→ Quit"
-        case .restore: return "→ Restore"
+        case .unminimize: return "→ Unminimize"
+        case .unhide: return "→ Unhide"
         case .restoreTo(let space): return "→ Restore to \(space.name)"
         }
     }

@@ -823,10 +823,11 @@ struct CommandKActionRowView: View {
             case .close: return "xmark"
             case .minimize: return "minus"
             case .hide: return "eye.slash"
+            case .unminimize: return "arrow.up.forward.square"
+            case .unhide: return "eye"
             case .enterFullScreen: return "arrow.up.left.and.arrow.down.right"
             case .exitFullScreen: return "arrow.down.right.and.arrow.up.left"
             case .quit: return "power"
-            case .restore: return "arrow.uturn.backward"
             case .restoreTo: return "arrow.forward.square"
             case .move: return "arrow.right.square"
             }
