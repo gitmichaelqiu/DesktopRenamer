@@ -30,6 +30,8 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         125, // Down arrow
         126, // Up arrow
     ]
+
+    private static let launcherRowNumberKeyCodes: Set<UInt16> = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     
     let viewModel = LauncherViewModel()
     
@@ -270,19 +272,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
         let isCommandKShortcut = event.keyCode == 40 || characters == "k"
-        let isSpaceBarTextFieldFocused = isSpaceBarTextFieldFirstResponder
-
-        // Cmd-K is also handled by the text field's key-equivalent path. Consume
-        // it here while the space list owns focus so neither path can open the
-        // window Actions menu over the list.
-        if isCommandKShortcut,
-           modifiers.contains(.command),
-           !modifiers.contains(.shift),
-           !modifiers.contains(.option),
-           !modifiers.contains(.control),
-           (viewModel.isBottomBarFocused || isSpaceBarTextFieldFocused) {
-            return true
-        }
+        let isSpaceBarFocused = viewModel.isBottomBarFocused || isSpaceBarTextFieldFirstResponder
 
         if event.keyCode == 43,
            modifiers.contains(.command),
@@ -292,6 +282,12 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             AppDelegate.shared.statusBarController?.openSettingsWindow(
                 tab: modifiers.contains(.shift) ? .launcher : .general
             )
+            return true
+        }
+
+        // The space bar owns its own keyboard interactions. Consume launcher
+        // action shortcuts here before they can reach launcher action handlers.
+        if isSpaceBarFocused, shouldIgnoreLauncherShortcutWhileSpaceBarFocused(event) {
             return true
         }
 
@@ -382,6 +378,30 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
         return panel.firstResponder === textField ||
             panel.firstResponder === textField.currentEditor()
+    }
+
+    private func shouldIgnoreLauncherShortcutWhileSpaceBarFocused(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let hasCommand = modifiers.contains(.command)
+        let hasShift = modifiers.contains(.shift)
+        let hasOption = modifiers.contains(.option)
+        let hasControl = modifiers.contains(.control)
+
+        if hasCommand && !hasOption && !hasControl {
+            let isCommandNumber = Self.launcherRowNumberKeyCodes.contains(event.keyCode) ||
+                (characters.count == 1 && Int(characters).map { (1...9).contains($0) } == true)
+            let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters)
+            let isSpaceRearrangement = hasShift && [125, 126].contains(event.keyCode)
+
+            if isCommandNumber || isWindowOrMenuAction || isSpaceRearrangement {
+                return true
+            }
+        }
+
+        let hasOnlyControlAndShift = hasControl && hasShift && !hasCommand && !hasOption &&
+            modifiers.subtracting([.control, .shift, .numericPad, .function]).isEmpty
+        return hasOnlyControlAndShift && ["w", "m", "r", "f", "h", "q"].contains(characters)
     }
     
     func toggle() {

@@ -4,6 +4,7 @@ extension LauncherView {
     func handleTextFieldKeyEquivalent(_ event: NSEvent) -> Bool {
         guard event.type == .keyDown else { return false }
         guard !viewModel.isLauncherBusy else { return true }
+        guard !viewModel.isBottomBarFocused else { return false }
 
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let hasCommand = modifiers.contains(.command)
