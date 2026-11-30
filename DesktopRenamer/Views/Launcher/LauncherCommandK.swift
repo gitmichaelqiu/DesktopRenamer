@@ -458,7 +458,7 @@ struct LauncherRenameSpaceMenuView: View {
                 HStack(spacing: 4) {
                     Text(String(localized: "Rename"))
                         .font(LauncherTypography.submenuRow)
-                        .foregroundStyle(colors.textSecondary)
+                        .foregroundStyle(colors.textPrimary)
                     KeycapView(text: "↵", isSelected: false)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
