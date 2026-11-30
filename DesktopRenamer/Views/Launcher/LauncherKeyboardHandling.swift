@@ -82,29 +82,16 @@ extension LauncherView {
                         switch chars.first! {
                         case "w": handleWindowAction(.close, for: window); return true
                         case "m":
-                            if viewModel.showWindowsWhenLauncherOpens,
-                               viewModel.isWindowMinimizedOrAppHidden(window).minimized {
-                                return true
-                            }
-                            handleWindowAction(.minimize, for: window)
-                            return true
-                        case "r":
-                            if viewModel.showWindowsWhenLauncherOpens {
-                                let state = viewModel.isWindowMinimizedOrAppHidden(window)
-                                guard state.minimized || state.hidden else { return true }
-                            }
-                            handleWindowAction(.restore, for: window)
+                            let state = viewModel.isWindowMinimizedOrAppHidden(window)
+                            handleWindowAction(state.minimized ? .unminimize : .minimize, for: window)
                             return true
                         case "f":
                             let isFS = window.space.isFullscreen
                             handleWindowAction(isFS ? .exitFullScreen : .enterFullScreen, for: window)
                             return true
                         case "h":
-                            if viewModel.showWindowsWhenLauncherOpens,
-                               viewModel.isWindowMinimizedOrAppHidden(window).hidden {
-                                return true
-                            }
-                            handleWindowAction(.hide, for: window)
+                            let state = viewModel.isWindowMinimizedOrAppHidden(window)
+                            handleWindowAction(state.hidden ? .unhide : .hide, for: window)
                             return true
                         case "q": handleWindowAction(.quit, for: window); return true
                         default: break
@@ -130,18 +117,12 @@ extension LauncherView {
             switch chars.first! {
             case "w":
                 viewModel.stageSelectedBatchWindowAction(.close)
-            case "r":
-                let state = viewModel.isWindowMinimizedOrAppHidden(window)
-                guard state.minimized || state.hidden else { return true }
-                viewModel.stageSelectedBatchWindowAction(.restore)
             case "m":
                 let state = viewModel.isWindowMinimizedOrAppHidden(window)
-                guard !state.minimized else { return true }
-                viewModel.stageSelectedBatchWindowAction(.minimize)
+                viewModel.stageSelectedBatchWindowAction(state.minimized ? .unminimize : .minimize)
             case "h":
                 let state = viewModel.isWindowMinimizedOrAppHidden(window)
-                guard !state.hidden else { return true }
-                viewModel.stageSelectedBatchWindowAction(.hide)
+                viewModel.stageSelectedBatchWindowAction(state.hidden ? .unhide : .hide)
             case "f":
                 let action: BatchStagedActionType = window.space.isFullscreen ? .exitFullScreen : .enterFullScreen
                 viewModel.stageSelectedBatchWindowAction(action)

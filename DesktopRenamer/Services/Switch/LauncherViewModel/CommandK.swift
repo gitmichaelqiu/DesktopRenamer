@@ -30,11 +30,10 @@ enum LauncherCommandKAction: Equatable {
         case .window(let action):
             switch action {
             case .close: return "⌃⇧W"
-            case .minimize: return "⌃⇧M"
-            case .hide: return "⌃⇧H"
+            case .minimize, .unminimize: return "⌃⇧M"
+            case .hide, .unhide: return "⌃⇧H"
             case .enterFullScreen, .exitFullScreen: return "⌃⇧F"
             case .quit: return "⌃⇧Q"
-            case .restore: return "⌃⇧R"
             case .move, .restoreTo: return ""
             }
         case .space(let action):
@@ -89,8 +88,11 @@ extension LauncherViewModel {
         
         var actions: [BatchStagedActionType] = []
         actions.append(.close)
-        if minimized || hidden {
-            actions.append(.restore)
+        if minimized {
+            actions.append(.unminimize)
+        }
+        if hidden {
+            actions.append(.unhide)
         }
         if !minimized {
             actions.append(.minimize)
@@ -168,10 +170,11 @@ extension LauncherViewModel {
             case .close: return NSLocalizedString("Close", comment: "")
             case .minimize: return NSLocalizedString("Minimize", comment: "")
             case .hide: return NSLocalizedString("Hide", comment: "")
+            case .unminimize: return NSLocalizedString("Unminimize", comment: "")
+            case .unhide: return NSLocalizedString("Unhide", comment: "")
             case .enterFullScreen: return NSLocalizedString("Enter Full Screen", comment: "")
             case .exitFullScreen: return NSLocalizedString("Exit Full Screen", comment: "")
             case .quit: return NSLocalizedString("Quit", comment: "")
-            case .restore: return NSLocalizedString("Restore", comment: "")
             case .restoreTo(let space):
                 return space.name.isEmpty
                     ? NSLocalizedString("Restore to...", comment: "")
@@ -351,11 +354,14 @@ extension LauncherViewModel {
             guard let window = commandKTargetWindow else { return false }
             switch characters {
             case "w": action = .window(.close)
-            case "m": action = .window(.minimize)
-            case "r": action = .window(.restore)
+            case "m":
+                let state = isWindowMinimizedOrAppHidden(window)
+                action = .window(state.minimized ? .unminimize : .minimize)
+            case "h":
+                let state = isWindowMinimizedOrAppHidden(window)
+                action = .window(state.hidden ? .unhide : .hide)
             case "f":
                 action = .window(window.space.isFullscreen ? .exitFullScreen : .enterFullScreen)
-            case "h": action = .window(.hide)
             case "q": action = .window(.quit)
             default: return false
             }
@@ -592,7 +598,7 @@ extension LauncherViewModel {
             let windowSpaceID = window.space.id
             let isFullscreenWindow = window.space.isFullscreen
             var moveSucceeded = true
-            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .enterFullScreen || actionType == .exitFullScreen || actionType == .restore || (actionType == .hide && isFullscreenWindow))
+            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .unminimize || actionType == .enterFullScreen || actionType == .exitFullScreen || (actionType == .hide && isFullscreenWindow))
             DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeActionImmediately: Task started. requiresAX=\(requiresAX), isFullscreenWindow=\(isFullscreenWindow)")
             
             // If the target window is on a different space, switch to its space first so AX APIs can access it.
@@ -639,17 +645,21 @@ extension LauncherViewModel {
                     }
                 }
             case .minimize:
+                if let app = NSRunningApplication(processIdentifier: window.pid) {
+                    moveSucceeded = !app.isHidden || app.unhide()
+                }
+
                 var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                if axWindow == nil {
+                if axWindow == nil, moveSucceeded {
                     if let app = NSRunningApplication(processIdentifier: window.pid) {
                         app.activate(options: .activateIgnoringOtherApps)
                         try? await Task.sleep(nanoseconds: 400_000_000)
                         axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
                     }
                 }
-                if let targetAXWindow = axWindow {
-                    AXUIElementSetAttributeValue(targetAXWindow, kAXMinimizedAttribute as CFString, true as CFTypeRef)
-                }
+                moveSucceeded = moveSucceeded && (axWindow.map {
+                    AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
+                } ?? false)
             case .hide:
                 if let app = NSRunningApplication(processIdentifier: window.pid) {
                     app.hide()
@@ -684,21 +694,14 @@ extension LauncherViewModel {
                 if let app = NSRunningApplication(processIdentifier: window.pid) {
                     app.terminate()
                 }
-            case .restore:
-                if let app = NSRunningApplication(processIdentifier: window.pid) {
-                    app.unhide()
-                }
-                var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                if axWindow == nil {
-                    if let app = NSRunningApplication(processIdentifier: window.pid) {
-                        app.activate(options: .activateIgnoringOtherApps)
-                        try? await Task.sleep(nanoseconds: 400_000_000)
-                        axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                    }
-                }
-                if let targetAXWindow = axWindow {
-                    AXUIElementSetAttributeValue(targetAXWindow, kAXMinimizedAttribute as CFString, false as CFTypeRef)
-                }
+            case .unminimize:
+                let axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
+                moveSucceeded = axWindow.map {
+                    AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
+                } ?? false
+            case .unhide:
+                moveSucceeded = NSRunningApplication(processIdentifier: window.pid)
+                    .map { !$0.isHidden || $0.unhide() } ?? false
             case .restoreTo(let space):
                 moveSucceeded = await WindowActionCoordinator.moveWindow(
                     windowID: window.id,
@@ -822,11 +825,16 @@ extension LauncherViewModel {
                 return String(format: String(localized: "Quit %@"), appName)
             }
             return String(format: String(localized: "Could not quit %@"), appName)
-        case .restore:
+        case .unminimize:
             if succeeded {
-                return String(format: String(localized: "Restored %@"), appName)
+                return String(format: String(localized: "Unminimized %@"), appName)
             }
-            return String(format: String(localized: "Could not restore %@"), appName)
+            return String(format: String(localized: "Could not unminimize %@"), appName)
+        case .unhide:
+            if succeeded {
+                return String(format: String(localized: "Unhidden %@"), appName)
+            }
+            return String(format: String(localized: "Could not unhide %@"), appName)
         }
     }
 }

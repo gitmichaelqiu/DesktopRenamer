@@ -139,12 +139,12 @@ extension LauncherViewModel {
                 }
             }
             
-            // 4. Execute other actions (Close, Minimize, Hide, Fullscreen, Quit, Restore)
+            // 4. Execute other actions (Close, Minimize, Hide, Fullscreen, Quit, Unminimize, Unhide)
             for action in staticActions {
                 self.showBatchActionProgress(for: action)
                 let windowSpaceID = action.window.space.id
                 let isFullscreenWindow = action.window.space.isFullscreen
-                let requiresAX = (action.actionType == .close || action.actionType == .minimize || action.actionType == .enterFullScreen || action.actionType == .exitFullScreen || action.actionType == .restore || (action.actionType == .hide && isFullscreenWindow))
+                let requiresAX = (action.actionType == .close || action.actionType == .minimize || action.actionType == .unminimize || action.actionType == .enterFullScreen || action.actionType == .exitFullScreen || (action.actionType == .hide && isFullscreenWindow))
                 
                 DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeBatchMove: Static action: type=\(action.actionType.description), window id=\(action.window.id), app=\(action.window.ownerName), requiresAX=\(requiresAX)")
 
@@ -200,18 +200,21 @@ extension LauncherViewModel {
                         }
                     }
                 case .minimize:
+                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
+                        actionSucceeded = !app.isHidden || app.unhide()
+                    }
+
                     var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                    if axWindow == nil {
+                    if axWindow == nil, actionSucceeded {
                         if let app = NSRunningApplication(processIdentifier: action.window.pid) {
                             app.activate(options: .activateIgnoringOtherApps)
                             try await Task.sleep(nanoseconds: 400_000_000)
                             axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
                         }
                     }
-                    actionSucceeded = false
-                    if let targetAXWindow = axWindow {
-                        actionSucceeded = AXUIElementSetAttributeValue(targetAXWindow, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
-                    }
+                    actionSucceeded = actionSucceeded && (axWindow.map {
+                        AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
+                    } ?? false)
                 case .hide:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.hide() ?? false
                 case .enterFullScreen:
@@ -244,26 +247,13 @@ extension LauncherViewModel {
                     }
                 case .quit:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.terminate() ?? false
-                case .restore:
-                    actionSucceeded = true
-                    if action.window.isHidden {
-                        actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)
-                            .map { !$0.isHidden || $0.unhide() } ?? false
-                    }
-                    if action.window.isMinimized {
-                        var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                        if axWindow == nil {
-                            if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                                app.activate(options: .activateIgnoringOtherApps)
-                                try await Task.sleep(nanoseconds: 400_000_000)
-                                axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                            }
-                        }
-                        let unminimized = axWindow.map {
-                            AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
-                        } ?? false
-                        actionSucceeded = actionSucceeded && unminimized
-                    }
+                case .unminimize:
+                    actionSucceeded = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid).map {
+                        AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
+                    } ?? false
+                case .unhide:
+                    actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)
+                        .map { !$0.isHidden || $0.unhide() } ?? false
                 default:
                     break
                 }
@@ -350,8 +340,10 @@ extension LauncherViewModel {
             message = String(format: String(localized: "Exiting Full Screen for %@"), appName)
         case .quit:
             message = String(format: String(localized: "Quitting %@"), appName)
-        case .restore:
-            message = String(format: String(localized: "Restoring %@"), appName)
+        case .unminimize:
+            message = String(format: String(localized: "Unminimizing %@"), appName)
+        case .unhide:
+            message = String(format: String(localized: "Unhiding %@"), appName)
         }
 
         HUDWindowController.shared.showProgress(
@@ -385,8 +377,10 @@ extension LauncherViewModel {
             actionName = String(localized: "Exit Full Screen")
         case .quit:
             actionName = String(localized: "Quit")
-        case .restore:
-            actionName = String(localized: "Restore")
+        case .unminimize:
+            actionName = String(localized: "Unminimize")
+        case .unhide:
+            actionName = String(localized: "Unhide")
         }
 
         return HUDActionDetail(
