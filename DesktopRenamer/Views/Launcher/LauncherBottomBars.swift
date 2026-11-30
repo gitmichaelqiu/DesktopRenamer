@@ -198,7 +198,7 @@ private struct LauncherOptionsGlyph: View {
                 .frame(width: 10, height: 2)
         }
         .frame(width: 28, height: 28)
-        .foregroundStyle(colors.textPrimary)
+        .foregroundStyle(colors.textSecondary)
         .accessibilityHidden(true)
     }
 }
@@ -210,6 +210,38 @@ struct SpacesBottomBar: View {
     var isWindowManagementMode: Bool = false
 
     private let labelWidth: CGFloat = 56
+
+    @ViewBuilder
+    private var runBatchActionsControl: some View {
+        let label = HStack(spacing: 4) {
+            Text(verbatim: String(localized: "Run Batch Actions"))
+            KeycapView(text: "⌘↵", isSelected: true, isGreenRow: true)
+        }
+
+        if #available(macOS 26.0, *) {
+            Button {
+                viewModel.executeBatchMove()
+            } label: {
+                label
+                    .font(LauncherTypography.bar)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, LauncherLayout.bottomBarControlHorizontalPadding)
+                    .frame(height: LauncherLayout.bottomBarControlHeight)
+            }
+            .buttonStyle(.plain)
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive().tint(colors.greenActionBackground), in: Capsule())
+            .transition(.launcherCapsule)
+        } else {
+            label
+                .modifier(BottomBarCapsule(isSelected: true, isActive: false, isGreen: true, colorScheme: colorScheme))
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    viewModel.executeBatchMove()
+                }
+                .transition(.launcherCapsule)
+        }
+    }
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -329,6 +361,8 @@ struct SpacesBottomBar: View {
                                             isPrimaryAction: isWindowManagementMode
                                         )
                                     )
+                                    .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                    .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                             }
                             .buttonStyle(PlainButtonStyle())
                             .focusable(false)
@@ -502,6 +536,10 @@ struct SpacesBottomBar: View {
                         }
                         .transition(.launcherCapsule)
                     }
+
+                    if !viewModel.stagedMoves.isEmpty {
+                        runBatchActionsControl
+                    }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
                 .launcherFrosted(in: Capsule())
@@ -514,5 +552,6 @@ struct SpacesBottomBar: View {
         .padding(.vertical, LauncherLayout.bottomBarVerticalPadding)
         .frame(height: LauncherLayout.bottomBarHeight)
         .animation(LauncherAnimation.capsule, value: viewModel.isBottomBarFocused)
+        .animation(LauncherAnimation.capsule, value: viewModel.stagedMoves.count)
     }
 }

@@ -53,6 +53,8 @@ extension LauncherViewModel {
                 isSpaceMenuOpen = false
                 if wasImmediateMove {
                     selectedRowIndex = batchMoveLastSelectedIndex
+                } else if showWindowsWhenLauncherOpens {
+                    selectedRowIndex = batchMoveLastSelectedIndex
                 } else {
                     restoreBatchMoveSelection(
                         afterActingOn: batchMoveLastSelectedIndex,
