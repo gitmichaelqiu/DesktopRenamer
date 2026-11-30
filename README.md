@@ -110,6 +110,12 @@ You can switch on/off the API in Settings → Advanced.
 
 When enabled in Settings → Switch, unlocking a space automatically restores the windows moved away by its lock. The existing “Restore windows moved by lock” action remains available to restore the full queue manually.
 
+## Launcher
+
+Focus the space bar with Tab, then press Return to switch to the selected space. Press Cmd+K or choose **Actions** to open that space’s action menu. Cmd+R renames the selected space. For regular spaces, the menu also provides Move Window, Lock/Unlock Space, Restore Moved Windows, and Move Space Up/Down. Full-screen spaces only offer reordering. In the menu, Option+Return moves the previously active window to the selected space; Cmd+L toggles its lock, Cmd+Z restores moved windows, and Cmd+Shift+Up/Down reorders it.
+
+Press Cmd+Shift+K to open Launcher Options. This menu includes the label controls, Reload Space Labels, and the unified launcher mode toggle.
+
 ## HUD Messages
 
 Use Settings → General → Show HUD to turn action progress and result messages on or off. When enabled, choose **Customize HUD messages** to toggle progress, information, success, warning, and error messages individually. **Reset to Defaults** restores all message types. Disabling HUD messages does not disable the actions themselves.
