@@ -202,7 +202,11 @@ extension LauncherViewModel {
                 case .minimize:
                     actionSucceeded = await minimizeWindow(action.window)
                 case .hide:
-                    actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.hide() ?? false
+                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
+                        actionSucceeded = await setApplicationHidden(true, for: app)
+                    } else {
+                        actionSucceeded = false
+                    }
                 case .enterFullScreen:
                     var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
                     if axWindow == nil {
@@ -241,7 +245,7 @@ extension LauncherViewModel {
                     }
                 case .unhide:
                     if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                        actionSucceeded = await unhideApplication(app)
+                        actionSucceeded = await setApplicationHidden(false, for: app)
                     } else {
                         actionSucceeded = false
                     }

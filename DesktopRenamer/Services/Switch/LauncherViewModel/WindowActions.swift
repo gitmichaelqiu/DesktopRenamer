@@ -28,18 +28,23 @@ extension LauncherViewModel {
         return readWindowMinimizedState(for: axWindow) == minimized
     }
 
-    func unhideApplication(_ app: NSRunningApplication) async -> Bool {
-        guard app.isHidden else { return true }
+    func setApplicationHidden(_ hidden: Bool, for app: NSRunningApplication) async -> Bool {
+        guard app.isHidden != hidden else { return true }
 
-        _ = app.unhide()
+        if hidden {
+            _ = app.hide()
+        } else {
+            _ = app.unhide()
+        }
+
         for _ in 0..<20 {
-            if !app.isHidden {
+            if app.isHidden == hidden {
                 return true
             }
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
 
-        return !app.isHidden
+        return app.isHidden == hidden
     }
 
     func minimizeWindow(_ window: WindowEntry) async -> Bool {
@@ -49,7 +54,7 @@ extension LauncherViewModel {
 
         var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
         let wasAlreadyMinimized = axWindow.flatMap { readWindowMinimizedState(for: $0) } == true
-        guard await unhideApplication(app) else { return false }
+        guard await setApplicationHidden(false, for: app) else { return false }
 
         if axWindow == nil {
             app.activate(options: .activateIgnoringOtherApps)
