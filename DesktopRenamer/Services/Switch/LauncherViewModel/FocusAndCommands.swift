@@ -82,7 +82,11 @@ extension LauncherViewModel {
                 selectedRowIndex = batchMoveLastSelectedIndex
             }
         } else if activeCommand != nil {
-            returnToRootCommandList()
+            if showWindowsWhenLauncherOpens && activeCommand?.type == .listWindows {
+                closeLauncher()
+            } else {
+                returnToRootCommandList()
+            }
         } else if !searchQuery.isEmpty {
             searchQuery = ""
         } else {

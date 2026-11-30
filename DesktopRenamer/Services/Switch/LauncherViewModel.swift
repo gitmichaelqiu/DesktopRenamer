@@ -237,14 +237,14 @@ enum LauncherOptionItem: String, Identifiable {
 
     var filteredLauncherOptions: [LauncherOptionItem] {
         var options: [LauncherOptionItem] = []
-        if stagingWindow == nil {
-            options.append(.separateWindowManagementLauncher)
-        }
         if showWindowsWhenLauncherOpens {
             options.append(contentsOf: [.showActiveLabels, .showPreviewLabels])
             if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
                 options.append(.keepActiveLabelVisibleOnDesktop)
             }
+        }
+        if stagingWindow == nil {
+            options.append(.separateWindowManagementLauncher)
         }
 
         let query = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)

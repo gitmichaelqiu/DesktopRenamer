@@ -5,6 +5,7 @@ import SwiftUI
 enum LauncherCommandKAction: Equatable {
     case moveWindow
     case moveWindowTo
+    case unstageWindowAction
     case window(BatchStagedActionType)
     case space(LauncherSpaceAction)
 
@@ -14,6 +15,8 @@ enum LauncherCommandKAction: Equatable {
             return "Move Window"
         case .moveWindowTo:
             return "Move to..."
+        case .unstageWindowAction:
+            return "Unstage Action"
         case .window(let action):
             return action.description
         case .space(let action):
@@ -27,6 +30,8 @@ enum LauncherCommandKAction: Equatable {
             return "⌘⇧T"
         case .moveWindowTo:
             return "⌘T"
+        case .unstageWindowAction:
+            return ""
         case .window(let action):
             switch action {
             case .close: return "⌃⇧W"
@@ -121,7 +126,11 @@ extension LauncherViewModel {
         var available: [LauncherCommandKAction] = []
         if activeCommand?.type == .listWindows {
             available.append(.moveWindowTo)
-            available.append(.moveWindow)
+            if !showWindowsWhenLauncherOpens {
+                available.append(.moveWindow)
+            } else if stagedMoves[window.id] != nil {
+                available.append(.unstageWindowAction)
+            }
         }
         available.append(contentsOf: getAvailableCommandKActions(for: window).map { .window($0) })
         return filterCommandKActions(available, query: submenuSearchQuery)
@@ -148,6 +157,8 @@ extension LauncherViewModel {
             return NSLocalizedString("Move Window", comment: "")
         case .moveWindowTo:
             return NSLocalizedString("Move to...", comment: "")
+        case .unstageWindowAction:
+            return NSLocalizedString("Unstage Action", comment: "")
         case .window(let action):
             switch action {
             case .close: return NSLocalizedString("Close", comment: "")
@@ -295,7 +306,12 @@ extension LauncherViewModel {
         if modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
            modifiers.contains(.command),
            characters == "t" {
-            action = modifiers.contains(.shift) ? .moveWindow : .moveWindowTo
+            if modifiers.contains(.shift) {
+                guard !showWindowsWhenLauncherOpens else { return true }
+                action = .moveWindow
+            } else {
+                action = .moveWindowTo
+            }
         } else if modifiers.subtracting([.control, .shift, .numericPad, .function]).isEmpty,
                   modifiers.contains(.control),
                   modifiers.contains(.shift) {
@@ -390,10 +406,18 @@ extension LauncherViewModel {
             // Clear the action target only after the target-space state is
             // ready, so the overlay transitions directly to the space menu.
             commandKTargetWindow = nil
+        case .unstageWindowAction:
+            guard isListWindows, showWindowsWhenLauncherOpens else { return }
+            stagedMoves.removeValue(forKey: window.id)
+            commandKTargetWindow = nil
         case .window(let actionType):
             commandKTargetWindow = nil
             if isListWindows {
-                executeActionImmediately(window: window, actionType: actionType)
+                if showWindowsWhenLauncherOpens {
+                    stageListWindowAction(window, actionType: actionType)
+                } else {
+                    executeActionImmediately(window: window, actionType: actionType)
+                }
             } else {
                 let originalItems = batchMoveSelectableItems
                 let originalIndex = selectedRowIndex
@@ -406,6 +430,11 @@ extension LauncherViewModel {
         case .space:
             break
         }
+    }
+
+    func stageListWindowAction(_ window: WindowEntry, actionType: BatchStagedActionType) {
+        guard activeCommand?.type == .listWindows, showWindowsWhenLauncherOpens else { return }
+        stagedMoves[window.id] = BatchStagedAction(window: window, actionType: actionType)
     }
 
     /// Raycast stages window actions from the Manage Windows action panel.

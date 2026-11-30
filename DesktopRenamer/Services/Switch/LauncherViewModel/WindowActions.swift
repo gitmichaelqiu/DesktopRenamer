@@ -64,7 +64,7 @@ extension LauncherViewModel {
         stagingWindow = window
         isSpaceMenuOpen = true
         spaceMenuSelectedIndex = 0
-        isExecutingRestoreToImmediately = true
+        isExecutingRestoreToImmediately = !showWindowsWhenLauncherOpens
         selectedRowIndex = previousRowIndex
         return true
     }

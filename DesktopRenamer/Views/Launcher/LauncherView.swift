@@ -117,6 +117,8 @@ struct LauncherView: View {
                                     viewModel.executeCommandKAction()
                                 } else if viewModel.isSpaceMenuOpen {
                                     viewModel.executeSpaceMenuSelection()
+                                } else if !viewModel.stagedMoves.isEmpty {
+                                    viewModel.executeBatchMove()
                                 } else if viewModel.isBottomBarFocused {
                                     viewModel.executeBottomBarSpaceAction(isOption: false, isCommand: true)
                                 } else if viewModel.activeCommand?.type == .batchMoveWindows {
@@ -502,12 +504,25 @@ struct ListAreaView: View {
                                                     viewModel.selectedRowIndex = item.index
                                                     viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                 }) {
-                                                    WindowRowView(
-                                                        window: item.window,
-                                                        isSelected: isSelected,
-                                                        shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                        ignoresHover: viewModel.shouldIgnoreMainListHover
-                                                    )
+                                                    Group {
+                                                        if let stagedAction = viewModel.stagedMoves[item.window.id] {
+                                                            WindowBatchRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                isStaged: true,
+                                                                stagedActionText: stagedAction.actionType.description,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                            )
+                                                        } else {
+                                                            WindowRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                            )
+                                                        }
+                                                    }
                                                     .contentShape(Rectangle())
                                                     .onTapGesture {
                                                         viewModel.isKeyboardSelection = true
