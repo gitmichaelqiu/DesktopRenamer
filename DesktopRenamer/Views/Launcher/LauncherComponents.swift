@@ -402,13 +402,33 @@ struct LauncherSubmenuWindowHeader: View {
 struct LauncherSubmenuTitleHeader: View {
     let title: String
     let color: Color
+    var isLocked: Bool = false
 
     var body: some View {
-        Text(title)
+        LauncherSpaceName(name: title, isLocked: isLocked)
             .font(LauncherTypography.submenuHeader)
             .foregroundStyle(color)
-            .lineLimit(1)
             .truncationMode(.tail)
+    }
+}
+
+/// Displays a space label with a small lock badge raised over its trailing edge.
+struct LauncherSpaceName: View {
+    let name: String
+    let isLocked: Bool
+
+    var body: some View {
+        Text(name)
+            .lineLimit(1)
+            .overlay(alignment: .topTrailing) {
+                if isLocked {
+                    Text("🔒")
+                        .font(.system(size: 9))
+                        .fixedSize()
+                        .offset(x: 4, y: -2)
+                }
+            }
+            .padding(.trailing, isLocked ? 12 : 0)
     }
 }
 

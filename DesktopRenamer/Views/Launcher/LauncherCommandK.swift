@@ -335,16 +335,19 @@ struct LauncherSpaceActionMenuView: View {
         return true
     }
 
-    private var title: String {
-        let isLocked = AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true
-        return space.name + (isLocked ? " 🔒" : "")
+    private var isLocked: Bool {
+        AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true && !space.isFullscreen
     }
 
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
                 LauncherSubmenuHeader {
-                    LauncherSubmenuTitleHeader(title: title, color: colors.textSecondary)
+                    LauncherSubmenuTitleHeader(
+                        title: space.name,
+                        color: colors.textSecondary,
+                        isLocked: isLocked
+                    )
                 }
 
                 LauncherSubmenuSeparator()
@@ -727,18 +730,13 @@ private struct LauncherSpaceMenuRow: View {
                     )
                 }
 
-                HStack(spacing: 4) {
-                    Text(space.name)
-                        .font(LauncherTypography.submenuRow)
-                        .foregroundStyle(colors.textPrimary)
-                        .lineLimit(1)
-
-                    if isLocked && !space.isFullscreen {
-                        Image(systemName: "lock.fill")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(colors.textPrimary)
-                    }
-                }
+                LauncherSpaceName(
+                    name: space.name,
+                    isLocked: isLocked && !space.isFullscreen
+                )
+                .font(LauncherTypography.submenuRow)
+                .foregroundStyle(colors.textPrimary)
+                .layoutPriority(1)
 
                 Spacer(minLength: LauncherLayout.submenuRowContentSpacing)
 
