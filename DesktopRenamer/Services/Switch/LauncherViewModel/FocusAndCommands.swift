@@ -62,11 +62,7 @@ extension LauncherViewModel {
             }
         }
 
-        if isSubmenuOpen {
-            handleEscapeKey()
-        } else {
-            closeLauncher()
-        }
+        handleEscapeKey()
     }
     
     func handleEscapeKey() {
