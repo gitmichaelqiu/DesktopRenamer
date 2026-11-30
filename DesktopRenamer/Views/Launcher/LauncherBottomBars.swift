@@ -465,7 +465,7 @@ struct SpacesBottomBar: View {
                             .transition(.launcherCapsule)
                         } else {
                             HStack(spacing: 8) {
-                                if !viewModel.stagedMoves.isEmpty {
+                                if viewModel.selectedListWindowHasStagedAction {
                                     HStack(spacing: 4) {
                                         Text(verbatim: String(localized: "Unstage Action"))
                                         KeycapView(text: "↵", isSelected: false)
