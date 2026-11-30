@@ -254,7 +254,10 @@ enum LauncherOptionItem: String, Identifiable {
                 options.append(.keepActiveLabelVisibleOnDesktop)
             }
         }
-        options.append(.reloadSpaceLabels)
+        // The classic root list already has Reload Space Labels as an action.
+        if showWindowsWhenLauncherOpens {
+            options.append(.reloadSpaceLabels)
+        }
         if stagingWindow == nil {
             options.append(.unifiedLauncher)
         }
