@@ -422,8 +422,8 @@ struct LauncherSpaceName: View {
             .lineLimit(1)
             .overlay(alignment: .topTrailing) {
                 if isLocked {
-                    Text("🔒")
-                        .font(.system(size: 9))
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 9, weight: .semibold))
                         .fixedSize()
                         .offset(x: 4, y: -2)
                 }
