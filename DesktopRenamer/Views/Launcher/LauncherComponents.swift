@@ -420,15 +420,29 @@ struct LauncherSpaceName: View {
     var body: some View {
         Text(name)
             .lineLimit(1)
+            .mask(alignment: .topTrailing) {
+                Rectangle()
+                    .overlay(alignment: .topTrailing) {
+                        if isLocked {
+                            Circle()
+                                .fill(.black)
+                                .frame(width: 12, height: 12)
+                                .offset(x: 5.5, y: -3.5)
+                                .blendMode(.destinationOut)
+                        }
+                    }
+                    .compositingGroup()
+            }
             .overlay(alignment: .topTrailing) {
                 if isLocked {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9))
+                        .frame(width: 9, height: 9)
                         .fixedSize()
                         .offset(x: 4, y: -2)
                 }
             }
-            .padding(.trailing, isLocked ? 12 : 0)
+            .padding(.trailing, isLocked ? 6 : 0)
     }
 }
 
