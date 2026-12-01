@@ -134,10 +134,11 @@ class StatusBarController: NSObject {
         )
         alert.informativeText = NSLocalizedString("Choose the access level to grant.", comment: "")
         alert.icon = spaceAPIAccessRequestIcon(for: requestingApplication.applicationPath)
-        alert.addButton(withTitle: NSLocalizedString("Read Only", comment: ""))
-        if request.requestedAccess != .read {
+        let showsReadWriteOption = request.requestedAccess != .read
+        if showsReadWriteOption {
             alert.addButton(withTitle: NSLocalizedString("Read & Write", comment: ""))
         }
+        alert.addButton(withTitle: NSLocalizedString("Read Only", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Don't Allow", comment: ""))
         alert.buttons.first?.keyEquivalent = "\r"
         alert.buttons.last?.keyEquivalent = "\u{1b}"
@@ -148,9 +149,9 @@ class StatusBarController: NSObject {
         let accessLevel: SpaceAPIClientAccessLevel?
         switch response {
         case .alertFirstButtonReturn:
-            accessLevel = .readOnly
+            accessLevel = showsReadWriteOption ? .fullAccess : .readOnly
         case .alertSecondButtonReturn:
-            accessLevel = request.requestedAccess == .read ? .noAccess : .fullAccess
+            accessLevel = showsReadWriteOption ? .readOnly : .noAccess
         case .alertThirdButtonReturn:
             accessLevel = .noAccess
         default:

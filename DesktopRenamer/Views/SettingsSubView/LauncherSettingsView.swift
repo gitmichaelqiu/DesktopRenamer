@@ -12,6 +12,14 @@ struct LauncherSettingsView: View {
         SettingsContainer(.launcher) {
             VStack(alignment: .leading, spacing: 20) {
                 SettingsSection("Launcher Settings") {
+                    SettingsRow("Use a separate window management launcher") {
+                        Toggle("", isOn: $viewModel.showWindowsWhenLauncherOpens)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+
+                    Divider()
+
                     SettingsRow(
                         "Automatically return to original space"
                     ) {
@@ -53,17 +61,19 @@ struct LauncherSettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                     .padding(10)
+                                    .settingsVisibilityTransition()
                             } else {
                                 commandRows(orderedCommands)
+                                    .settingsVisibilityTransition()
                             }
                         }
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .settingsVisibilityTransition()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.automaticallyRankCommands)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.launcherManualCommandOrder)
+            .settingsVisibilityAnimation(for: viewModel.automaticallyRankCommands)
+            .settingsVisibilityAnimation(for: viewModel.launcherManualCommandOrder)
             .onAppear {
                 navigationState.register(title: "Settings.Launcher.Command.Name", tab: .launcher, keywords: ["reorder", "arrange", "sequence", "position", "move", "rank"])
             }

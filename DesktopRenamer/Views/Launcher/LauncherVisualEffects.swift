@@ -33,6 +33,84 @@ extension View {
     func launcherFrosted<ShapeType: Shape>(in shape: ShapeType) -> some View {
         modifier(LauncherFrostedSurface(shape: shape))
     }
+
+    func launcherEdgeFade(topFadeEnd: CGFloat, bottom: CGFloat) -> some View {
+        modifier(LauncherEdgeFade(topFadeEnd: topFadeEnd, bottom: bottom))
+    }
+
+    func launcherScrollContentPosition() -> some View {
+        background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: LauncherScrollOffsetPreferenceKey.self,
+                    value: geometry.frame(in: .named(LauncherLayout.listScrollCoordinateSpace)).minY
+                )
+            }
+        }
+    }
+
+    func launcherScrollOffset(_ onChange: @escaping (CGFloat) -> Void) -> some View {
+        coordinateSpace(name: LauncherLayout.listScrollCoordinateSpace)
+            .onPreferenceChange(LauncherScrollOffsetPreferenceKey.self) { contentMinY in
+                onChange(max(-contentMinY, 0))
+            }
+    }
+}
+
+struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Fades list rows beneath the floating search bar and footer.
+private struct LauncherEdgeFade: ViewModifier {
+    let topFadeEnd: CGFloat
+    let bottom: CGFloat
+    private let edgeFadeOpacityExponent = 2.8
+
+    func body(content: Content) -> some View {
+        content.mask {
+            GeometryReader { geometry in
+                let height = max(geometry.size.height, 1)
+                let topFadeEndLocation = min(topFadeEnd / height, 1)
+                let bottomFadeStart = max(topFadeEndLocation, 1 - bottom / height)
+                let topFadeStops: [Gradient.Stop] = (0...16).map { index in
+                    let progress = CGFloat(index) / 16
+                    let easedProgress = smoothstep(progress)
+                    return .init(
+                        color: .black.opacity(strengthenedOpacity(easedProgress, exponent: edgeFadeOpacityExponent)),
+                        location: topFadeEndLocation * progress
+                    )
+                }
+                let bottomFadeStops: [Gradient.Stop] = (0...16).map { index in
+                    let progress = CGFloat(index) / 16
+                    let easedProgress = smoothstep(progress)
+                    let opacity = strengthenedOpacity(1 - easedProgress, exponent: edgeFadeOpacityExponent)
+                    return .init(
+                        color: .black.opacity(opacity),
+                        location: bottomFadeStart + (1 - bottomFadeStart) * progress
+                    )
+                }
+
+                LinearGradient(
+                    stops: topFadeStops + bottomFadeStops,
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        }
+    }
+
+    private func smoothstep(_ progress: CGFloat) -> CGFloat {
+        progress * progress * (3 - 2 * progress)
+    }
+
+    private func strengthenedOpacity(_ opacity: CGFloat, exponent: Double) -> CGFloat {
+        CGFloat(pow(Double(opacity), exponent))
+    }
 }
 
 private struct LauncherSurface: ViewModifier {

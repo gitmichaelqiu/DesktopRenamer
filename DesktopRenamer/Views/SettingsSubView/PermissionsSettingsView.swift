@@ -7,7 +7,10 @@ struct PermissionsSettingsView: View {
         SettingsContainer(.permissions) {
             VStack(alignment: .leading, spacing: 20) {
                 SettingsSection("Permissions") {
-                    SettingsRow("Accessibility", helperText: "Required for keyboard shortcuts and moving windows between spaces.") {
+                    SettingsRow(
+                        PermissionManager.accessibilityPermissionLabel,
+                        helperText: "Required for keyboard shortcuts and moving windows between spaces."
+                    ) {
                         HStack {
                             if permissionManager.hasAccessibilityPermission {
                                 Image(systemName: "checkmark.circle.fill")
@@ -42,15 +45,17 @@ struct PermissionsSettingsView: View {
                     }
 
                     if !permissionManager.hasAllRequiredPermissions {
-                        Divider()
+                        SettingsVisibilityGroup {
+                            Divider()
 
-                        SettingsRow("Restart DesktopRenamer") {
-                            Button {
-                                permissionManager.restartApplication()
-                            } label: {
-                                Text(permissionManager.isRestarting ? "Restarting…" : "Restart")
+                            SettingsRow("Restart DesktopRenamer") {
+                                Button {
+                                    permissionManager.restartApplication()
+                                } label: {
+                                    Text(permissionManager.isRestarting ? "Restarting…" : "Restart")
+                                }
+                                .disabled(permissionManager.isRestarting)
                             }
-                            .disabled(permissionManager.isRestarting)
                         }
                     }
                 }
@@ -58,6 +63,7 @@ struct PermissionsSettingsView: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(for: permissionManager.hasAllRequiredPermissions)
             .environment(\.settingsTab, .permissions)
             .onAppear {
                 permissionManager.refresh()

@@ -2,6 +2,40 @@ import AppKit
 import SwiftUI
 import AVKit
 import AVFoundation
+
+enum SettingsVisibilityMotion {
+    static let animation: Animation = .easeInOut(duration: 0.2)
+
+    static func transition(from edge: Edge = .top) -> AnyTransition {
+        .opacity.combined(with: .move(edge: edge))
+    }
+}
+
+extension View {
+    func settingsVisibilityAnimation<Value: Equatable>(for value: Value) -> some View {
+        animation(SettingsVisibilityMotion.animation, value: value)
+    }
+
+    func settingsVisibilityTransition(from edge: Edge = .top) -> some View {
+        transition(SettingsVisibilityMotion.transition(from: edge))
+    }
+}
+
+struct SettingsVisibilityGroup<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .settingsVisibilityTransition()
+    }
+}
+
 struct SearchableSettingItem: Identifiable, Hashable {
     let id = UUID()
     let title: String
@@ -234,7 +268,7 @@ struct SettingsRequirement: Identifiable {
     var id: String { name }
 
     static func accessibility(isGranted: Bool) -> Self {
-        Self(name: "Accessibility permission", isSatisfied: isGranted)
+        Self(name: PermissionManager.accessibilityPermissionRequirementName, isSatisfied: isGranted)
     }
 
     static func screenRecording(isGranted: Bool) -> Self {

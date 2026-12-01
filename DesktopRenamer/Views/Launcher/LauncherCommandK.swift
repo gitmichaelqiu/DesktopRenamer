@@ -3,6 +3,7 @@ import SwiftUI
 private enum LauncherSubmenu {
     case actions(window: WindowEntry, fallbackActions: [LauncherCommandKAction])
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
+    case launcherOptions
     case renameSpace(space: SpaceGroup)
     case spaces(
         fallbackSpaces: [SpaceGroup],
@@ -29,6 +30,9 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenu: LauncherSubmenu? {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
+        }
+        if viewModel.isLauncherOptionsMenuOpen {
+            return .launcherOptions
         }
         if let targetWindow = viewModel.commandKTargetWindow {
             return .actions(
@@ -57,6 +61,9 @@ struct LauncherSubmenuOverlay: View {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
         }
+        if viewModel.isLauncherOptionsMenuOpen {
+            return "launcher-options"
+        }
         if let targetWindow = viewModel.commandKTargetWindow {
             return "actions-\(targetWindow.id)"
         }
@@ -83,10 +90,10 @@ struct LauncherSubmenuOverlay: View {
                 }
 
             submenuView(for: displayedSubmenu)
-                .offset(x: isPresented ? 0 : 6, y: isPresented ? 0 : 6)
+                .offset(x: displayedSubmenuHorizontalOffset, y: isPresented ? 0 : 6)
                 .opacity(isPresented ? 1 : 0)
                 .padding(8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: displayedSubmenuAlignment)
                 .allowsHitTesting(isPresented)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -96,6 +103,20 @@ struct LauncherSubmenuOverlay: View {
         .onChange(of: requestedSubmenuKey) { _ in
             synchronizeSubmenu()
         }
+    }
+
+    private var displayedSubmenuAlignment: Alignment {
+        if case .launcherOptions = displayedSubmenu {
+            return .bottomLeading
+        }
+        return .bottomTrailing
+    }
+
+    private var displayedSubmenuHorizontalOffset: CGFloat {
+        if case .launcherOptions = displayedSubmenu {
+            return isPresented ? 0 : -6
+        }
+        return isPresented ? 0 : 6
     }
 
     @ViewBuilder
@@ -113,6 +134,10 @@ struct LauncherSubmenuOverlay: View {
                 space: space,
                 fallbackActions: fallbackActions
             )
+        case .launcherOptions:
+            if let labelManager = AppDelegate.shared.statusBarController?.labelManager {
+                LauncherOptionsMenuView(viewModel: viewModel, labelManager: labelManager)
+            }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
         case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
@@ -142,7 +167,8 @@ struct LauncherSubmenuOverlay: View {
                       !viewModel.isSubmenuOpen else {
                     return
                 }
-                viewModel.requestLauncherFieldFocus()
+                viewModel.finishSubmenuDismissal()
+                viewModel.requestCurrentFieldFocus()
             }
             return
         }
@@ -187,6 +213,101 @@ struct LauncherSubmenuOverlay: View {
     }
 }
 
+struct LauncherOptionsMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @ObservedObject var labelManager: SpaceLabelManager
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    LauncherSubmenuTitleHeader(
+                        title: String(localized: "Launcher Options"),
+                        color: colors.textSecondary
+                    )
+                }
+
+                LauncherSubmenuSeparator()
+
+                let items = viewModel.filteredLauncherOptions
+                if items.isEmpty {
+                    Text(String(localized: "No actions found"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .frame(height: LauncherLayout.submenuRowHeight)
+                } else {
+                    LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            let commandNumber: Int? = viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                ? index + 1
+                                : nil
+                            if item == .unifiedLauncher && index > 0 {
+                                LauncherSubmenuSeparator()
+                            }
+                            LauncherSubmenuRow(
+                                isSelected: viewModel.commandKSelectedIndex == index,
+                                commandNumber: commandNumber,
+                                ignoresHover: viewModel.isKeyboardSelection,
+                                action: {
+                                    viewModel.executeLauncherOptionsSelection(at: index)
+                                }
+                            ) {
+                                HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                    Image(systemName: item.systemImage)
+                                        .font(.system(size: LauncherLayout.submenuIconSymbolSize, weight: .regular))
+                                        .foregroundStyle(colors.textPrimary)
+                                        .frame(width: LauncherLayout.submenuIconSlot)
+
+                                    Text(item.title)
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textPrimary)
+                                        .lineLimit(1)
+
+                                    Spacer(minLength: 0)
+
+                                    Group {
+                                        if let isEnabled = viewModel.isLauncherOptionEnabled(item) {
+                                            Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
+                                                .font(.system(size: 15, weight: .regular))
+                                                .foregroundStyle(isEnabled ? colors.greenText : colors.textQuaternary)
+                                        } else if item == .unifiedLauncher {
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundStyle(colors.textQuaternary)
+                                        }
+                                    }
+                                    .padding(
+                                        .trailing,
+                                        commandNumber == nil
+                                            ? 0
+                                            : LauncherLayout.commandNumberIndicatorWidth
+                                                + LauncherLayout.commandNumberIndicatorTrailingGap
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+
+                LauncherSubmenuSearchField(
+                    viewModel: viewModel,
+                    kind: .launcherOptions,
+                    placeholder: String(localized: "Search options...")
+                )
+            }
+        }
+    }
+}
+
 struct LauncherSpaceActionMenuView: View {
     @ObservedObject var viewModel: LauncherViewModel
     let space: SpaceGroup
@@ -199,7 +320,7 @@ struct LauncherSpaceActionMenuView: View {
 
     private var actionItems: [ActionMenuItem] {
         let actions = viewModel.commandKTargetSpace == nil
-            ? fallbackActions
+            ? viewModel.filterCommandKActions(fallbackActions, query: viewModel.submenuSearchQuery)
             : viewModel.commandKActions
         return actions.enumerated().map { index, action in
             ActionMenuItem(index: index, action: action)
@@ -214,16 +335,19 @@ struct LauncherSpaceActionMenuView: View {
         return true
     }
 
-    private var title: String {
-        let isLocked = AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true
-        return space.name + (isLocked ? " 🔒" : "")
+    private var isLocked: Bool {
+        AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true && !space.isFullscreen
     }
 
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
                 LauncherSubmenuHeader {
-                    LauncherSubmenuTitleHeader(title: title, color: colors.textSecondary)
+                    LauncherSubmenuTitleHeader(
+                        title: space.name,
+                        color: colors.textSecondary,
+                        isLocked: isLocked
+                    )
                 }
 
                 LauncherSubmenuSeparator()
@@ -334,7 +458,7 @@ struct LauncherRenameSpaceMenuView: View {
                 HStack(spacing: 4) {
                     Text(String(localized: "Rename"))
                         .font(LauncherTypography.submenuRow)
-                        .foregroundStyle(colors.textSecondary)
+                        .foregroundStyle(colors.textPrimary)
                     KeycapView(text: "↵", isSelected: false)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -357,7 +481,7 @@ struct LauncherActionMenuView: View {
 
     private var actionItems: [ActionMenuItem] {
         let actions = viewModel.commandKTargetWindow == nil
-            ? fallbackActions
+            ? viewModel.filterCommandKActions(fallbackActions, query: viewModel.submenuSearchQuery)
             : viewModel.commandKActions
         return actions.enumerated().map { index, action in
             ActionMenuItem(index: index, action: action)
@@ -438,7 +562,9 @@ struct LauncherSpaceMenuView: View {
     }
 
     private var spaces: [SpaceGroup] {
-        viewModel.isSpaceMenuOpen ? viewModel.spaceMenuSpaces : fallbackSpaces
+        viewModel.isSpaceMenuOpen
+            ? viewModel.spaceMenuSpaces
+            : viewModel.filterSpaceGroups(fallbackSpaces, query: viewModel.submenuSearchQuery)
     }
 
     private var showsDisplayName: Bool {
@@ -604,18 +730,13 @@ private struct LauncherSpaceMenuRow: View {
                     )
                 }
 
-                HStack(spacing: 4) {
-                    Text(space.name)
-                        .font(LauncherTypography.submenuRow)
-                        .foregroundStyle(colors.textPrimary)
-                        .lineLimit(1)
-
-                    if isLocked && !space.isFullscreen {
-                        Image(systemName: "lock.fill")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(colors.textPrimary)
-                    }
-                }
+                LauncherSpaceName(
+                    name: space.name,
+                    isLocked: isLocked && !space.isFullscreen
+                )
+                .font(LauncherTypography.submenuRow)
+                .foregroundStyle(colors.textPrimary)
+                .layoutPriority(1)
 
                 Spacer(minLength: LauncherLayout.submenuRowContentSpacing)
 
@@ -702,21 +823,28 @@ struct CommandKActionRowView: View {
             case .close: return "xmark"
             case .minimize: return "minus"
             case .hide: return "eye.slash"
+            case .unminimize: return "arrow.up.forward.square"
+            case .unhide: return "eye"
             case .enterFullScreen: return "arrow.up.left.and.arrow.down.right"
             case .exitFullScreen: return "arrow.down.right.and.arrow.up.left"
             case .quit: return "power"
-            case .restore: return "arrow.uturn.backward"
             case .restoreTo: return "arrow.forward.square"
             case .move: return "arrow.right.square"
             }
         case .space(let action):
             switch action {
+            case .movePreviouslyActiveWindow:
+                return "arrow.right"
             case .toggleLock:
                 return "lock"
             case .restoreMovedWindows:
                 return "arrow.uturn.backward"
             case .rename:
                 return "pencil"
+            case .moveLeft:
+                return "arrow.left"
+            case .moveRight:
+                return "arrow.right"
             case .moveUp:
                 return "arrow.up"
             case .moveDown:

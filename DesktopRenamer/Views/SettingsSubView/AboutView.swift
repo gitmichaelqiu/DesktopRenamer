@@ -64,6 +64,7 @@ struct AboutView: View {
                         .foregroundColor(.primary)
                     
                     VStack(alignment: .leading, spacing: 8) {
+                        AboutLinkRow(title: NSLocalizedString("Manual", comment: ""), url: "https://manual.desktoprenamer.mqiu.dev/")
                         AboutLinkRow(title: NSLocalizedString("Report an issue", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer/issues")
                         AboutLinkRow(title: NSLocalizedString("DesktopRenamer's website", comment: ""), url: "https://desktoprenamer.mqiu.dev")
                         AboutLinkRow(title: NSLocalizedString("DesktopRenamer's GitHub", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer")
@@ -259,7 +260,7 @@ struct OtherAppRow: View {
                     Image(systemName: "chevron.right")
                         .font(.caption)
                         .foregroundColor(.accentColor)
-                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                        .settingsVisibilityTransition(from: .leading)
                 }
             }
             .padding(12)
@@ -275,7 +276,7 @@ struct OtherAppRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(SettingsVisibilityMotion.animation) {
                 isHovering = hovering
             }
             if hovering {

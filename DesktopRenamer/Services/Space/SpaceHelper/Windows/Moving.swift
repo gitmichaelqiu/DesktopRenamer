@@ -20,11 +20,12 @@ extension SpaceHelper {
         forceInstant: Bool
     ) {
         guard CGPreflightPostEventAccess() else {
-            print("SpaceHelper: Cannot move window; Accessibility permission for event posting is not granted")
+            let permissionName = String(localized: PermissionManager.accessibilityPermissionLabel)
+            print("SpaceHelper: Cannot move window; \(permissionName) permission for event posting is not granted")
             DiagnosticEventLog.shared.record(
                 subsystem: "SpaceHelper",
                 level: "error",
-                "Cannot move window: Accessibility permission for event posting is not granted"
+                "Cannot move window: \(permissionName) permission for event posting is not granted"
             )
             _ = CGRequestPostEventAccess()
             return

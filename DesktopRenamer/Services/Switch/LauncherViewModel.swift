@@ -7,9 +7,50 @@ enum DesktopRearrangementDirection {
     case down
 }
 
+enum LauncherOptionItem: String, Identifiable {
+    case showPreviewLabels
+    case showActiveLabels
+    case keepActiveLabelVisibleOnDesktop
+    case reloadSpaceLabels
+    case unifiedLauncher
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .showPreviewLabels:
+            return String(localized: "Show Preview Labels")
+        case .showActiveLabels:
+            return String(localized: "Show Active Space Labels")
+        case .keepActiveLabelVisibleOnDesktop:
+            return String(localized: "Keep Visible on Desktop")
+        case .reloadSpaceLabels:
+            return String(localized: "Reload Space Labels")
+        case .unifiedLauncher:
+            return String(localized: "Use Unified Launcher")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .showPreviewLabels:
+            return "appwindow.swipe.rectangle"
+        case .showActiveLabels:
+            return "rectangle.inset.filled.and.cursorarrow"
+        case .keepActiveLabelVisibleOnDesktop:
+            return "desktopcomputer"
+        case .reloadSpaceLabels:
+            return "arrow.clockwise"
+        case .unifiedLauncher:
+            return "list.bullet"
+        }
+    }
+}
+
 @MainActor class LauncherViewModel: ObservableObject {
     @AppStorage("com.michaelqiu.desktoprenamer.automaticallyRankCommands") var automaticallyRankCommands: Bool = true
     @AppStorage("com.michaelqiu.desktoprenamer.launcherManualCommandOrder") var launcherManualCommandOrder: String = ""
+    @AppStorage("com.michaelqiu.desktoprenamer.showWindowsWhenLauncherOpens") var showWindowsWhenLauncherOpens: Bool = false
 
     var manualCommandOrder: [String] {
         if launcherManualCommandOrder.isEmpty {
@@ -77,6 +118,9 @@ enum DesktopRearrangementDirection {
         didSet {
             selectedSpaceIndex = 0
             isKeyboardSelection = true
+            if isBottomBarFocused {
+                spaceSelectionScrollRequest += 1
+            }
         }
     }
     @Published var selectedRowIndex: Int = 0 {
@@ -87,6 +131,8 @@ enum DesktopRearrangementDirection {
     }
     var selectedBatchWindowID: Int?
     var selectedListWindowID: Int?
+    var selectedListWindowIDAfterStaging: Int?
+    var selectedListWindowIndexAfterStaging: Int?
     // Keep the root command identity while a command page is open. The
     // visible root order can change when command ranking is updated, so an
     // index alone cannot reliably restore the selected command.
@@ -131,6 +177,7 @@ enum DesktopRearrangementDirection {
     @Published var showCommandNumbers: Bool = false
     @Published var isBottomBarFocused: Bool = false
     @Published var selectedSpaceIndex: Int = 0
+    @Published var spaceSelectionScrollRequest: Int = 0
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
     private var commandNumberRevealTask: Task<Void, Never>?
@@ -173,8 +220,6 @@ enum DesktopRearrangementDirection {
         didSet {
             if commandKTargetWindow != nil {
                 commandKSelectedIndex = 0
-            } else if oldValue != nil {
-                submenuSearchQuery = ""
             }
         }
     }
@@ -182,19 +227,12 @@ enum DesktopRearrangementDirection {
         didSet {
             if commandKTargetSpace != nil {
                 commandKSelectedIndex = 0
-            } else if oldValue != nil {
-                submenuSearchQuery = ""
             }
         }
     }
     @Published var renameTargetSpace: SpaceGroup? = nil
-    @Published var isSpaceMenuOpen: Bool = false {
-        didSet {
-            if !isSpaceMenuOpen, oldValue {
-                submenuSearchQuery = ""
-            }
-        }
-    }
+    @Published var isSpaceMenuOpen: Bool = false
+    @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
     @Published var commandKSelectedIndex: Int = 0
     @Published var isStagingForRestoreTo: Bool = false
@@ -205,7 +243,43 @@ enum DesktopRearrangementDirection {
     }
 
     var isSubmenuOpen: Bool {
-        isCommandKPanelOpen || isSpaceMenuOpen || renameTargetSpace != nil
+        isCommandKPanelOpen || isSpaceMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
+    }
+
+    var filteredLauncherOptions: [LauncherOptionItem] {
+        var options: [LauncherOptionItem] = []
+        if showWindowsWhenLauncherOpens {
+            options.append(contentsOf: [.showPreviewLabels, .showActiveLabels])
+            if AppDelegate.shared.statusBarController?.labelManager.showActiveLabels == true {
+                options.append(.keepActiveLabelVisibleOnDesktop)
+            }
+        }
+        // The classic root list already has Reload Space Labels as an action.
+        if showWindowsWhenLauncherOpens {
+            options.append(.reloadSpaceLabels)
+        }
+        if stagingWindow == nil {
+            options.append(.unifiedLauncher)
+        }
+
+        let query = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return options }
+        return options.filter { $0.title.localizedCaseInsensitiveContains(query) }
+    }
+
+    func isLauncherOptionEnabled(_ option: LauncherOptionItem) -> Bool? {
+        switch option {
+        case .unifiedLauncher:
+            return showWindowsWhenLauncherOpens
+        case .reloadSpaceLabels:
+            return nil
+        case .showActiveLabels:
+            return AppDelegate.shared.statusBarController?.labelManager.showActiveLabels
+        case .showPreviewLabels:
+            return AppDelegate.shared.statusBarController?.labelManager.showPreviewLabels
+        case .keepActiveLabelVisibleOnDesktop:
+            return AppDelegate.shared.statusBarController?.labelManager.showOnDesktop
+        }
     }
 
     var isLauncherBusy: Bool {
@@ -241,6 +315,16 @@ enum DesktopRearrangementDirection {
         }
     }
 
+    var selectedSpaceBarSpaceGroup: SpaceGroup? {
+        let spaces = filteredDisplaySpaces
+        guard spaces.indices.contains(selectedSpaceIndex) else { return nil }
+
+        let selectedSpace = spaces[selectedSpaceIndex]
+        return currentSpaces.first {
+            $0.id == selectedSpace.id && $0.displayID == selectedSpace.displayID
+        }
+    }
+
     func prepareDisplayContextForPresentation(cursorDisplayID: String?) {
         guard let manager = AppDelegate.shared.spaceManager else { return }
         let cursorDisplayHasSpaces = cursorDisplayID.map { displayID in
@@ -272,9 +356,17 @@ enum DesktopRearrangementDirection {
 
     private func launcherDisplaySpaces(using manager: SpaceManager) -> [DesktopSpace] {
         let displayID = launcherDisplayID ?? manager.currentDisplayID
-        return manager.spaceNameDict
-            .filter { $0.displayID == displayID }
-            .sorted { $0.num < $1.num }
+        let displaySpaces = manager.spaceNameDict.filter { $0.displayID == displayID }
+        let locallyOrderedSpaces = currentSpaces.filter { $0.displayID == displayID }
+        let displaySpaceIDs = Set(displaySpaces.map(\.id))
+
+        guard Set(locallyOrderedSpaces.map(\.id)) == displaySpaceIDs else {
+            return displaySpaces.sorted { $0.num < $1.num }
+        }
+
+        // Use the launcher's local ordering until SpaceManager publishes the rearrangement.
+        let spacesByID = Dictionary(uniqueKeysWithValues: displaySpaces.map { ($0.id, $0) })
+        return locallyOrderedSpaces.compactMap { spacesByID[$0.id] }
     }
     
     var onClose: (() -> Void)?

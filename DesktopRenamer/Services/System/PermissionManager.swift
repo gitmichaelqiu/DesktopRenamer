@@ -5,14 +5,35 @@ import CoreGraphics
 class PermissionManager: ObservableObject {
     static let shared = PermissionManager()
 
+    static var accessibilityPermissionLabel: LocalizedStringResource {
+        if #available(macOS 27, *) {
+            return "Device Control and Data Access"
+        }
+        return "Accessibility"
+    }
+
+    static var accessibilityPermissionRequirementName: String {
+        if #available(macOS 27, *) {
+            return String(localized: "Device Control and Data Access permission")
+        }
+        return String(localized: "Accessibility permission")
+    }
+
+    static var accessibilityPermissionNotGrantedMessage: String {
+        if #available(macOS 27, *) {
+            return String(localized: "Device Control and Data Access permission not granted")
+        }
+        return String(localized: "Accessibility permission not granted")
+    }
+
     @Published var isAccessibilityGranted: Bool = false
     @Published var isEventSynthesisGranted: Bool = false
     @Published var isScreenCaptureGranted: Bool = false
     @Published private(set) var isRestarting: Bool = false
 
-    /// Accessibility and event synthesis are separate TCC checks, but macOS
-    /// presents both through the same user-facing Accessibility settings.
-    /// Keep them combined for the permission requirement shown to users.
+    /// Accessibility and event synthesis are separate TCC checks. The
+    /// user-facing permission label changes to Device Control and Data Access
+    /// in macOS 27; keep both checks combined for the requirement shown here.
     var hasAccessibilityPermission: Bool {
         isAccessibilityGranted && isEventSynthesisGranted
     }
@@ -126,7 +147,7 @@ class PermissionManager: ObservableObject {
         scheduleRefresh(
             duration: 90.0,
             interval: 0.5,
-            reason: "Accessibility settings opened"
+            reason: "\(String(localized: Self.accessibilityPermissionLabel)) settings opened"
         )
     }
 

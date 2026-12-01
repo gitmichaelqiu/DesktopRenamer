@@ -2,6 +2,12 @@ import AppKit
 import Foundation
 import SwiftUI
 
+enum LauncherSearchFieldKind {
+    case launcher
+    case submenu
+    case spaceBar
+}
+
 @MainActor
 extension LauncherViewModel {
 
@@ -34,12 +40,38 @@ extension LauncherViewModel {
         selectedRowIndex = index
         executeRowAction()
     }
+
+    func handleSearchEscape(in field: LauncherSearchFieldKind) {
+        guard !isLauncherBusy else { return }
+
+        switch field {
+        case .launcher:
+            if !searchQuery.isEmpty {
+                searchQuery = ""
+                return
+            }
+        case .submenu:
+            if !submenuSearchQuery.isEmpty {
+                submenuSearchQuery = ""
+                return
+            }
+        case .spaceBar:
+            if !spaceBarQuery.isEmpty {
+                spaceBarQuery = ""
+                return
+            }
+        }
+
+        handleEscapeKey()
+    }
     
     func handleEscapeKey() {
         guard !isLauncherBusy else { return }
 
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
+        } else if isLauncherOptionsMenuOpen {
+            isLauncherOptionsMenuOpen = false
         } else if commandKTargetWindow != nil {
             commandKTargetWindow = nil
         } else if commandKTargetSpace != nil {
@@ -48,11 +80,11 @@ extension LauncherViewModel {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
             isSpaceMenuOpen = false
-            spaceMenuSelectedIndex = 0
-            submenuSearchQuery = ""
             if stagingWindow != nil {
                 let stagedWindowID = stagingWindow?.id
                 stagingWindow = nil
+                selectedListWindowIDAfterStaging = nil
+                selectedListWindowIndexAfterStaging = nil
                 isStagingForRestoreTo = false
                 isExecutingRestoreToImmediately = false
                 if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
@@ -70,9 +102,10 @@ extension LauncherViewModel {
         } else if stagingWindow != nil {
             let stagedWindowID = stagingWindow?.id
             stagingWindow = nil
+            selectedListWindowIDAfterStaging = nil
+            selectedListWindowIndexAfterStaging = nil
             isStagingForRestoreTo = false
             isExecutingRestoreToImmediately = false
-            submenuSearchQuery = ""
             if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
                 restoreBatchMoveSelection(
                     toWindowID: stagedWindowID,
@@ -83,7 +116,11 @@ extension LauncherViewModel {
                 selectedRowIndex = batchMoveLastSelectedIndex
             }
         } else if activeCommand != nil {
-            returnToRootCommandList()
+            if showWindowsWhenLauncherOpens && activeCommand?.type == .listWindows {
+                closeLauncher()
+            } else {
+                returnToRootCommandList()
+            }
         } else if !searchQuery.isEmpty {
             searchQuery = ""
         } else {
@@ -101,6 +138,77 @@ extension LauncherViewModel {
         }
         selectedRowIndex = index
     }
+
+    func toggleLauncherOptionsMenu() {
+        guard !isLauncherBusy, stagingWindow == nil else { return }
+        if isLauncherOptionsMenuOpen {
+            isLauncherOptionsMenuOpen = false
+            return
+        }
+
+        isBottomBarFocused = false
+        dismissRenameSubmenu()
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
+        isSpaceMenuOpen = false
+        submenuSearchQuery = ""
+        commandKSelectedIndex = 0
+        isLauncherOptionsMenuOpen = true
+    }
+
+    func setWindowManagementLauncherEnabled(_ isEnabled: Bool) {
+        guard stagingWindow == nil,
+              showWindowsWhenLauncherOpens != isEnabled else { return }
+
+        showWindowsWhenLauncherOpens = isEnabled
+        rootCommandSelectionID = nil
+        isLauncherOptionsMenuOpen = false
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
+        isSpaceMenuOpen = false
+        searchQuery = ""
+        submenuSearchQuery = ""
+        isBottomBarFocused = false
+
+        if isEnabled {
+            activeCommand = allCommands.first(where: { $0.type == .listWindows })
+        } else {
+            activeCommand = nil
+        }
+    }
+
+    func moveLauncherOptionsSelection(by offset: Int) {
+        guard !isLauncherBusy else { return }
+        let count = filteredLauncherOptions.count
+        guard count > 0 else {
+            commandKSelectedIndex = 0
+            return
+        }
+
+        isKeyboardSelection = true
+        commandKSelectedIndex = min(max(commandKSelectedIndex + offset, 0), count - 1)
+    }
+
+    func executeLauncherOptionsSelection(at index: Int? = nil) {
+        guard !isLauncherBusy else { return }
+        let selectedIndex = index ?? commandKSelectedIndex
+        guard filteredLauncherOptions.indices.contains(selectedIndex) else { return }
+        isKeyboardSelection = true
+        commandKSelectedIndex = selectedIndex
+
+        switch filteredLauncherOptions[selectedIndex] {
+        case .unifiedLauncher:
+            setWindowManagementLauncherEnabled(!showWindowsWhenLauncherOpens)
+        case .showActiveLabels:
+            AppDelegate.shared.statusBarController?.labelManager.showActiveLabels.toggle()
+        case .showPreviewLabels:
+            AppDelegate.shared.statusBarController?.labelManager.showPreviewLabels.toggle()
+        case .keepActiveLabelVisibleOnDesktop:
+            AppDelegate.shared.statusBarController?.labelManager.showOnDesktop.toggle()
+        case .reloadSpaceLabels:
+            executeSimpleCommand(.reloadLabels)
+        }
+    }
     
     func handleTabKey() {
         guard !isLauncherBusy else { return }
@@ -109,7 +217,8 @@ extension LauncherViewModel {
             requestSubmenuFieldFocus()
         } else if isBottomBarFocused {
             leaveSpaceBarFocus()
-        } else if activeCommand == nil {
+        } else if activeCommand == nil ||
+                    (showWindowsWhenLauncherOpens && activeCommand?.type == .listWindows) {
             focusSpaceBar()
         }
     }
@@ -123,6 +232,8 @@ extension LauncherViewModel {
     func focusSpaceBar(movingBy offset: Int = 0, isKeyboardInitiated: Bool = true) {
         guard !isLauncherBusy else { return }
 
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
         spaceBarQuery = ""
         isBottomBarFocused = true
         isKeyboardSelection = isKeyboardInitiated
@@ -137,6 +248,9 @@ extension LauncherViewModel {
 
         let currentIndex = spaces.firstIndex(where: { $0.id == launcherCurrentSpaceID }) ?? 0
         selectedSpaceIndex = min(max(currentIndex + offset, 0), spaces.count - 1)
+        if offset != 0 {
+            spaceSelectionScrollRequest += 1
+        }
     }
 
     func moveSpaceSelection(by offset: Int) {
@@ -149,23 +263,17 @@ extension LauncherViewModel {
         }
 
         selectedSpaceIndex = min(max(selectedSpaceIndex + offset, 0), spaces.count - 1)
+        spaceSelectionScrollRequest += 1
     }
     
-    func executeBottomBarSpaceAction(isOption: Bool, isCommand: Bool) {
+    func executeBottomBarSpaceAction() {
         guard !isLauncherBusy,
               AppDelegate.shared.spaceManager != nil else { return }
         let spaces = filteredDisplaySpaces
         guard selectedSpaceIndex >= 0 && selectedSpaceIndex < spaces.count else { return }
         let space = spaces[selectedSpaceIndex]
-        
-        if isOption || isCommand {
-            let handled = movePreviouslyActiveWindow(toSpaceID: space.id)
-            if !handled {
-                closeLauncher()
-            }
-        } else {
-            executeSwitchToSpaceID(space.id)
-        }
+
+        executeSwitchToSpaceID(space.id)
     }
     
     func closeLauncher() {
@@ -180,10 +288,13 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isLauncherOptionsMenuOpen = false
         renameInputText = ""
         isSpaceMenuOpen = false
         spaceMenuSelectedIndex = 0
         isBottomBarFocused = false
+        selectedListWindowIDAfterStaging = nil
+        selectedListWindowIndexAfterStaging = nil
         onClose?()
     }
 
@@ -194,8 +305,11 @@ extension LauncherViewModel {
         spaceBarQuery = ""
         selectedRowIndex = 0
         selectedSpaceIndex = 0
+        rootCommandSelectionID = nil
         activeCommand = nil
         stagingWindow = nil
+        selectedListWindowIDAfterStaging = nil
+        selectedListWindowIndexAfterStaging = nil
         isSpaceMenuOpen = false
         spaceMenuSelectedIndex = 0
         isBottomBarFocused = false
@@ -204,12 +318,22 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0
     }
 
     func requestLauncherFieldFocus() {
         requestFocusNotification(named: "FocusLauncherTextField")
+    }
+
+    func finishSubmenuDismissal() {
+        guard !isSubmenuOpen else { return }
+
+        submenuSearchQuery = ""
+        renameInputText = ""
+        spaceMenuSelectedIndex = 0
+        commandKSelectedIndex = 0
     }
 
     func requestSubmenuFieldFocus() {

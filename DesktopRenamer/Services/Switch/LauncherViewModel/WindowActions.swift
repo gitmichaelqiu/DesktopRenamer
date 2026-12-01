@@ -5,6 +5,84 @@ import SwiftUI
 @MainActor
 extension LauncherViewModel {
 
+    func setWindowMinimized(_ minimized: Bool, for axWindow: AXUIElement) async -> Bool {
+        if let currentState = readWindowMinimizedState(for: axWindow), currentState == minimized {
+            return true
+        }
+
+        AXUIElementSetAttributeValue(
+            axWindow,
+            kAXMinimizedAttribute as CFString,
+            minimized as CFTypeRef
+        )
+
+        // AX setters can return before the window server reflects the new
+        // state, or report an error even when the request took effect.
+        for _ in 0..<10 {
+            if readWindowMinimizedState(for: axWindow) == minimized {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+
+        return readWindowMinimizedState(for: axWindow) == minimized
+    }
+
+    func setApplicationHidden(_ hidden: Bool, for app: NSRunningApplication) async -> Bool {
+        guard app.isHidden != hidden else { return true }
+
+        if hidden {
+            _ = app.hide()
+        } else {
+            _ = app.unhide()
+        }
+
+        for _ in 0..<20 {
+            if app.isHidden == hidden {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+
+        return app.isHidden == hidden
+    }
+
+    func minimizeWindow(_ window: WindowEntry) async -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: window.pid) else {
+            return false
+        }
+
+        var axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
+        let wasAlreadyMinimized = axWindow.flatMap { readWindowMinimizedState(for: $0) } == true
+        guard await setApplicationHidden(false, for: app) else { return false }
+
+        if axWindow == nil {
+            app.activate(options: .activateIgnoringOtherApps)
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
+        }
+
+        guard let axWindow else { return wasAlreadyMinimized }
+
+        let setterReachedState = await setWindowMinimized(true, for: axWindow)
+        if let finalState = readWindowMinimizedState(for: axWindow) {
+            return finalState
+        }
+        return setterReachedState || wasAlreadyMinimized
+    }
+
+    func readWindowMinimizedState(for axWindow: AXUIElement) -> Bool? {
+        var minimizedRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(
+            axWindow,
+            kAXMinimizedAttribute as CFString,
+            &minimizedRef
+        ) == .success else {
+            return nil
+        }
+        return minimizedRef as? Bool
+    }
+
     func executeSwitchToDesktop(_ space: SpaceGroup) {
         DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeSwitchToDesktop: space=\(space.name) (id=\(space.id))")
         incrementCommandFrequency(LauncherCommandType.switchToDesktop.rawValue)
@@ -21,10 +99,6 @@ extension LauncherViewModel {
 
         manager.switchToSpace(desktopSpace, forceInstant: true)
         closeLauncher()
-        HUDWindowController.shared.showAfterLauncherDismissal(
-            message: String(format: String(localized: "Switched to %@"), launcherSpaceName(for: desktopSpace)),
-            style: .success
-        )
     }
     
     func executeSwitchToSpaceID(_ spaceID: String) {
@@ -43,10 +117,6 @@ extension LauncherViewModel {
 
         manager.switchToSpace(desktopSpace, forceInstant: true)
         closeLauncher()
-        HUDWindowController.shared.showAfterLauncherDismissal(
-            message: String(format: String(localized: "Switched to %@"), launcherSpaceName(for: desktopSpace)),
-            style: .success
-        )
     }
     
     func executeMoveWindow(_ space: SpaceGroup) {
@@ -62,17 +132,23 @@ extension LauncherViewModel {
     func stageSelectedListWindowForMove() -> Bool {
         guard activeCommand?.type == .listWindows,
               stagingWindow == nil,
-              let window = selectedWindowForListWindows else {
+              let window = selectedWindowForListWindows,
+              !showWindowsWhenLauncherOpens || stagedMoves[window.id] == nil else {
             return false
         }
 
         let previousRowIndex = selectedRowIndex
         batchMoveLastSelectedIndex = previousRowIndex
+        if showWindowsWhenLauncherOpens {
+            let windows = filteredWindows
+            selectedListWindowIDAfterStaging = listWindowIDBelow(window, in: windows)
+            selectedListWindowIndexAfterStaging = previousRowIndex
+        }
         submenuSearchQuery = ""
         stagingWindow = window
         isSpaceMenuOpen = true
         spaceMenuSelectedIndex = 0
-        isExecutingRestoreToImmediately = true
+        isExecutingRestoreToImmediately = !showWindowsWhenLauncherOpens
         selectedRowIndex = previousRowIndex
         return true
     }
@@ -312,8 +388,6 @@ extension LauncherViewModel {
 
     func dismissRenameSubmenu() {
         renameTargetSpace = nil
-        renameInputText = ""
-        submenuSearchQuery = ""
     }
 
     func executeRenameSubmenu() {
@@ -329,7 +403,7 @@ extension LauncherViewModel {
         manager.renameSpace(space.id, to: newName)
         dismissRenameSubmenu()
         loadData()
-        requestLauncherFieldFocus()
+        requestCurrentFieldFocus()
     }
 
     func toggleSelectedSwitchDesktopSpaceLock() {

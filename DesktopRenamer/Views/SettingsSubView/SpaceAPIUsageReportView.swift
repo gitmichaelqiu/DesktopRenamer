@@ -238,6 +238,7 @@ struct SpaceAPIUsageReportView: View {
                             Text(selectedRange.compactTitle)
                                 .font(.headline)
                                 .foregroundStyle(.secondary)
+                                .settingsVisibilityTransition()
                         }
 
                         Spacer()
@@ -246,11 +247,13 @@ struct SpaceAPIUsageReportView: View {
                     if currentUsage?.hasDetailedHistory == true {
                         activityChart
                             .frame(height: 176)
+                            .settingsVisibilityTransition()
 
                         if periodRequestCount == 0 {
                             Text("No requests in this period.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                                .settingsVisibilityTransition()
                         }
 
                         ForEach(visibleRequestTypes) { type in
@@ -266,6 +269,7 @@ struct SpaceAPIUsageReportView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
                             }
+                            .settingsVisibilityTransition()
                         }
                     } else {
                         VStack(spacing: 8) {
@@ -278,6 +282,7 @@ struct SpaceAPIUsageReportView: View {
                                 .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity, minHeight: 120)
+                        .settingsVisibilityTransition()
                     }
 
                     Divider()
@@ -300,6 +305,9 @@ struct SpaceAPIUsageReportView: View {
                 .padding(.horizontal, 4)
                 .padding(.trailing, 16)
                 .padding(.vertical, 2)
+                .settingsVisibilityAnimation(for: currentUsage?.hasDetailedHistory == true)
+                .settingsVisibilityAnimation(for: periodRequestCount == 0)
+                .settingsVisibilityAnimation(for: visibleRequestTypes.map(\.id))
             }
 
             HStack {

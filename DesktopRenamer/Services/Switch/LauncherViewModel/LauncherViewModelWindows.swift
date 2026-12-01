@@ -49,12 +49,13 @@ extension LauncherViewModel {
             }
         }
 
-        guard shouldShowDisplayNameForSpaces else { return matchingWindows }
-
+        // Keep this order aligned with listWindowsSections, which renders one
+        // section per space. selectedRowIndex and the row highlight both use
+        // this flattened order, even when display names are hidden.
         let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
             ($0.element.id, $0.offset)
         })
-        return matchingWindows.enumerated()
+        let displayOrderedWindows = matchingWindows.enumerated()
             .sorted { left, right in
                 let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
                 let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
@@ -63,6 +64,19 @@ extension LauncherViewModel {
                     : leftSpaceOrder < rightSpaceOrder
             }
             .map(\.element)
+
+        guard showWindowsWhenLauncherOpens else { return displayOrderedWindows }
+
+        let stagedWindows = displayOrderedWindows
+            .filter { stagedMoves[$0.id] != nil }
+            .sorted {
+                if $0.title != $1.title {
+                    return $0.title < $1.title
+                }
+                return $0.id < $1.id
+            }
+        let unstagedWindows = displayOrderedWindows.filter { stagedMoves[$0.id] == nil }
+        return stagedWindows + unstagedWindows
     }
     
     var selectedWindowForListWindows: WindowEntry? {
@@ -70,6 +84,35 @@ extension LauncherViewModel {
         let index = selectedRowIndex
         guard index >= 0 && index < windows.count else { return nil }
         return windows[index]
+    }
+
+    var selectedListWindowHasStagedAction: Bool {
+        guard let window = selectedWindowForListWindows else { return false }
+        return stagedMoves[window.id] != nil
+    }
+
+    func listWindowIDBelow(_ window: WindowEntry, in windows: [WindowEntry]? = nil) -> Int? {
+        let windows = windows ?? filteredWindows
+        guard let index = windows.firstIndex(where: { $0.id == window.id }) else { return nil }
+        let nextIndex = index + 1
+        return windows.indices.contains(nextIndex) ? windows[nextIndex].id : nil
+    }
+
+    func selectListWindowAfterStaging(nextWindowID: Int?, fallbackIndex: Int) {
+        let windows = filteredWindows
+        guard !windows.isEmpty else {
+            selectedRowIndex = 0
+            selectedListWindowID = nil
+            return
+        }
+
+        if let nextWindowID,
+           let nextIndex = windows.firstIndex(where: { $0.id == nextWindowID }) {
+            selectedListWindowID = nextWindowID
+            selectedRowIndex = nextIndex
+        } else {
+            reconcileListWindowsSelection(preferredIndex: fallbackIndex)
+        }
     }
 
     /// Keeps the list's visual selection attached to the selected window as
@@ -86,7 +129,7 @@ extension LauncherViewModel {
             : nil
     }
 
-    func reconcileListWindowsSelection() {
+    func reconcileListWindowsSelection(preferredIndex: Int? = nil) {
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return
@@ -96,6 +139,13 @@ extension LauncherViewModel {
         guard !windows.isEmpty else {
             selectedRowIndex = 0
             selectedListWindowID = nil
+            return
+        }
+
+        if let preferredIndex {
+            let index = min(max(preferredIndex, 0), windows.count - 1)
+            selectedListWindowID = windows[index].id
+            selectedRowIndex = index
             return
         }
 
@@ -115,12 +165,30 @@ extension LauncherViewModel {
         for (idx, w) in windows.enumerated() {
             windowToGlobalIndex[w.id] = idx
         }
+
+        let stagedWindows = showWindowsWhenLauncherOpens
+            ? windows.filter { stagedMoves[$0.id] != nil }
+            : []
+        if !stagedWindows.isEmpty {
+            sections.append(ListWindowsSection(
+                id: "staged-actions",
+                title: String(localized: "Staged Actions"),
+                subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
+                items: stagedWindows.map { window in
+                    ListWindowsItem(window: window, index: windowToGlobalIndex[window.id] ?? 0)
+                }
+            ))
+        }
+
+        let windowsToGroupBySpace = showWindowsWhenLauncherOpens
+            ? windows.filter { stagedMoves[$0.id] == nil }
+            : windows
         
         for space in spacesGroupedByDisplay {
-            let spaceWindows = windows.filter { $0.space.id == space.id }
-            if spaceWindows.isEmpty { continue }
+            let windowsInSpace = windowsToGroupBySpace.filter { $0.space.id == space.id }
+            if windowsInSpace.isEmpty { continue }
             
-            let items = spaceWindows.map { w in
+            let items = windowsInSpace.map { w in
                 ListWindowsItem(window: w, index: windowToGlobalIndex[w.id] ?? 0)
             }
             

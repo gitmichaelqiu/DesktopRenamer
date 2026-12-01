@@ -33,7 +33,7 @@ extension LauncherViewModel {
         
         batchExecutionTask = Task { [weak self] in
             guard let self else { return }
-            var failedOperationCount = 0
+            var failedActions: [BatchStagedAction] = []
             defer {
                 self.isExecutingBatchMove = false
                 self.stagedMoves.removeAll()
@@ -128,7 +128,7 @@ extension LauncherViewModel {
                                 batch: true
                             )
                         } else {
-                            failedOperationCount += 1
+                            failedActions.append(action)
                             DiagnosticEventLog.shared.record(
                                 subsystem: "Launcher",
                                 level: "warning",
@@ -139,12 +139,12 @@ extension LauncherViewModel {
                 }
             }
             
-            // 4. Execute other actions (Close, Minimize, Hide, Fullscreen, Quit, Restore)
+            // 4. Execute other actions (Close, Minimize, Hide, Fullscreen, Quit, Unminimize, Unhide)
             for action in staticActions {
                 self.showBatchActionProgress(for: action)
                 let windowSpaceID = action.window.space.id
                 let isFullscreenWindow = action.window.space.isFullscreen
-                let requiresAX = (action.actionType == .close || action.actionType == .minimize || action.actionType == .enterFullScreen || action.actionType == .exitFullScreen || action.actionType == .restore || (action.actionType == .hide && isFullscreenWindow))
+                let requiresAX = (action.actionType == .close || action.actionType == .minimize || action.actionType == .unminimize || action.actionType == .enterFullScreen || action.actionType == .exitFullScreen || (action.actionType == .hide && isFullscreenWindow))
                 
                 DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeBatchMove: Static action: type=\(action.actionType.description), window id=\(action.window.id), app=\(action.window.ownerName), requiresAX=\(requiresAX)")
 
@@ -200,20 +200,13 @@ extension LauncherViewModel {
                         }
                     }
                 case .minimize:
-                    var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                    if axWindow == nil {
-                        if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                            app.activate(options: .activateIgnoringOtherApps)
-                            try await Task.sleep(nanoseconds: 400_000_000)
-                            axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                        }
-                    }
-                    actionSucceeded = false
-                    if let targetAXWindow = axWindow {
-                        actionSucceeded = AXUIElementSetAttributeValue(targetAXWindow, kAXMinimizedAttribute as CFString, true as CFTypeRef) == .success
-                    }
+                    actionSucceeded = await minimizeWindow(action.window)
                 case .hide:
-                    actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.hide() ?? false
+                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
+                        actionSucceeded = await setApplicationHidden(true, for: app)
+                    } else {
+                        actionSucceeded = false
+                    }
                 case .enterFullScreen:
                     var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
                     if axWindow == nil {
@@ -244,31 +237,23 @@ extension LauncherViewModel {
                     }
                 case .quit:
                     actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)?.terminate() ?? false
-                case .restore:
-                    actionSucceeded = true
-                    if action.window.isHidden {
-                        actionSucceeded = NSRunningApplication(processIdentifier: action.window.pid)
-                            .map { !$0.isHidden || $0.unhide() } ?? false
+                case .unminimize:
+                    if let axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid) {
+                        actionSucceeded = await setWindowMinimized(false, for: axWindow)
+                    } else {
+                        actionSucceeded = false
                     }
-                    if action.window.isMinimized {
-                        var axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                        if axWindow == nil {
-                            if let app = NSRunningApplication(processIdentifier: action.window.pid) {
-                                app.activate(options: .activateIgnoringOtherApps)
-                                try await Task.sleep(nanoseconds: 400_000_000)
-                                axWindow = SpaceHelper.getAXWindow(id: action.window.id, pid: action.window.pid)
-                            }
-                        }
-                        let unminimized = axWindow.map {
-                            AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, false as CFTypeRef) == .success
-                        } ?? false
-                        actionSucceeded = actionSucceeded && unminimized
+                case .unhide:
+                    if let app = NSRunningApplication(processIdentifier: action.window.pid) {
+                        actionSucceeded = await setApplicationHidden(false, for: app)
+                    } else {
+                        actionSucceeded = false
                     }
                 default:
                     break
                 }
                 if !actionSucceeded {
-                    failedOperationCount += 1
+                    failedActions.append(action)
                     DiagnosticEventLog.shared.record(
                         subsystem: "Launcher",
                         level: "warning",
@@ -297,6 +282,7 @@ extension LauncherViewModel {
                 }
             }
             
+            let failedOperationCount = failedActions.count
             let completedOperationCount = actions.count - failedOperationCount
             if failedOperationCount == 0 {
                 HUDWindowController.shared.show(
@@ -308,7 +294,8 @@ extension LauncherViewModel {
                 HUDWindowController.shared.show(
                     message: String(format: String(localized: "Completed %lld operation(s), skipped %lld"), completedOperationCount, failedOperationCount),
                     style: .warning,
-                    statusTint: .failure
+                    statusTint: .failure,
+                    actionDetails: failedActions.map(makeHUDActionDetail(for:))
                 )
             }
             self.closeLauncher()
@@ -348,12 +335,51 @@ extension LauncherViewModel {
             message = String(format: String(localized: "Exiting Full Screen for %@"), appName)
         case .quit:
             message = String(format: String(localized: "Quitting %@"), appName)
-        case .restore:
-            message = String(format: String(localized: "Restoring %@"), appName)
+        case .unminimize:
+            message = String(format: String(localized: "Unminimizing %@"), appName)
+        case .unhide:
+            message = String(format: String(localized: "Unhiding %@"), appName)
         }
 
         HUDWindowController.shared.showProgress(
             message: message,
+            appIcon: NSRunningApplication(processIdentifier: action.window.pid)?.icon
+        )
+    }
+
+    private func makeHUDActionDetail(for action: BatchStagedAction) -> HUDActionDetail {
+        let appName = action.window.ownerName.isEmpty ? action.window.title : action.window.ownerName
+        let windowTitle = action.window.title
+        let subject = !windowTitle.isEmpty && windowTitle != appName
+            ? String(format: String(localized: "%@: %@"), appName, windowTitle)
+            : appName
+        let actionName: String
+
+        switch action.actionType {
+        case .move(let targetSpace):
+            actionName = String(format: String(localized: "Move to %@"), targetSpace.name)
+        case .restoreTo(let targetSpace):
+            actionName = String(format: String(localized: "Restore to %@"), targetSpace.name)
+        case .close:
+            actionName = String(localized: "Close")
+        case .minimize:
+            actionName = String(localized: "Minimize")
+        case .hide:
+            actionName = String(localized: "Hide")
+        case .enterFullScreen:
+            actionName = String(localized: "Enter Full Screen")
+        case .exitFullScreen:
+            actionName = String(localized: "Exit Full Screen")
+        case .quit:
+            actionName = String(localized: "Quit")
+        case .unminimize:
+            actionName = String(localized: "Unminimize")
+        case .unhide:
+            actionName = String(localized: "Unhide")
+        }
+
+        return HUDActionDetail(
+            text: String(format: String(localized: "%@ — %@ failed"), subject, actionName),
             appIcon: NSRunningApplication(processIdentifier: action.window.pid)?.icon
         )
     }

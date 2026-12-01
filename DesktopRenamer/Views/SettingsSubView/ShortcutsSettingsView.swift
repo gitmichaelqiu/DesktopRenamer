@@ -102,9 +102,13 @@ struct ShortcutsSettingsView: View {
                     SettingsSection("Settings.Labels") {
                         shortcutRow("Reload space labels", type: .reloadLabels)
                     }
+                    .settingsVisibilityTransition()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(
+                for: labelManager.showPreviewLabels || labelManager.showActiveLabels
+            )
             .environment(\.settingsTab, .shortcuts)
         }
     }
