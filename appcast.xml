@@ -12,9 +12,6 @@
             <sparkle:shortVersionString>1.16.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.16.2/DesktopRenamer.1.16.2.dmg" length="64356092" type="application/octet-stream" sparkle:edSignature="Ir6HJVO7CmHAh800IiPZzvw0d8vLAdhCUkAAdvIdx8Zw56T1MEdoJ6ZpOrLeTvtmmMwsq8aqNl/3qB6JZWl8CA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer45-44.delta" sparkle:deltaFrom="44" length="741774" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976448" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="ResYInYD0xfUKXVFbVOlYc2dy4p77RppXjBdv6+yKHlYdHnTRYtgR4ZdFdsVwB4VnmtaSdSdEFcGo9Wmg10+AA=="/>
-            </sparkle:deltas>
         </item>
         <item>
             <title>1.16.1</title>
@@ -26,9 +23,6 @@
             <sparkle:shortVersionString>1.16.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.16.1/DesktopRenamer.1.16.1.dmg" length="64276981" type="application/octet-stream" sparkle:edSignature="hOs4LEq3fVT1MRJZAmGZIae28spDa1ecoCfU8QGZfXs3FH3e4QQ/5GOXU7ir1zWidddgw+tontrXIylWQkJtAw=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer44-43.delta" sparkle:deltaFrom="43" length="3837614" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="4G6NiVrd/x3+o/LMc8zSQnj1CYXhRzCtB/7iQk/anl6OM+qaAjStlH9FeOS8odaXf9cjwsJdMtLLFMv2m1zQDg=="/>
-            </sparkle:deltas>
         </item>
         <item>
             <title>1.14.0</title>
@@ -49,9 +43,6 @@
             <sparkle:channel>dev-mqiu</sparkle:channel>
             <desktoprenamer:targetBundleIdentifier>dev.mqiu.DesktopRenamer</desktoprenamer:targetBundleIdentifier>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.16.0/DesktopRenamer.1.16.0.dmg" length="59114638" type="application/octet-stream" sparkle:edSignature="1/Uvpf++0Tz323zqMAsHCkSABXQYuZZO8vDYrJXBaaZkHwpOawkQu/gXhvyodu42v0WoDW6nyJiyvvV/SwAyBQ=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer43-42.delta" sparkle:deltaFrom="42" length="1409810" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+kUWcRZPeQtWbz0xYC/X1blVEPFVeY8yx5m0puqEtz9zGiBjAiyY7HhWqJcayh99m35FMV9knTu3j+brjR3PDQ=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.16.0</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -63,9 +54,6 @@
             <sparkle:channel>dev-mqiu</sparkle:channel>
             <desktoprenamer:targetBundleIdentifier>dev.mqiu.DesktopRenamer</desktoprenamer:targetBundleIdentifier>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.15.2/DesktopRenamer.1.15.2.dmg" length="58467474" type="application/octet-stream" sparkle:edSignature="cGmSj7f+Q5JvEFlKbqKRcybFazzan+HcIp6H1g4Fmv48heVpOMuIq4rozNlpe3xuKy2LYxoxcFf+lPxj6GPdCA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer42-41.delta" sparkle:deltaFrom="41" length="654946" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Urik7MA80ygQFBUzoid2EUggqTlko6+wwcSP5kPeeYIsf/6Bt0wDRAvkU0IG3ScVLy+Hgej58n0T3X5SWH2zDg=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.15.2</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -77,9 +65,6 @@
             <sparkle:channel>dev-mqiu</sparkle:channel>
             <desktoprenamer:targetBundleIdentifier>dev.mqiu.DesktopRenamer</desktoprenamer:targetBundleIdentifier>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.15.1/DesktopRenamer.1.15.1.dmg" length="58445156" type="application/octet-stream" sparkle:edSignature="VIakcrvUmJNtOkilHfYzkEj9U3cmPItbmK5Igz8TQ6Ean6UQDobcZyXRlCegwDIK1690QkorI59yzKH0GCVRCA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer41-40.delta" sparkle:deltaFrom="40" length="346710" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="01nANag+Sd8IOAw/slhN3vkA+g4eXPpdEiBGEUCxuIgMCJ/CI14hTju/TfdYIi9xHK68vyD0iO2UzeHvXHTBBQ=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.15.1</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -91,9 +76,6 @@
             <sparkle:channel>dev-mqiu</sparkle:channel>
             <desktoprenamer:targetBundleIdentifier>dev.mqiu.DesktopRenamer</desktoprenamer:targetBundleIdentifier>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.15.0/DesktopRenamer.1.15.0.dmg" length="58439960" type="application/octet-stream" sparkle:edSignature="vFgmJjytEiJkHuRzwJ+yyHUEB7u+FcDMzlgbuzSX4kROF+eoxuVtdD2gdgWqglb6MMujMd6Hegw688hTAMlMAA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer40-38.delta" sparkle:deltaFrom="38" length="3213014" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+kp+TPk9sD/aSsDuH/X8Vv5XKGOmTc6SxULSmBvzzV9wso/8iFQU5JqKZJNVODgIz5zg5XqJPEIS9fdb8AxZAg=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.15.0</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -114,13 +96,6 @@
             <sparkle:shortVersionString>1.13.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.13.2/DesktopRenamer.1.13.2.dmg" length="96451363" type="application/octet-stream" sparkle:edSignature="1Zz55RiN0uSW9jXcv5a0dMxgXBMf/7Hc5zlBZMtgDIwshgHGDba4Cam2U1NlFF03RHEBD7+QR7WCsva2EI2eCw=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer36-35.delta" sparkle:deltaFrom="35" length="50904498" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="encXK0hBf39CoC3QwIYovwtHP9wv5OIleTBnOh5y213HIGJBFpZWXMwHYJkW9LMgWEYRCYqCHTD8dIt/f+0TCQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer36-34.delta" sparkle:deltaFrom="34" length="53403982" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="EEoGGi191uFCiKkwLanjeZUH/rWfk+5SOn/qdr8MrgPkYHEiPjBgt8+o4gQ+OVH7gjid2XK336IJsRxV/yVCCg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer36-33.delta" sparkle:deltaFrom="33" length="53502990" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="rrl9Xt0Ec5wHE9SUbqwCdhjlxEqLQjFpqoiyf9LazECm4c7hQuj/u2vYBBhFapT4TQ2gpaJrtla80PKeAi+TCA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer36-32.delta" sparkle:deltaFrom="32" length="53519026" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="z4kmd+W01QYhBcOSvI34lcwP49vO0Rh1Npqq3Rknl5zwNgmvZdFY4gtGqhCibXT8xl51EC7sPAfkgwHZxjhnBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer36-31.delta" sparkle:deltaFrom="31" length="60183542" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="dU11tKFsS9H2l4IGGM6DZ5TREh3GCu4QpH6YHJIPwtHh5tcb1XRHvFNUpH9AKmFzikLskWwaBewLRGDjAFxODg=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.13.2</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -130,13 +105,6 @@
             <sparkle:shortVersionString>1.13.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.13.1/DesktopRenamer.1.13.1.dmg" length="46888413" type="application/octet-stream" sparkle:edSignature="WZwNin+/XwU8ihhPm+vQSL79ViQfQqGYDiO0IGz2qJ5S6bPkGV74/9omHck3+DDe4srzlHuqevZrcJAQMsruAw=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer35-34.delta" sparkle:deltaFrom="34" length="2800338" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="BBAbJX2OPif3kavAtohyywEC2zBzUKUucxyBam0ykftyh5S0VTyrwXVALUsHwreOsLwtJJIfJpJIcVfAyAUqCw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer35-33.delta" sparkle:deltaFrom="33" length="2907250" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="ZACIAcwUsI/LuF9FyQuktDcc4KKVKFjzISjCQ8RqX+suvnVmbjoAz+M69KMlAwf1yARrx6dNEPZxCdci8URXAw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer35-32.delta" sparkle:deltaFrom="32" length="2919534" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="O8bKDJZxLZ6zBuZ4vELU3ncIRqYz8/EFkli1r4mkQ1A/2YKDBVSBdrWcnT3F96AWOAHm+Cgy0cJMz2MSyURUBw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer35-31.delta" sparkle:deltaFrom="31" length="9584898" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="7L7h2k3+zXCLsgL2J6KUaNVOkD5Y0FwK1BNJY14I23nhq4Wj2CPRvrOQQW9G4DhjZlCJyJ0gbeklBuacZwfSBg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer35-30.delta" sparkle:deltaFrom="30" length="9585774" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="sVzG617SCvbggM1aZPynQjNHr3md4afRimlX7ckxnsIPVIEWc/ASoMWU55j5J6P2x5ceWwEz+0d//qaJFUzrAw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.13.1</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -146,13 +114,6 @@
             <sparkle:shortVersionString>1.13.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.13.0/DesktopRenamer.1.13.0.dmg" length="55766980" type="application/octet-stream" sparkle:edSignature="7zKPhGV+X1yDd45IAF7MCZrXQdFJu2wU5fl9Sjk/cjLDM5DQpFnJIumY0XCON3WYlgEmh0Ugu2mPv9OcEu/5Cg=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer34-33.delta" sparkle:deltaFrom="33" length="815190" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="IiOaTPOm9uE0mw4Lq4AUrXYaCW148YatV9Ro9QmGNNdXd4U7/9EuN7C/C3oxxHOtU0qxDl/Fi9I0G7EEGBIZBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer34-32.delta" sparkle:deltaFrom="32" length="873638" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="KbCpvT84M5RNqcjdvha4pZsISc51GZTDWBoEDrxNPbZ/8Lx/Gr3qWrpio/Nl50Za2F7sWP5hoiuZPL8Aygb+AQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer34-31.delta" sparkle:deltaFrom="31" length="7697970" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="yI98atq6Ro0tORzAC56kSbqpCtQdWJm3OSoiC9C7curuTVs+A4OM2RvmmQYwQnc42kQhEj2NrXwWmF9sGt6QCg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer34-30.delta" sparkle:deltaFrom="30" length="7698046" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="JIG3t2i6kVad+gmsjRfuOxIJAfAyI3XBSSs75TEwqFVURmTn19V/aQHEPZ9Jnii74mBdEzkVQEAOWhq0jwd9Aw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer34-28.delta" sparkle:deltaFrom="28" length="17107334" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="AerWtdzDhXBjXodZ9fteyVsOw/j8Sm53IidLYXlXOA9zz+Z/opvl8xpPSRU+OSJKBgUlTz+jOLDL7tP6An/9Cw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.13.0</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -162,13 +123,6 @@
             <sparkle:shortVersionString>1.12.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.12.1/DesktopRenamer.1.12.1.dmg" length="55591555" type="application/octet-stream" sparkle:edSignature="5SHE+j6hqUQemxv5S86aaO28vQsMY7ltd+P/dPZze8E+ZEqr0Ubpvr2SD1zIbEtsCvaA5O9E3Uf0TlAXoQYFBA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer33-32.delta" sparkle:deltaFrom="32" length="292234" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="7pRayDz72xkS+2bUhW42VKQO8Gh+eihj5LB1fyBezt8kfMFYanK2DA1SmQeg2/6JdOb7FPb11ZfnDHyhyNkdBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer33-31.delta" sparkle:deltaFrom="31" length="7407946" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="bSdcjz8G5iQDsZ3NjJRxbZTvo0vraj+wSSAXvF4AvIfwkM+/S9FCSQ6ObG/k3hrZbInuhyhTQ2S0fxb0APSFDg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer33-30.delta" sparkle:deltaFrom="30" length="7408206" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="ZHOfn/57W5giFmms1pymwX9fFUMDGmfxSpUKzm209eb2S1IaUQQarIXrzUS3tyQmKMRCRX7JbLdqjn4Yt48PCw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer33-28.delta" sparkle:deltaFrom="28" length="16850422" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="0OUloFXGuk6wratrtue+Os+v2I10QQzoYdJaZi8BoXnRMp/DEiCecFXZTYoSqEOh3Tq61HYSUMxCMaYxu7bhCA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer33-27.delta" sparkle:deltaFrom="27" length="17004110" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="E9O9uQHurhkD+ER3kRI+S7qSSeV2dWR8Hau2uOAeGaagZ1qo/yB1jDPin8/ppf+1uSGkQl3KY21QMmo0hac6Cw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.12.1</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -178,13 +132,6 @@
             <sparkle:shortVersionString>1.12.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.12.0/DesktopRenamer.1.12.0.dmg" length="55551119" type="application/octet-stream" sparkle:edSignature="xQ8oRrZgs8BHYCEbTE/1R1HXHu5kFTbxPxZMfVErvaeqhagqJSIV6G8K7ZLN0DsrXRAN9XlX4EcjCWs2vUVGCg=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer32-31.delta" sparkle:deltaFrom="31" length="7363674" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="gJI546Xoq0vUJTT3d77mEzWWFZeU9Wp/Ksam4grZudEGFBlA8W7YAKb8R0ORJ2N1Q1JbAZbjFRQ4s3hD46LCBg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer32-30.delta" sparkle:deltaFrom="30" length="7363606" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="HieNuONCLk2JH5adfR08RiUowLWCRd+jNixU9woPRM7k6uOXrLg/7WrNhaOgOlBSlCoVBRHjCy42rbQO3OFCAg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer32-28.delta" sparkle:deltaFrom="28" length="16804018" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="DeR48J62Y1iqrPUKJpnUe3IUR/f77PI8mF2NNGvO155aGDdTIJcQ8NCJi5Kk/u3QiTOgcF3WzfKMmTmvC/gXCA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer32-27.delta" sparkle:deltaFrom="27" length="16960670" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="sZhIAdkWTAJF4lemOSfWfgTej6YbXCp0ZMOSXSBoltdjTvXNwK/bCHw3txO7Kevg9asoQWxLPkZE8Zy1qsyfBQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer32-26.delta" sparkle:deltaFrom="26" length="16995054" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="bC93SUjjkpdPxcVNSzi1socxCRp0mQXSel3zdcYqy56k2Jm3eXgp4b5EBLz8yN9ugY/NSCA0x+QnysRBNje7CA=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.12.0</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -194,13 +141,6 @@
             <sparkle:shortVersionString>1.11.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.11.1/DesktopRenamer.1.11.1.dmg" length="48416641" type="application/octet-stream" sparkle:edSignature="IZkCKrWwbDRXlLUgs17eGJtbbHYSEBwGVNq2BbKi50rXtEngqQe1MO62utGstBxg9CPk+UPk71+drm4isW+XBg=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer31-30.delta" sparkle:deltaFrom="30" length="64434" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="za8D2SqYaqBfigy4izbO6ckkChcKXIfTHeuBDstR+dS7y+whrLZDwt+nVSsgjyIDRBhiIKOSgLdOOe5AQ7qzDA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer31-28.delta" sparkle:deltaFrom="28" length="9673066" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="6z9XYHVEqRTFLFwxfYEnG2i/HA3pj02Pgl4svJHAXM/94wDg14l2mFDvnKs5dvjJ1Un2PvIiQCr8u74lMU5sBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer31-27.delta" sparkle:deltaFrom="27" length="9857382" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="/DIK+7P1tm3mjUodADKZzNSfjRQk3P04UPA/5IyAkDg2TGvCj3IOYsDzUrjJVo3ec0tks8USCfBGPZXXOkTzDQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer31-26.delta" sparkle:deltaFrom="26" length="9910430" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="BTnxU2twnMmKPPHVHBNr1SyeAmiZQwEK6goPdEWyGZNTgmKA2m/x+DwJ/BVfKr+PdR560a/oP/XsYFi8GGM/Dg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer31-25.delta" sparkle:deltaFrom="25" length="9923470" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+nAbkKCr3S0cMrCBDjv81xdhM1+tfVTMak+4RHv9ibAfybuZ6yS+rZRrojWax/6KiNVkbymuXzu6DZ1tQkm1DA=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.11.1</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -210,13 +150,6 @@
             <sparkle:shortVersionString>1.11.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.11.0/DesktopRenamer.1.11.0.dmg" length="48416745" type="application/octet-stream" sparkle:edSignature="UtkbvmdoFGAErhWWFMZ3pHB3KiS6y4flvqF4HD30yv31rwI0qGF8WyA73LdynB+b8nQUf23XwpQ/fi5CMO3KBg=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer30-28.delta" sparkle:deltaFrom="28" length="9671378" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="kDkjzmeUMkHPRzF9OthWPcDJP0VnDdeB3p/dLVtjK+TwaubXvvWPbUSjeP2V24XIS9XVSim3ksUMTckfB5fgBQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer30-27.delta" sparkle:deltaFrom="27" length="9857718" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="HalRAiHxPZvkylfFEg6NB2vGM54V8L/4B0z5bTue9ISQJ0jxAaK1gSZF/3eDgomkBMdMPIIRQVtvDr1uC4NdBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer30-26.delta" sparkle:deltaFrom="26" length="9910230" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="KL/YaSPMqDIfOa93entcd8IPTZ0j84Vx71Zqybi92Rwu094iht/0YIT0pQrE8HsaWR+SHEjZte4hKj0x/gQXDg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer30-25.delta" sparkle:deltaFrom="25" length="9924730" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="58vAywEOgMz4FIwIkW80hOIUz3+IWQTWaEfKV08ZXVLkCNdrZw/ia6b9/LN5cycUbfTARHliaE/uhN4qGoFqDw=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer30-24.delta" sparkle:deltaFrom="24" length="9928854" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="5d7QWJbo0sY9WWoqohMVKzskSfw+P2HF7N1pL4NZOpHR7mWRXguEXwIFGSOxGVdT9oz7sX9trmehZVamOFAVCg=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.11.0</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -226,13 +159,6 @@
             <sparkle:shortVersionString>1.10.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.10.5/DesktopRenamer.1.10.5.dmg" length="47563812" type="application/octet-stream" sparkle:edSignature="jvsu6NjMnPzl1b+YNgMhr35VIyY/O0SF9t4tU+DK0NZqtfj2OcN9b7ohOCbZT5mjbyPoyz7wu7VMZ/GahYwmBA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer28-27.delta" sparkle:deltaFrom="27" length="340758" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="sbR538xoz/ogreWclRO3oCUITB9jnd1I7SdHbGy0ThR4Xwvcrq97ju3FF64cdYytadX55bM98w8iTfnEvr3uAg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer28-26.delta" sparkle:deltaFrom="26" length="422682" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="N+orBwt1Dx3icPaWCFZyD8B2qRVR8/lSIp8MbeLlwxcMze/yAh7rs4FS/4SpF3WKdagI3DBtMVWzLomugFTYCg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer28-25.delta" sparkle:deltaFrom="25" length="438486" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="d+XoyStxdHdOC3XtKu5bIak8BmZZwAzgu0Dpf07hpWcR6XHDE17G17qS/MxWGJmlOmhg4m8yMk4/IwTZAnxHBA=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer28-24.delta" sparkle:deltaFrom="24" length="444178" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Uq6hh7lL40Ld42aGZ6ifb+hPCZNfTQQZfZMVgx0F9ZUeL3/RGlDxh1C2WsjMthURcudZaNk1eWrYpPqFWGynCg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer28-23.delta" sparkle:deltaFrom="23" length="467830" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="jh020vgq68O3b1Ic8PFxCtMxpSuL61O3StNYqHyWRTX5h+/k7NVtEEOLKb5TqEWRcHiUoYfOHLr192T19tkpDQ=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.10.5</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -242,12 +168,6 @@
             <sparkle:shortVersionString>1.10.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.10.4/DesktopRenamer.1.10.4.dmg" length="40031784" type="application/octet-stream" sparkle:edSignature="r1z3JlbrShQ0sMl6k3/AIzSpTmLwxwDmJsCcCi7tA3Vq1lvdc+toMor2TF8jBrcE4Iwpzwa5Y2FnmWdHtbPABg=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer27-26.delta" sparkle:deltaFrom="26" length="1690774" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Qxe+Ut7mOEgcnEw77BDGwEY+uGcaPTR55XUNU02YCxoJ6KDVMXxHolBrdVNicIZ+24JtQY38lHNIh2+PYfjPCQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer27-25.delta" sparkle:deltaFrom="25" length="1831586" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="PICmuo5/4zq1GNpOdrrpWrlIcw4krfY3Io1NIYENQ2mzSyroP5ZHMj+/l/givPsnKR8kUB/+6kpTX2XRrGZOBQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer27-24.delta" sparkle:deltaFrom="24" length="1837474" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="n3j4hpFbpPlGOGP3wROWG3U87rNQE0ZuMXc9yNBOflZP68CM7NUrboafFJoMVKBYIEs4yTGhhMYbgL/tIsV0Dg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer27-23.delta" sparkle:deltaFrom="23" length="1961262" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="xoWFBcbnqYOBFcYAZi377BEhQxgPm9UDPu+DpzkgJklT9gS61UP0SynJxxvY/Zd8xqsGKgppG5ZOhENY004iAw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.10.4</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -257,11 +177,6 @@
             <sparkle:shortVersionString>1.10.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.10.3/DesktopRenamer.1.10.3.dmg" length="37556692" type="application/octet-stream" sparkle:edSignature="zYNX5O1kbXDjNpvQqoOh5FqYZkq1A+VamH/Hf+s+4GB9xX2+3vW7D852MsdWGo2GMz3T8rQq79khM0lIwJR6CA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer26-25.delta" sparkle:deltaFrom="25" length="610706" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="QxBW7b5yLCWJKDGmS31WzjAKn1/vn0zyEMRRrIRpj4sL7nPFNdNZSA3vUYWeNSf9q24hM7lS/G9rRTilY6jxCg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer26-24.delta" sparkle:deltaFrom="24" length="630454" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Tk3BQMeQs7AiH2sHEKln7gSsaKCbmwBFVEWF3DepL6FWrIKaE8ljMRIZyiDwSiIKcJLL7A6V2sizLqvFP9rODg=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer26-23.delta" sparkle:deltaFrom="23" length="776174" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="sruzlU/VKxlz2MJhNXDxzTn7ueuFe2G7q+CICHOlPfUlUrgzh3bwv4JbCdROEagAJPBzSVWU6NOhc16DkJAmAw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.10.3</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -271,10 +186,6 @@
             <sparkle:shortVersionString>1.10.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.10.2/DesktopRenamer.1.10.2.dmg" length="37556692" type="application/octet-stream" sparkle:edSignature="zYNX5O1kbXDjNpvQqoOh5FqYZkq1A+VamH/Hf+s+4GB9xX2+3vW7D852MsdWGo2GMz3T8rQq79khM0lIwJR6CA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer25-24.delta" sparkle:deltaFrom="24" length="130938" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="U0389NBZh3OLxATE2hQ7Xwot57+J+1rRF7PwkA/uprlH9KkMjkgnA8OQ+poyYI7CXqvrp5sn5sIurO5wP7LMDQ=="/>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer25-23.delta" sparkle:deltaFrom="23" length="345930" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="aGsNB3u8NNyKLlGuusAyPJSTdyM6mDAkEVxL/bvri788DjUX0p8yicqmwYrmQ0848Vn+KaYYLmkx7RDdU0RkCw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.10.2</sparkle:releaseNotesLink>
         </item>
         <item>
@@ -284,9 +195,6 @@
             <sparkle:shortVersionString>1.10.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.10.1/DesktopRenamer.1.10.1.dmg" length="37557679" type="application/octet-stream" sparkle:edSignature="xRhwmuaovv6R5uD71ozanz4GKp1GcyHHgiKsvHWvchGm1kGsVWoUC6GQ2vpsB/tqZOBZUiretPjoHEnKxEpMBA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://raw.githubusercontent.com/gitmichaelqiu/DesktopRenamer/main/DesktopRenamer/Resources/Sparkle/DesktopRenamer24-23.delta" sparkle:deltaFrom="23" length="159014" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977824" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="aEJYR8ZO0tzebW29XxKI463OKzdPE4Iquw/pKfmU+mcKdugWNe3iCBXVrJmhKSm7eDN9Y4fIqDOGMfkkQox5Bw=="/>
-            </sparkle:deltas>
             <sparkle:releaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.10.1</sparkle:releaseNotesLink>
         </item>
         <item>
