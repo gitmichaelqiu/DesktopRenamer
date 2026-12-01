@@ -25,12 +25,15 @@ struct SpaceAPIAccessSettingsView: View {
                     onDone: { dismiss() }
                 )
                 .padding(.horizontal, 16)
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
                 accessSettingsContent
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
         .padding(.vertical, 16)
         .frame(width: 560, height: 540)
+        .animation(.easeInOut(duration: 0.2), value: selectedUsage != nil)
         .environment(\.settingsTab, .general)
         .confirmationDialog(
             "Reset SpaceAPI access?",
@@ -185,6 +188,8 @@ struct SpaceAPIAccessSettingsView: View {
 
                         if usageStatistics.appUsages.isEmpty {
                             Divider()
+                                .transition(.opacity)
+
                             SettingsRow("No app usage recorded") {
                                 Text("—")
                                     .foregroundStyle(.secondary)
@@ -193,12 +198,17 @@ struct SpaceAPIAccessSettingsView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         } else {
                             Divider()
+                                .transition(.opacity)
+
                             SettingsRow("Activity period") {
                                 SpaceAPIUsageRangePicker(selection: $usageRange)
                             }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
 
                             ForEach(usageStatistics.appUsages) { usage in
                                 Divider()
+                                    .transition(.opacity)
+
                                 SettingsRow(
                                     LocalizedStringResource(stringLiteral: usage.name),
                                     leadingIcon: NSWorkspace.shared.icon(forFile: usage.applicationPath)
@@ -231,11 +241,14 @@ struct SpaceAPIAccessSettingsView: View {
                             }
 
                             Divider()
+                                .transition(.opacity)
+
                             SettingsRow("Usage history") {
                                 Button("Clear", role: .destructive) {
                                     showClearUsageConfirmation = true
                                 }
                             }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
                     .animation(

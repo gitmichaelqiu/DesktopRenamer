@@ -21,6 +21,7 @@ struct SpaceEditView: View {
 
                     if spaceManager.spaceNameDict.isEmpty {
                         emptyStateView
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     } else {
                         ForEach(groupedDisplayIDs, id: \.self) { displayID in
                             VStack(alignment: .leading, spacing: 8) {
@@ -31,6 +32,7 @@ struct SpaceEditView: View {
                                 spacesStack(for: displayID)
                                     .cornerRadius(8)
                             }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
                 }
@@ -126,8 +128,10 @@ struct SpaceEditView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .padding(10)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
                 spaceRows(displaySpaces)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .background(

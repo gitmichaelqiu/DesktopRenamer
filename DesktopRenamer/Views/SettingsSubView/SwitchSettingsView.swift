@@ -31,38 +31,41 @@ struct SwitchSettingsView: View {
                     }
                     
                     if gestureManager.isEnabled {
-                        Divider()
+                        VStack(spacing: 0) {
+                            Divider()
 
-                        SettingsRow("Gesture type", helperText: "With 3 fingers selected, 4 fingers can still trigger the native swipe.") {
-                            Picker("", selection: $gestureManager.fingerCount) {
-                                Text("3 Fingers").tag(3)
-                                Text("4 Fingers").tag(4)
+                            SettingsRow("Gesture type", helperText: "With 3 fingers selected, 4 fingers can still trigger the native swipe.") {
+                                Picker("", selection: $gestureManager.fingerCount) {
+                                    Text("3 Fingers").tag(3)
+                                    Text("4 Fingers").tag(4)
+                                }
+                                .labelsHidden()
                             }
-                            .labelsHidden()
-                        }
 
-                        Divider()
-                        
-                        SettingsRow("Switch display with") {
-                            Picker("", selection: $gestureManager.switchOverride) {
-                                Text("Cursor").tag(GestureManager.SwitchOverrideMode.cursor)
-                                Text("Active Window").tag(
-                                    GestureManager.SwitchOverrideMode.activeWindow)
+                            Divider()
+
+                            SettingsRow("Switch display with") {
+                                Picker("", selection: $gestureManager.switchOverride) {
+                                    Text("Cursor").tag(GestureManager.SwitchOverrideMode.cursor)
+                                    Text("Active Window").tag(
+                                        GestureManager.SwitchOverrideMode.activeWindow)
+                                }
+                                .labelsHidden()
                             }
-                            .labelsHidden()
+
+                            Divider()
+
+                            SliderSettingsRow(
+                                "Switch override threshold",
+                                helperText: "Sets how far you need to move your fingers before switching.",
+                                value: $gestureManager.swipeThreshold,
+                                range: 0.05...0.50,
+                                defaultValue: 0.10,
+                                step: 0.05,
+                                valueString: { String(format: "%.0f%%", $0 * 100) }
+                            )
                         }
-
-                        Divider()
-
-                        SliderSettingsRow(
-                            "Switch override threshold",
-                            helperText: "Sets how far you need to move your fingers before switching.",
-                            value: $gestureManager.swipeThreshold,
-                            range: 0.05...0.50,
-                            defaultValue: 0.10,
-                            step: 0.05,
-                            valueString: { String(format: "%.0f%%", $0 * 100) }
-                        )
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
 
@@ -90,23 +93,27 @@ struct SwitchSettingsView: View {
                                 .labelsHidden()
                         }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
                 SettingsSection("Window Movement") {
                     if gestureManager.isEnabled {
-                        SettingsRow(
-                            "Move window when holding Option",
-                            requirements: [
-                                .accessibility(isGranted: permissionManager.hasEventInjectionPermission),
-                                .screenRecording(isGranted: permissionManager.isScreenCaptureGranted)
-                            ]
-                        ) {
-                            Toggle("", isOn: $gestureManager.moveWindowOnOption)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                        }
+                        VStack(spacing: 0) {
+                            SettingsRow(
+                                "Move window when holding Option",
+                                requirements: [
+                                    .accessibility(isGranted: permissionManager.hasEventInjectionPermission),
+                                    .screenRecording(isGranted: permissionManager.isScreenCaptureGranted)
+                                ]
+                            ) {
+                                Toggle("", isOn: $gestureManager.moveWindowOnOption)
+                                    .toggleStyle(.switch)
+                                    .labelsHidden()
+                            }
 
-                        Divider()
+                            Divider()
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                     SliderSettingsRow(
@@ -142,6 +149,8 @@ struct SwitchSettingsView: View {
 
                     if spaceManager.appGrabExceptions.isEmpty {
                         Divider()
+                            .transition(.opacity)
+
                         HStack {
                             Spacer()
                             Text("No per-app exceptions defined. Standard grab offsets will be used for all apps.")
@@ -152,8 +161,11 @@ struct SwitchSettingsView: View {
                         }
                         .padding(.vertical, 16)
                         .padding(.horizontal, 12)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     } else {
                         Divider()
+                            .transition(.opacity)
+
                         VStack(spacing: 0) {
                             ForEach(spaceManager.appGrabExceptions) { exception in
                                 AppExceptionRow(
@@ -167,12 +179,14 @@ struct SwitchSettingsView: View {
                                         }
                                     }
                                 )
+                                .transition(.opacity.combined(with: .move(edge: .top)))
 
                                 if exception.bundleIdentifier != spaceManager.appGrabExceptions.last?.bundleIdentifier {
                                     Divider().padding(.horizontal, 12)
                                 }
                             }
                         }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
                 .animation(.easeInOut(duration: 0.2), value: spaceManager.appGrabExceptions)

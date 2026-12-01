@@ -61,8 +61,10 @@ struct LauncherSettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                     .padding(10)
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
                             } else {
                                 commandRows(orderedCommands)
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
                             }
                         }
                     }

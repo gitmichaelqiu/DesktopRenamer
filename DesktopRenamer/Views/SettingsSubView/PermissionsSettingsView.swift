@@ -42,18 +42,25 @@ struct PermissionsSettingsView: View {
                     }
 
                     if !permissionManager.hasAllRequiredPermissions {
-                        Divider()
+                        VStack(spacing: 0) {
+                            Divider()
 
-                        SettingsRow("Restart DesktopRenamer") {
-                            Button {
-                                permissionManager.restartApplication()
-                            } label: {
-                                Text(permissionManager.isRestarting ? "Restarting…" : "Restart")
+                            SettingsRow("Restart DesktopRenamer") {
+                                Button {
+                                    permissionManager.restartApplication()
+                                } label: {
+                                    Text(permissionManager.isRestarting ? "Restarting…" : "Restart")
+                                }
+                                .disabled(permissionManager.isRestarting)
                             }
-                            .disabled(permissionManager.isRestarting)
                         }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
+                .animation(
+                    .easeInOut(duration: 0.2),
+                    value: permissionManager.hasAllRequiredPermissions
+                )
                 
                 Spacer()
             }

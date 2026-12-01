@@ -238,6 +238,7 @@ struct SpaceAPIUsageReportView: View {
                             Text(selectedRange.compactTitle)
                                 .font(.headline)
                                 .foregroundStyle(.secondary)
+                                .transition(.opacity)
                         }
 
                         Spacer()
@@ -246,11 +247,13 @@ struct SpaceAPIUsageReportView: View {
                     if currentUsage?.hasDetailedHistory == true {
                         activityChart
                             .frame(height: 176)
+                            .transition(.opacity)
 
                         if periodRequestCount == 0 {
                             Text("No requests in this period.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
                         }
 
                         ForEach(visibleRequestTypes) { type in
@@ -266,6 +269,7 @@ struct SpaceAPIUsageReportView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
                             }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     } else {
                         VStack(spacing: 8) {
@@ -278,6 +282,7 @@ struct SpaceAPIUsageReportView: View {
                                 .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity, minHeight: 120)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                     Divider()
@@ -313,6 +318,9 @@ struct SpaceAPIUsageReportView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.2), value: currentUsage?.hasDetailedHistory == true)
+        .animation(.easeInOut(duration: 0.2), value: periodRequestCount == 0)
+        .animation(.easeInOut(duration: 0.2), value: visibleRequestTypes.map(\.id))
     }
 
     private var activityChart: some View {
