@@ -65,6 +65,7 @@ struct AboutView: View {
                     
                     VStack(alignment: .leading, spacing: 8) {
                         AboutLinkRow(title: NSLocalizedString("Report an issue", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer/issues")
+                        AboutLinkRow(title: NSLocalizedString("Manual", comment: ""), url: "https://manual.desktoprenamer.mqiu.dev/")
                         AboutLinkRow(title: NSLocalizedString("DesktopRenamer's website", comment: ""), url: "https://desktoprenamer.mqiu.dev")
                         AboutLinkRow(title: NSLocalizedString("DesktopRenamer's GitHub", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer")
                         AboutLinkRow(title: NSLocalizedString("My website", comment: ""), url: "https://mqiu.dev")
