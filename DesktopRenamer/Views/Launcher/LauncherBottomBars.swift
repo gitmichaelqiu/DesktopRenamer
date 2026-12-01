@@ -544,6 +544,7 @@ struct SpacesBottomBar: View {
                     }
                 }
                 .padding(LauncherLayout.bottomBarCapsulePadding)
+                .clipShape(Capsule())
                 .launcherFrosted(in: Capsule())
             }
             .padding(.leading, 12)
