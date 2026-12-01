@@ -125,7 +125,8 @@ struct DiagnosticReportBuilder {
     private static func makePermissions() -> String {
         var s = "─── Permissions ───\n"
         let pm = PermissionManager.shared
-        s += "Accessibility: \(pm.isAccessibilityGranted ? "Granted" : "Not Granted")\n"
+        let accessibilityPermissionName = String(localized: PermissionManager.accessibilityPermissionLabel)
+        s += "\(accessibilityPermissionName): \(pm.isAccessibilityGranted ? "Granted" : "Not Granted")\n"
         s += "Event synthesis: \(pm.isEventSynthesisGranted ? "Granted" : "Not Granted")\n"
         s += "Screen capture: \(pm.isScreenCaptureGranted ? "Granted" : "Not Granted")\n"
         s += "Permission refresh in progress: \(pm.isRestarting)\n"

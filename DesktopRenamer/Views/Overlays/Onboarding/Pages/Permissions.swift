@@ -47,7 +47,7 @@ struct PermissionsPage: View {
             
             VStack(spacing: 10) {
                 permissionButton(
-                    title: "Accessibility",
+                    title: PermissionManager.accessibilityPermissionLabel,
                     isGranted: permissionManager.hasAccessibilityPermission,
                     action: permissionManager.requestAccessibilityPermission
                 )
@@ -65,7 +65,7 @@ struct PermissionsPage: View {
     }
 
     private func permissionButton(
-        title: LocalizedStringKey,
+        title: LocalizedStringResource,
         isGranted: Bool,
         action: @escaping () -> Void
     ) -> some View {

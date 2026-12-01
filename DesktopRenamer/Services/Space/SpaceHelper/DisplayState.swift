@@ -286,7 +286,7 @@ extension SpaceHelper {
     static func getGrabPositionStatus(forBundleID bundleID: String, x: Double, y: Double) -> (status: String, isLikelyWorking: Bool) {
         let isGranted = AXIsProcessTrusted()
         if !isGranted {
-            return (String(localized: "Accessibility permission not granted"), false)
+            return (PermissionManager.accessibilityPermissionNotGrantedMessage, false)
         }
         
         guard let frame = getAppWindowFrame(bundleIdentifier: bundleID) else {

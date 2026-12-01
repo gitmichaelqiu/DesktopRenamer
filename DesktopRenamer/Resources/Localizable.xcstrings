@@ -1110,6 +1110,36 @@
         }
       }
     },
+    "Device Control and Data Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access permission" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问权限"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access permission not granted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未获取设备控制与数据访问权限"
+          }
+        }
+      }
+    },
     "Detailed activity will appear after the next request." : {
       "localizations" : {
         "zh-Hans" : {

@@ -268,7 +268,7 @@ struct SettingsRequirement: Identifiable {
     var id: String { name }
 
     static func accessibility(isGranted: Bool) -> Self {
-        Self(name: "Accessibility permission", isSatisfied: isGranted)
+        Self(name: PermissionManager.accessibilityPermissionRequirementName, isSatisfied: isGranted)
     }
 
     static func screenRecording(isGranted: Bool) -> Self {

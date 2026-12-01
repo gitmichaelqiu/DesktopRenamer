@@ -7,7 +7,10 @@ struct PermissionsSettingsView: View {
         SettingsContainer(.permissions) {
             VStack(alignment: .leading, spacing: 20) {
                 SettingsSection("Permissions") {
-                    SettingsRow("Accessibility", helperText: "Required for keyboard shortcuts and moving windows between spaces.") {
+                    SettingsRow(
+                        PermissionManager.accessibilityPermissionLabel,
+                        helperText: "Required for keyboard shortcuts and moving windows between spaces."
+                    ) {
                         HStack {
                             if permissionManager.hasAccessibilityPermission {
                                 Image(systemName: "checkmark.circle.fill")
