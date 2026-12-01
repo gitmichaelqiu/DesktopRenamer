@@ -1,6 +1,4 @@
-<!-- v1.6.1 -->
-<!-- Remember to put Move Window demo here -->
-<!-- And the promotion video -->
+<!-- v1.17.0 -->
 
 <h1 align="center">
   <img src="./DesktopRenamer/Resources/DesktopRenamerIcon_Default.png" width="25%" alt=""/>  
