@@ -388,7 +388,8 @@ extension LauncherViewModel {
         let count = commandKActions.count
         if count > 0 {
             isKeyboardSelection = true
-            commandKSelectedIndex = (commandKSelectedIndex - 1 + count) % count
+            let currentIndex = min(max(commandKSelectedIndex, 0), count - 1)
+            commandKSelectedIndex = max(currentIndex - 1, 0)
         }
     }
     
@@ -398,7 +399,8 @@ extension LauncherViewModel {
         let count = commandKActions.count
         if count > 0 {
             isKeyboardSelection = true
-            commandKSelectedIndex = (commandKSelectedIndex + 1) % count
+            let currentIndex = min(max(commandKSelectedIndex, 0), count - 1)
+            commandKSelectedIndex = min(currentIndex + 1, count - 1)
         }
     }
     
