@@ -242,12 +242,22 @@
         }
       }
     },
+    "Accessibility permission" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能权限"
+          }
+        }
+      }
+    },
     "Accessibility permission not granted" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助权限未获取"
+            "value" : "辅助功能权限未授予"
           }
         }
       }
@@ -1110,6 +1120,26 @@
         }
       }
     },
+    "Detailed activity will appear after the next request." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录下一次请求后，将显示详细活动。"
+          }
+        }
+      }
+    },
+    "Development builds must be approved again after rebuilding." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发版本每次重新构建后都必须再次批准。"
+          }
+        }
+      }
+    },
     "Device Control and Data Access" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1135,27 +1165,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未获取设备控制与数据访问权限"
-          }
-        }
-      }
-    },
-    "Detailed activity will appear after the next request." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记录下一次请求后，将显示详细活动。"
-          }
-        }
-      }
-    },
-    "Development builds must be approved again after rebuilding." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开发版本每次重新构建后都必须再次批准。"
+            "value" : "未授予设备控制与数据访问权限"
           }
         }
       }
@@ -1986,6 +1996,16 @@
         }
       }
     },
+    "Manual" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用手册"
+          }
+        }
+      }
+    },
     "Media Suite" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2364,16 +2384,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移动%@窗口失败"
-          }
-        }
-      }
-    },
-    "Manual" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用手册"
           }
         }
       }
