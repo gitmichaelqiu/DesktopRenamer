@@ -56,7 +56,7 @@ Switch desktops faster with ProMotion.
 
 ### Direct Download
 
-You do **NOT** have to disable *SIP* or things like that. Your macOS must be at least **macOS 13.0 Ventura**. All you need to do is:
+You do **NOT** have to disable *SIP*. Your macOS must be at least **macOS 13.0 Ventura**.
 
 1. Download the package from [Releases](https://github.com/gitmichaelqiu/DesktopRenamer/releases/)
 2. Drag the app to the *Applications* folder
@@ -91,10 +91,6 @@ To resolve this, go to System Settings → the bottom of Privacy & Security → 
 >
 > Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
 
-## Settings Transfer
-
-Use Settings → General → Settings Transfer to export preferences and custom space names to a versioned JSON file, or import a file to restore them. The import previews how many custom space names can be matched and asks for confirmation before applying settings. SpaceAPI settings, usage history, operating-system permissions, and display-specific label positions are excluded. Space names match by their persistent SpaceAPI ID when possible, with display and desktop position used when importing onto another Mac.
-
 ## 🛜 API & Apple Script
 
 DesktopRenamer provides multiple ways to interact with it:
@@ -102,27 +98,7 @@ DesktopRenamer provides multiple ways to interact with it:
 - [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) documents persistent DesktopRenamer space IDs and ManagedSpaceID migration compatibility; see the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes.
 - The SpaceAPI version is available through AppleScript (`get api version`) and SpaceAPI responses, independently of the app version.
 
-Clients that only need read access can add `"requestedAccess": "read"` to their JSON-RPC request. The first-approval prompt then offers **Read Only** and **Don’t Allow**, without a **Read & Write** option. Omit the field or use `"write"` when the client may need write operations. SpaceAPI still checks each method’s required access.
-
-You can switch on/off the API in Settings → Advanced.
-
-## Space Locking
-
-When enabled in Settings → Switch, unlocking a space automatically restores the windows moved away by its lock. The existing “Restore windows moved by lock” action remains available to restore the full queue manually.
-
-## Launcher
-
-Focus the space bar with Tab, then press Return to switch to the selected space. Press Cmd+K or choose **Actions** to open that space’s action menu. Cmd+R renames the selected space. For regular spaces, the menu also provides Move Window, Lock/Unlock Space, Restore Moved Windows, and Move Space Up/Down. Full-screen spaces only offer reordering. In the menu, Option+Return moves the previously active window to the selected space; Cmd+L toggles its lock, Cmd+Z restores moved windows, and Cmd+Shift+Up/Down reorders it.
-
-Press Cmd+Shift+K to open Launcher Options. This menu includes the label controls, Reload Space Labels, and the unified launcher mode toggle.
-
-## HUD Messages
-
-Use Settings → General → Show HUD to turn action progress and result messages on or off. When enabled, choose **Customize HUD messages** to toggle progress, information, success, warning, and error messages individually. **Reset to Defaults** restores all message types. Disabling HUD messages does not disable the actions themselves.
-
-## Batch Window Actions
-
-When a batch operation skips one or more actions, the HUD shows the completed and skipped counts. Select its info button to see which app or window and action failed. The button appears only when a batch has failures.
+You can switch on/off the API in Settings → General → Advanced.
 
 ## 🤝 Companion Apps
 
