@@ -25,15 +25,15 @@ struct SpaceAPIAccessSettingsView: View {
                     onDone: { dismiss() }
                 )
                 .padding(.horizontal, 16)
-                .transition(.opacity.combined(with: .move(edge: .trailing)))
+                .settingsVisibilityTransition(from: .trailing)
             } else {
                 accessSettingsContent
-                    .transition(.opacity.combined(with: .move(edge: .trailing)))
+                    .settingsVisibilityTransition(from: .trailing)
             }
         }
         .padding(.vertical, 16)
         .frame(width: 560, height: 540)
-        .animation(.easeInOut(duration: 0.2), value: selectedUsage != nil)
+        .settingsVisibilityAnimation(for: selectedUsage != nil)
         .environment(\.settingsTab, .general)
         .confirmationDialog(
             "Reset SpaceAPI access?",
@@ -88,7 +88,7 @@ struct SpaceAPIAccessSettingsView: View {
                                 isOn: Binding(
                                     get: { accessController.isRestrictedForSettings },
                                     set: { value in
-                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                        withAnimation(SettingsVisibilityMotion.animation) {
                                             accessController.setRestricted(value)
                                         }
                                     }
@@ -125,7 +125,7 @@ struct SpaceAPIAccessSettingsView: View {
                                                 selection: Binding(
                                                     get: { client.accessLevel },
                                                     set: { value in
-                                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                                        withAnimation(SettingsVisibilityMotion.animation) {
                                                             accessController.setAccessLevel(forClientID: client.id, to: value)
                                                         }
                                                     }
@@ -141,7 +141,7 @@ struct SpaceAPIAccessSettingsView: View {
                                             .disabled(!accessController.isRestrictedForSettings)
 
                                             Button {
-                                                withAnimation(.easeInOut(duration: 0.2)) {
+                                                withAnimation(SettingsVisibilityMotion.animation) {
                                                     accessController.revokeClient(id: client.id)
                                                 }
                                             } label: {
@@ -152,18 +152,10 @@ struct SpaceAPIAccessSettingsView: View {
                                         }
                                     }
                                 }
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                                .settingsVisibilityTransition()
                             }
                         }
-                        .animation(
-                            .easeInOut(duration: 0.2),
-                            value: accessController.approvedClients.map(\.id)
-                        )
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                        .animation(
-                            .easeInOut(duration: 0.2),
-                            value: accessController.isRestrictedForSettings
-                        )
+                        .settingsVisibilityTransition()
                     }
 
                     SettingsSection(
@@ -176,7 +168,7 @@ struct SpaceAPIAccessSettingsView: View {
                                 isOn: Binding(
                                     get: { usageStatistics.isEnabled },
                                     set: { value in
-                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                        withAnimation(SettingsVisibilityMotion.animation) {
                                             usageStatistics.isEnabled = value
                                         }
                                     }
@@ -188,26 +180,26 @@ struct SpaceAPIAccessSettingsView: View {
 
                         if usageStatistics.appUsages.isEmpty {
                             Divider()
-                                .transition(.opacity)
+                                .settingsVisibilityTransition()
 
                             SettingsRow("No app usage recorded") {
                                 Text("—")
                                     .foregroundStyle(.secondary)
                                     .frame(minHeight: 24)
                             }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .settingsVisibilityTransition()
                         } else {
                             Divider()
-                                .transition(.opacity)
+                                .settingsVisibilityTransition()
 
                             SettingsRow("Activity period") {
                                 SpaceAPIUsageRangePicker(selection: $usageRange)
                             }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .settingsVisibilityTransition()
 
                             ForEach(usageStatistics.appUsages) { usage in
                                 Divider()
-                                    .transition(.opacity)
+                                    .settingsVisibilityTransition()
 
                                 SettingsRow(
                                     LocalizedStringResource(stringLiteral: usage.name),
@@ -237,26 +229,25 @@ struct SpaceAPIAccessSettingsView: View {
                                     .buttonStyle(.plain)
                                     .help("View usage activity")
                                 }
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                                .settingsVisibilityTransition()
                             }
 
                             Divider()
-                                .transition(.opacity)
+                                .settingsVisibilityTransition()
 
                             SettingsRow("Usage history") {
                                 Button("Clear", role: .destructive) {
                                     showClearUsageConfirmation = true
                                 }
                             }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .settingsVisibilityTransition()
                         }
                     }
-                    .animation(
-                        .easeInOut(duration: 0.2),
-                        value: usageStatistics.appUsages.map(\.id)
-                    )
                 }
                 .padding(.horizontal, 16)
+                .settingsVisibilityAnimation(for: accessController.isRestrictedForSettings)
+                .settingsVisibilityAnimation(for: accessController.approvedClients.map(\.id))
+                .settingsVisibilityAnimation(for: usageStatistics.appUsages.map(\.id))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -316,7 +307,7 @@ struct SpaceAPIAccessSettingsView: View {
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(SettingsVisibilityMotion.animation) {
                     accessController.approveApplication(at: url)
                 }
             }

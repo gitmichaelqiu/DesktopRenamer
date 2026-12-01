@@ -259,7 +259,7 @@ struct OtherAppRow: View {
                     Image(systemName: "chevron.right")
                         .font(.caption)
                         .foregroundColor(.accentColor)
-                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                        .settingsVisibilityTransition(from: .leading)
                 }
             }
             .padding(12)
@@ -275,7 +275,7 @@ struct OtherAppRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(SettingsVisibilityMotion.animation) {
                 isHovering = hovering
             }
             if hovering {

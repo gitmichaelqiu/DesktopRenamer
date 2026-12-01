@@ -78,7 +78,7 @@ struct ReorderableSettingsList<Item: Identifiable, RowContent: View, DragPreview
                     ? Color.accentColor.opacity(0.12)
                     : Color.clear
             )
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .settingsVisibilityTransition()
     }
 
     @available(macOS 27.0, *)

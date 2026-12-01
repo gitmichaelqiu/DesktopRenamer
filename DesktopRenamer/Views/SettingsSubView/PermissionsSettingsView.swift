@@ -42,7 +42,7 @@ struct PermissionsSettingsView: View {
                     }
 
                     if !permissionManager.hasAllRequiredPermissions {
-                        VStack(spacing: 0) {
+                        SettingsVisibilityGroup {
                             Divider()
 
                             SettingsRow("Restart DesktopRenamer") {
@@ -54,17 +54,13 @@ struct PermissionsSettingsView: View {
                                 .disabled(permissionManager.isRestarting)
                             }
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
-                .animation(
-                    .easeInOut(duration: 0.2),
-                    value: permissionManager.hasAllRequiredPermissions
-                )
                 
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(for: permissionManager.hasAllRequiredPermissions)
             .environment(\.settingsTab, .permissions)
             .onAppear {
                 permissionManager.refresh()

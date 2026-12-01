@@ -21,7 +21,7 @@ struct SpaceEditView: View {
 
                     if spaceManager.spaceNameDict.isEmpty {
                         emptyStateView
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .settingsVisibilityTransition()
                     } else {
                         ForEach(groupedDisplayIDs, id: \.self) { displayID in
                             VStack(alignment: .leading, spacing: 8) {
@@ -32,7 +32,7 @@ struct SpaceEditView: View {
                                 spacesStack(for: displayID)
                                     .cornerRadius(8)
                             }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .settingsVisibilityTransition()
                         }
                     }
                 }
@@ -40,7 +40,7 @@ struct SpaceEditView: View {
                 .padding(.bottom, 40)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: spaceManager.spaceNameDict)
+        .settingsVisibilityAnimation(for: spaceManager.spaceNameDict)
         .onAppear {
             navigationState.register(title: "Settings.Spaces.Edit.Name", tab: .space, keywords: ["rename", "name", "title", "label", "custom", "edit"])
             navigationState.register(title: "Settings.Spaces.Edit.Actions", tab: .space, keywords: ["reorder", "arrange", "display", "monitor", "position"])
@@ -128,10 +128,10 @@ struct SpaceEditView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .padding(10)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .settingsVisibilityTransition()
             } else {
                 spaceRows(displaySpaces)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .settingsVisibilityTransition()
             }
         }
         .background(

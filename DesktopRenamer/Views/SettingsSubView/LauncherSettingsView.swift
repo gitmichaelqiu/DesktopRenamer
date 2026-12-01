@@ -61,19 +61,19 @@ struct LauncherSettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                     .padding(10)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                                    .settingsVisibilityTransition()
                             } else {
                                 commandRows(orderedCommands)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                                    .settingsVisibilityTransition()
                             }
                         }
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .settingsVisibilityTransition()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.automaticallyRankCommands)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.launcherManualCommandOrder)
+            .settingsVisibilityAnimation(for: viewModel.automaticallyRankCommands)
+            .settingsVisibilityAnimation(for: viewModel.launcherManualCommandOrder)
             .onAppear {
                 navigationState.register(title: "Settings.Launcher.Command.Name", tab: .launcher, keywords: ["reorder", "arrange", "sequence", "position", "move", "rank"])
             }

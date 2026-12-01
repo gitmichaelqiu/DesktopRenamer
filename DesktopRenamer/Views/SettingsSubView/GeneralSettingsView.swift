@@ -65,7 +65,7 @@ struct GeneralSettingsView: View {
                     }
 
                     if isHUDEnabled {
-                        VStack(spacing: 0) {
+                        SettingsVisibilityGroup {
                             Divider()
 
                             SettingsRow("Customize HUD messages") {
@@ -74,10 +74,8 @@ struct GeneralSettingsView: View {
                                 }
                             }
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
-                .animation(.easeInOut(duration: 0.2), value: isHUDEnabled)
 
                 SettingsSection("Settings.General.Updates") {
                     if !DesktopRenamerIdentity.isLegacyBridge {
@@ -90,7 +88,7 @@ struct GeneralSettingsView: View {
                         Divider()
 
                         if autoCheckUpdate {
-                            VStack(spacing: 0) {
+                            SettingsVisibilityGroup {
                                 SettingsRow("Automatically download updates") {
                                     Toggle("", isOn: $autoDownloadUpdate).labelsHidden().toggleStyle(.switch)
                                         .onChange(of: autoDownloadUpdate) { value in
@@ -99,7 +97,6 @@ struct GeneralSettingsView: View {
                                 }
                                 Divider()
                             }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
 
@@ -113,7 +110,6 @@ struct GeneralSettingsView: View {
                         }
                     }
                 }
-                .animation(.easeInOut(duration: 0.2), value: autoCheckUpdate)
 
                 SettingsSection("Settings.General.Advanced") {
                     SettingsRow(
@@ -130,18 +126,16 @@ struct GeneralSettingsView: View {
                     }
 
                     if spaceManager.spaceAPI?.accessController != nil {
-                        VStack(spacing: 0) {
+                        SettingsVisibilityGroup {
                             Divider()
 
                             SettingsRow("Settings.General.Advanced.ManageSpaceAPIAccess") {
                                 Button("Manage…") { showSpaceAPIAccessSettings = true }
                             }
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                 }
-                .animation(.easeInOut(duration: 0.2), value: spaceManager.spaceAPI?.accessController != nil)
 
                 SettingsSection(nil) {
                     SettingsRow("Diagnostic report") {
@@ -198,6 +192,9 @@ struct GeneralSettingsView: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(for: isHUDEnabled)
+            .settingsVisibilityAnimation(for: autoCheckUpdate)
+            .settingsVisibilityAnimation(for: spaceManager.spaceAPI?.accessController != nil)
             .environment(\.settingsTab, .general)
         }
         .onAppear { launchAtLogin = getLaunchAtLoginState() }

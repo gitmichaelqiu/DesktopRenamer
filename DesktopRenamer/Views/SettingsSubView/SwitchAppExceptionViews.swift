@@ -216,7 +216,7 @@ struct EditAppExceptionView: View {
                         )
                 )
                 .padding(.vertical, 4)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .settingsVisibilityTransition()
             }
             
             Spacer()
@@ -235,7 +235,7 @@ struct EditAppExceptionView: View {
                     Text("Use ← → ↑ ↓ to fine-tune, Esc to exit")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                        .settingsVisibilityTransition(from: .trailing)
                 }
                 
                 Spacer()
@@ -251,8 +251,8 @@ struct EditAppExceptionView: View {
         }
         .padding(20)
         .frame(width: 460, height: 400)
-        .animation(.easeInOut(duration: 0.2), value: previewActive)
-        .animation(.easeInOut(duration: 0.2), value: feedbackText.isEmpty)
+        .settingsVisibilityAnimation(for: previewActive)
+        .settingsVisibilityAnimation(for: feedbackText.isEmpty)
         .onDisappear {
             stopPreview()
         }

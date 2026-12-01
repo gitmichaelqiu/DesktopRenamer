@@ -24,7 +24,7 @@ struct LabelSettingsView: View {
                     }
 
                     if labelManager.showPreviewLabels {
-                        VStack(spacing: 0) {
+                        SettingsVisibilityGroup {
                             Divider()
 
                             SettingsRow(
@@ -69,7 +69,6 @@ struct LabelSettingsView: View {
                                 valueString: { String(format: "%.2fx", $0) }
                             )
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
 
@@ -85,7 +84,7 @@ struct LabelSettingsView: View {
                     }
 
                     if labelManager.showActiveLabels {
-                        VStack(spacing: 0) {
+                        SettingsVisibilityGroup {
                             Divider()
 
                             SettingsRow(
@@ -130,15 +129,14 @@ struct LabelSettingsView: View {
                                 valueString: { String(format: "%.2fx", $0) }
                             )
                         }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
 
             }
-            .animation(.easeInOut(duration: 0.2), value: labelManager.showActiveLabels)
-            .animation(.easeInOut(duration: 0.2), value: labelManager.showPreviewLabels)
-            .animation(.easeInOut(duration: 0.2), value: labelManager.disableActiveLiquidGlass)
-            .animation(.easeInOut(duration: 0.2), value: labelManager.disablePreviewLiquidGlass)
+            .settingsVisibilityAnimation(for: labelManager.showActiveLabels)
+            .settingsVisibilityAnimation(for: labelManager.showPreviewLabels)
+            .settingsVisibilityAnimation(for: labelManager.disableActiveLiquidGlass)
+            .settingsVisibilityAnimation(for: labelManager.disablePreviewLiquidGlass)
             .environment(\.settingsTab, .labels)
         }
     }
