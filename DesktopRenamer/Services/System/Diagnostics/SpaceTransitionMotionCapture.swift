@@ -187,13 +187,14 @@ final class SpaceTransitionMotionCapture: NSObject, SCStreamOutput {
                 measuredSegmentCount = 0
             }
 
-            stateLock.lock()
-            guard captureRequested, generation == requestedGeneration else {
-                stateLock.unlock()
-                return
+            let shouldStartCapture = stateLock.withLock {
+                guard captureRequested, generation == requestedGeneration else {
+                    return false
+                }
+                stream = newStream
+                return true
             }
-            stream = newStream
-            stateLock.unlock()
+            guard shouldStartCapture else { return }
 
             try await newStream.startCapture()
             guard isCurrentGeneration(requestedGeneration) else {
