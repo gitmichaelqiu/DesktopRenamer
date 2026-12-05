@@ -500,41 +500,52 @@ struct ListAreaView: View {
                                                 let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
-                                                LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
-                                                    viewModel.selectedRowIndex = item.index
-                                                    viewModel.showCommandKPanel(isKeyboardInitiated: false)
-                                                }) {
-                                                    Group {
-                                                        if let stagedAction {
-                                                            WindowBatchRowView(
-                                                                window: item.window,
-                                                                isSelected: isSelected,
-                                                                isStaged: true,
-                                                                stagedActionText: stagedAction.actionType.description,
-                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                externalHoverState: isHovered,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                hoverResetKey: viewModel.stagedMoves.count
-                                                            )
-                                                        } else {
-                                                            WindowRowView(
-                                                                window: item.window,
-                                                                isSelected: isSelected,
-                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                externalHoverState: isHovered,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                hoverResetKey: viewModel.stagedMoves.count
-                                                            )
+                                                ZStack {
+                                                    LauncherRowSurfaceBackground(
+                                                        isSelected: isSelected,
+                                                        isHovered: isHovered && !viewModel.shouldIgnoreMainListHover
+                                                    )
+
+                                                    LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
+                                                        viewModel.selectedRowIndex = item.index
+                                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                                    }) {
+                                                        Group {
+                                                            if let stagedAction {
+                                                                WindowBatchRowView(
+                                                                    window: item.window,
+                                                                    isSelected: isSelected,
+                                                                    isStaged: true,
+                                                                    stagedActionText: stagedAction.actionType.description,
+                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                    externalHoverState: isHovered,
+                                                                    showsRowSurface: false,
+                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                    hoverResetKey: viewModel.stagedMoves.count
+                                                                )
+                                                            } else {
+                                                                WindowRowView(
+                                                                    window: item.window,
+                                                                    isSelected: isSelected,
+                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                    externalHoverState: isHovered,
+                                                                    showsRowSurface: false,
+                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                    hoverResetKey: viewModel.stagedMoves.count
+                                                                )
+                                                            }
+                                                        }
+                                                        .contentShape(Rectangle())
+                                                        .onTapGesture {
+                                                            viewModel.isKeyboardSelection = true
+                                                            viewModel.selectedRowIndex = item.index
+                                                            viewModel.executeRowAction()
+                                                            viewModel.finishPointerAction()
                                                         }
                                                     }
-                                                    .contentShape(Rectangle())
-                                                    .onTapGesture {
-                                                        viewModel.isKeyboardSelection = true
-                                                        viewModel.selectedRowIndex = item.index
-                                                        viewModel.executeRowAction()
-                                                        viewModel.finishPointerAction()
-                                                    }
+                                                    .frame(maxWidth: .infinity)
                                                 }
+                                                .frame(maxWidth: .infinity)
                                                 .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
                                             }
                                         }

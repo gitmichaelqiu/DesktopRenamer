@@ -195,6 +195,7 @@ struct WindowRowView: View {
     let isSelected: Bool
     var shortcutNumber: Int? = nil
     var externalHoverState: Bool? = nil
+    var showsRowSurface: Bool = true
     var ignoresHover: Bool = false
     var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
@@ -248,7 +249,10 @@ struct WindowRowView: View {
         }
         .padding(.horizontal, LauncherLayout.rowHorizontalPadding)
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
-        .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
+        .launcherRowSurface(
+            isSelected: showsRowSurface && isSelected,
+            isHovered: showsRowSurface && isHovered && !ignoresHover
+        )
         .launcherCommandNumberOverlay(shortcutNumber)
         .onHover { hovering in
             guard externalHoverState == nil else { return }
@@ -308,6 +312,7 @@ struct WindowBatchRowView: View {
     let stagedActionText: String
     var shortcutNumber: Int? = nil
     var externalHoverState: Bool? = nil
+    var showsRowSurface: Bool = true
     var ignoresHover: Bool = false
     var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
@@ -371,7 +376,10 @@ struct WindowBatchRowView: View {
         }
         .padding(.horizontal, LauncherLayout.rowHorizontalPadding)
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
-        .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
+        .launcherRowSurface(
+            isSelected: showsRowSurface && isSelected,
+            isHovered: showsRowSurface && isHovered && !ignoresHover
+        )
         .launcherCommandNumberOverlay(shortcutNumber)
         .onHover { hovering in
             guard externalHoverState == nil else { return }
