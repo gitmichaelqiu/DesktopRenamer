@@ -11,15 +11,14 @@ enum LauncherSearchFieldKind {
 @MainActor
 extension LauncherViewModel {
 
-    func updateListWindowHover(for windowID: Int, isHovered: Bool) {
-        guard activeCommand?.type == .listWindows else { return }
-
-        if isHovered {
-            isKeyboardSelection = false
-            hoveredListWindowID = windowID
-        } else if hoveredListWindowID == windowID {
+    func updateListWindowHover(over windowID: Int?) {
+        guard activeCommand?.type == .listWindows else {
             hoveredListWindowID = nil
+            return
         }
+
+        isKeyboardSelection = false
+        hoveredListWindowID = windowID
     }
 
     func clearListWindowHover() {

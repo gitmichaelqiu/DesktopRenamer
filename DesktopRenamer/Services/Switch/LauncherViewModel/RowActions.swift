@@ -81,9 +81,7 @@ extension LauncherViewModel {
                 executeMoveWindow(spaces[index])
                 
             case .listWindows:
-                let windows = filteredWindows
-                guard index >= 0 && index < windows.count else { return }
-                let window = windows[index]
+                guard let window = selectedWindowForListWindows else { return }
                 if showWindowsWhenLauncherOpens && !stagedMoves.isEmpty {
                     if stagedMoves[window.id] != nil {
                         unstageListWindowAction(for: window)

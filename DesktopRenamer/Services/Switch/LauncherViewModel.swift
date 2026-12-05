@@ -102,6 +102,7 @@ enum LauncherOptionItem: String, Identifiable {
 
     @Published var searchQuery: String = "" {
         didSet {
+            hoveredListWindowID = nil
             selectedRowIndex = 0
             isKeyboardSelection = true
             isBottomBarFocused = false
@@ -131,7 +132,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
     @Published var hoveredListWindowID: Int?
     var selectedBatchWindowID: Int?
-    var selectedListWindowID: Int?
+    @Published var selectedListWindowID: Int?
     var selectedListWindowIDAfterStaging: Int?
     var selectedListWindowIndexAfterStaging: Int?
     // Keep the root command identity while a command page is open. The
@@ -213,6 +214,9 @@ enum LauncherOptionItem: String, Identifiable {
     // For batch window moves
     @Published var stagedMoves: [Int: BatchStagedAction] = [:] {
         didSet {
+            if activeCommand?.type == .listWindows {
+                reconcileListWindowsSelection()
+            }
             reconcileBatchMoveSelection()
         }
     }

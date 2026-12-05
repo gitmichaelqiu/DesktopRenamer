@@ -497,7 +497,7 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
+                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedListWindowID == item.window.id
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 ZStack {
@@ -548,12 +548,6 @@ struct ListAreaView: View {
                                                     )
                                                     .allowsHitTesting(false)
                                                 }
-                                                .onHover { isHovered in
-                                                    viewModel.updateListWindowHover(
-                                                        for: item.window.id,
-                                                        isHovered: isHovered
-                                                    )
-                                                }
                                                 .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
                                             }
                                         }
@@ -565,6 +559,9 @@ struct ListAreaView: View {
                                 }
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
+                                .onChange(of: sections.flatMap { $0.items.map(\.id) }) { _ in
+                                    viewModel.clearListWindowHover()
+                                }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
                                         guard let itemID = sections

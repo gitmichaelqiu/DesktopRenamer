@@ -89,6 +89,11 @@ extension LauncherViewModel {
     
     var selectedWindowForListWindows: WindowEntry? {
         let windows = filteredWindows
+        if let selectedListWindowID,
+           let window = windows.first(where: { $0.id == selectedListWindowID }) {
+            return window
+        }
+
         let index = selectedRowIndex
         guard index >= 0 && index < windows.count else { return nil }
         return windows[index]
