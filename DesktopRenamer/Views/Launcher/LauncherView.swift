@@ -297,10 +297,6 @@ struct ListAreaView: View {
         ThemeColors(isDark: colorScheme == .dark)
     }
 
-    private func listWindowRowID(for item: ListWindowsItem) -> String {
-        item.id
-    }
-
     private func selectedListWindowRowID(
         in sections: [ListWindowsSection],
         index: Int
@@ -308,7 +304,7 @@ struct ListAreaView: View {
         guard let item = sections.flatMap(\.items).first(where: { $0.index == index }) else {
             return nil
         }
-        return listWindowRowID(for: item)
+        return item.id
     }
 
     var body: some View {
@@ -518,12 +514,11 @@ struct ListAreaView: View {
                                             
                                             ForEach(section.items) { item in
                                                 let isSelected = !viewModel.isBottomBarFocused
-                                                    && viewModel.selectedRowIndex == item.index
                                                     && viewModel.selectedListWindowID == item.window.id
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 ZStack {
-                                                    LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
+                                                    LauncherRightClickContainer(onRightClick: {
                                                         viewModel.selectedRowIndex = item.index
                                                         viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                     }) {
@@ -544,11 +539,7 @@ struct ListAreaView: View {
                                                                 WindowRowView(
                                                                     window: item.window,
                                                                     isSelected: isSelected,
-                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                    externalHoverState: isHovered,
-                                                                    showsRowSurface: false,
-                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                    hoverResetKey: viewModel.stagedMoves.count
+                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil
                                                                 )
                                                             }
                                                         }

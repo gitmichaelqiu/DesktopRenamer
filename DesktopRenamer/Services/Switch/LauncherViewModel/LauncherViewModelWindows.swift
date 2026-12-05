@@ -200,11 +200,8 @@ extension LauncherViewModel {
             sectionSpaces.append(item.window.space)
         }
 
-        var includedWindowIDs = Set<Int>()
         for space in sectionSpaces {
-            let windowsInSpace = windowsToGroupBySpace.filter {
-                $0.window.space.id == space.id && includedWindowIDs.insert($0.window.id).inserted
-            }
+            let windowsInSpace = windowsToGroupBySpace.filter { $0.window.space.id == space.id }
             if windowsInSpace.isEmpty { continue }
 
             let items = windowsInSpace
