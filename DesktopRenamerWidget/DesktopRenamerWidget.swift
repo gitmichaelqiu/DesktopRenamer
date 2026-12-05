@@ -61,40 +61,34 @@ private enum WidgetSharedData {
     static let activeSpaceUUIDKey = "widget_currentSpaceUUID"
     static let spacesDataKey = "widget_spacesData"
     static let snapshotKey = "widget_snapshot"
+    static let snapshotFileName = "widget_snapshot.json"
 }
 
 class StandaloneDataFetcher {
     private static let logger = Logger(subsystem: "dev.mqiu.DesktopRenamer", category: "WidgetData")
 
     static func fetch(backgroundStyle: WidgetBackgroundStyle) -> DesktopNameEntry {
+        if let containerURL = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: WidgetSharedData.appGroupIdentifier
+        ) {
+            let snapshotURL = containerURL.appendingPathComponent(WidgetSharedData.snapshotFileName, isDirectory: false)
+            if let snapshotData = try? Data(contentsOf: snapshotURL),
+               let entry = decodeSnapshot(snapshotData, backgroundStyle: backgroundStyle) {
+                return entry
+            }
+        } else {
+            logger.error("App Group container is unavailable")
+        }
+
+        // Read the previous defaults format while older app versions are still installed.
         guard let defaults = UserDefaults(suiteName: WidgetSharedData.appGroupIdentifier) else {
             logger.error("App Group defaults suite is unavailable")
             return unavailableEntry(backgroundStyle: backgroundStyle)
         }
 
-        if let snapshotData = defaults.data(forKey: WidgetSharedData.snapshotKey) {
-            do {
-                let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: snapshotData)
-                guard !snapshot.currentUUID.isEmpty,
-                      !snapshot.spaceName.isEmpty,
-                      !snapshot.spaces.isEmpty else {
-                    logger.error("Shared widget snapshot decoded with missing active-space data")
-                    return unavailableEntry(backgroundStyle: backgroundStyle)
-                }
-
-                return DesktopNameEntry(
-                    date: Date(),
-                    spaceName: snapshot.spaceName,
-                    spaceNumber: snapshot.spaceNumber,
-                    isDesktop: snapshot.isDesktop,
-                    spaces: snapshot.spaces,
-                    currentUUID: snapshot.currentUUID,
-                    backgroundStyle: backgroundStyle,
-                    isConnected: true
-                )
-            } catch {
-                logger.error("Shared widget snapshot failed to decode: \(error.localizedDescription, privacy: .public)")
-            }
+        if let snapshotData = defaults.data(forKey: WidgetSharedData.snapshotKey),
+           let entry = decodeSnapshot(snapshotData, backgroundStyle: backgroundStyle) {
+            return entry
         }
 
         guard let activeSpaceUUID = defaults.string(forKey: WidgetSharedData.activeSpaceUUIDKey),
@@ -120,6 +114,35 @@ class StandaloneDataFetcher {
             backgroundStyle: backgroundStyle,
             isConnected: true
         )
+    }
+
+    private static func decodeSnapshot(
+        _ snapshotData: Data,
+        backgroundStyle: WidgetBackgroundStyle
+    ) -> DesktopNameEntry? {
+        do {
+            let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: snapshotData)
+            guard !snapshot.currentUUID.isEmpty,
+                  !snapshot.spaceName.isEmpty,
+                  !snapshot.spaces.isEmpty else {
+                logger.error("Shared widget snapshot decoded with missing active-space data")
+                return nil
+            }
+
+            return DesktopNameEntry(
+                date: Date(),
+                spaceName: snapshot.spaceName,
+                spaceNumber: snapshot.spaceNumber,
+                isDesktop: snapshot.isDesktop,
+                spaces: snapshot.spaces,
+                currentUUID: snapshot.currentUUID,
+                backgroundStyle: backgroundStyle,
+                isConnected: true
+            )
+        } catch {
+            logger.error("Shared widget snapshot failed to decode: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     private static func unavailableEntry(backgroundStyle: WidgetBackgroundStyle) -> DesktopNameEntry {

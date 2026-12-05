@@ -264,15 +264,6 @@ extension SpaceManager {
     }
 
     private func performWidgetUpdate() {
-        guard let defaults = UserDefaults(suiteName: SpaceManager.appGroupId) else {
-            DiagnosticEventLog.shared.record(
-                subsystem: "SpaceManager",
-                level: "error",
-                "Widget update could not open the App Group defaults suite"
-            )
-            return
-        }
-
         guard !currentSpaceUUID.isEmpty, !spaceNameDict.isEmpty else {
             DiagnosticEventLog.shared.record(
                 subsystem: "SpaceManager",
@@ -323,23 +314,28 @@ extension SpaceManager {
             return
         }
 
-        defaults.set(snapshotData, forKey: "widget_snapshot")
-        
-        if let data = try? JSONEncoder().encode(widgetSpaces) {
-            defaults.set(data, forKey: "widget_spacesData")
+        guard let containerURL = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SpaceManager.appGroupId
+        ) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not open the App Group container"
+            )
+            return
         }
-        
-        // Some simple fields for basic widgets to use
-        let allSpaceNames = sortedSpaces.map { space in
-            if !space.customName.isEmpty { return space.customName }
-            return space.isFullscreen ? (space.appName ?? "Fullscreen") : "\(space.num)"
+
+        let snapshotURL = containerURL.appendingPathComponent("widget_snapshot.json", isDirectory: false)
+        do {
+            try snapshotData.write(to: snapshotURL, options: .atomic)
+        } catch {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not write the shared snapshot: \(error.localizedDescription)"
+            )
+            return
         }
-        defaults.set(allSpaceNames, forKey: "widget_allSpaces")
-        
-        defaults.set(name, forKey: "widget_spaceName")
-        defaults.set(num, forKey: "widget_spaceNum")
-        defaults.set(isDesktop, forKey: "widget_isDesktop")
-        defaults.set(currentSpaceUUID, forKey: "widget_currentSpaceUUID")
 
         WidgetCenter.shared.reloadAllTimelines()
     }
