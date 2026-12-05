@@ -172,7 +172,9 @@ extension SpaceManager {
     func refreshSpaceState() {
         guard !isSystemSleeping else { return }
         SpaceHelper.getRawSpaceUUID { [weak self] rawUUID, isDesktop, ncCnt, displayID in
-            self?.handleSpaceChange(rawUUID, isDesktop: isDesktop, ncCount: ncCnt, displayID: displayID, source: "Refresh")
+            guard let self else { return }
+            self.handleSpaceChange(rawUUID, isDesktop: isDesktop, ncCount: ncCnt, displayID: displayID, source: "Refresh")
+            self.scheduleWidgetUpdate()
         }
     }
     

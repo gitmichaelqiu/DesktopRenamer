@@ -255,8 +255,32 @@ extension SpaceManager {
         let displayID: String
     }
 
+    struct WidgetSnapshot: Codable {
+        let spaceName: String
+        let spaceNumber: Int
+        let isDesktop: Bool
+        let spaces: [WidgetSpace]
+        let currentUUID: String
+    }
+
     private func performWidgetUpdate() {
-        guard let defaults = UserDefaults(suiteName: SpaceManager.appGroupId) else { return }
+        guard let defaults = UserDefaults(suiteName: SpaceManager.appGroupId) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not open the App Group defaults suite"
+            )
+            return
+        }
+
+        guard !currentSpaceUUID.isEmpty, !spaceNameDict.isEmpty else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "info",
+                "Skipped widget update because the live space snapshot is not ready"
+            )
+            return
+        }
         
         let name = getSpaceName(currentSpaceUUID)
         let num = getSpaceNum(currentSpaceUUID)
@@ -280,6 +304,26 @@ extension SpaceManager {
                 displayID: space.displayID
             )
         }
+
+        guard !widgetSpaces.isEmpty else { return }
+
+        let snapshot = WidgetSnapshot(
+            spaceName: name,
+            spaceNumber: num,
+            isDesktop: isDesktop,
+            spaces: widgetSpaces,
+            currentUUID: currentSpaceUUID
+        )
+        guard let snapshotData = try? JSONEncoder().encode(snapshot) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not encode the shared space snapshot"
+            )
+            return
+        }
+
+        defaults.set(snapshotData, forKey: "widget_snapshot")
         
         if let data = try? JSONEncoder().encode(widgetSpaces) {
             defaults.set(data, forKey: "widget_spacesData")

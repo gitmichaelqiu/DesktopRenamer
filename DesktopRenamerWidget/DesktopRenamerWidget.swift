@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
+import os
 
 // MARK: - 1. Configuration Enum
 enum WidgetBackgroundStyle: String, AppEnum {
@@ -32,6 +33,14 @@ struct WidgetSpace: Codable, Identifiable {
     let displayID: String
 }
 
+private struct WidgetSnapshot: Codable {
+    let spaceName: String
+    let spaceNumber: Int
+    let isDesktop: Bool
+    let spaces: [WidgetSpace]
+    let currentUUID: String
+}
+
 struct DesktopNameEntry: TimelineEntry {
     let date: Date
     let spaceName: String
@@ -51,17 +60,50 @@ private enum WidgetSharedData {
     static let isDesktopKey = "widget_isDesktop"
     static let activeSpaceUUIDKey = "widget_currentSpaceUUID"
     static let spacesDataKey = "widget_spacesData"
+    static let snapshotKey = "widget_snapshot"
 }
 
 class StandaloneDataFetcher {
+    private static let logger = Logger(subsystem: "dev.mqiu.DesktopRenamer", category: "WidgetData")
+
     static func fetch(backgroundStyle: WidgetBackgroundStyle) -> DesktopNameEntry {
-        guard let defaults = UserDefaults(suiteName: WidgetSharedData.appGroupIdentifier),
-              let activeSpaceUUID = defaults.string(forKey: WidgetSharedData.activeSpaceUUIDKey),
+        guard let defaults = UserDefaults(suiteName: WidgetSharedData.appGroupIdentifier) else {
+            logger.error("App Group defaults suite is unavailable")
+            return unavailableEntry(backgroundStyle: backgroundStyle)
+        }
+
+        if let snapshotData = defaults.data(forKey: WidgetSharedData.snapshotKey) {
+            do {
+                let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: snapshotData)
+                guard !snapshot.currentUUID.isEmpty,
+                      !snapshot.spaceName.isEmpty,
+                      !snapshot.spaces.isEmpty else {
+                    logger.error("Shared widget snapshot decoded with missing active-space data")
+                    return unavailableEntry(backgroundStyle: backgroundStyle)
+                }
+
+                return DesktopNameEntry(
+                    date: Date(),
+                    spaceName: snapshot.spaceName,
+                    spaceNumber: snapshot.spaceNumber,
+                    isDesktop: snapshot.isDesktop,
+                    spaces: snapshot.spaces,
+                    currentUUID: snapshot.currentUUID,
+                    backgroundStyle: backgroundStyle,
+                    isConnected: true
+                )
+            } catch {
+                logger.error("Shared widget snapshot failed to decode: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+
+        guard let activeSpaceUUID = defaults.string(forKey: WidgetSharedData.activeSpaceUUIDKey),
               !activeSpaceUUID.isEmpty,
               let activeSpaceName = defaults.string(forKey: WidgetSharedData.activeSpaceNameKey),
               let spacesData = defaults.data(forKey: WidgetSharedData.spacesDataKey),
               let spaces = try? JSONDecoder().decode([WidgetSpace].self, from: spacesData),
               !spaces.isEmpty else {
+            logger.error("Shared widget snapshot and legacy fields are unavailable")
             return unavailableEntry(backgroundStyle: backgroundStyle)
         }
 
@@ -125,8 +167,9 @@ struct DesktopNameProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: DesktopWidgetIntent, in context: Context) async -> Timeline<DesktopNameEntry> {
         let entry = StandaloneDataFetcher.fetch(backgroundStyle: configuration.backgroundStyle)
-        // Refresh every 5 minutes as a fallback, but normally the main app tells WidgetKit to reload when spaces change.
-        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 5, to: Date())!
+        // Retry sooner while the app is starting so an early unavailable entry can recover.
+        let refreshInterval = entry.isConnected ? 5 : 1
+        let nextUpdate = Calendar.current.date(byAdding: .minute, value: refreshInterval, to: Date())!
         return Timeline(entries: [entry], policy: .after(nextUpdate))
     }
 }
