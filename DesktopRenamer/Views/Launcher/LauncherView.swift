@@ -546,6 +546,12 @@ struct ListAreaView: View {
                                                     .frame(maxWidth: .infinity)
                                                 }
                                                 .frame(maxWidth: .infinity)
+                                                .onHover { isHovered in
+                                                    viewModel.updateListWindowHover(
+                                                        for: item.window.id,
+                                                        isHovered: isHovered
+                                                    )
+                                                }
                                                 .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
                                             }
                                         }

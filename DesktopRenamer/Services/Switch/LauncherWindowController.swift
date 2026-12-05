@@ -37,8 +37,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
-    private var mouseMovedMonitor: Any?
-    private var lastMouseLocation: NSPoint?
     private var isHiding = false
     
     init() {
@@ -153,42 +151,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
             return focusedTextField.handleKeyEquivalent(event) ? nil : event
         }
-
-        mouseMovedMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
-            guard let self,
-                  let panel = self.window as? LauncherNSPanel,
-                  panel.isKeyWindow else {
-                return event
-            }
-
-            let mouseLocation = NSEvent.mouseLocation
-            guard self.lastMouseLocation != mouseLocation else {
-                return event
-            }
-
-            self.lastMouseLocation = mouseLocation
-            self.viewModel.handlePointerMovement(
-                overListWindowID: event.window === panel
-                    ? self.listWindowID(at: event.locationInWindow, in: panel)
-                    : nil
-            )
-            return event
-        }
-    }
-
-    private func listWindowID(at pointInWindow: NSPoint, in panel: LauncherNSPanel) -> Int? {
-        guard let contentView = panel.contentView else { return nil }
-        var hitView = contentView.hitTest(contentView.convert(pointInWindow, from: nil))
-
-        while let view = hitView {
-            if let rowHost = view as? LauncherRightClickHostingView,
-               let windowID = rowHost.windowIDForHover {
-                return windowID
-            }
-            hitView = view.superview
-        }
-
-        return nil
     }
 
     private func preferredTextField(for panel: LauncherNSPanel) -> FocusTextField? {
@@ -216,9 +178,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         if let monitor = keyDownMonitor {
             NSEvent.removeMonitor(monitor)
         }
-        if let monitor = mouseMovedMonitor {
-            NSEvent.removeMonitor(monitor)
-        }
     }
     
     func show() {
@@ -234,8 +193,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         
         // Center on screen with cursor
         centerOnActiveScreen()
-        lastMouseLocation = NSEvent.mouseLocation
-        
         // Reset state
         viewModel.resetForPresentation()
         viewModel.prepareDisplayContextForPresentation(cursorDisplayID: SpaceHelper.getCursorDisplayID())
@@ -275,7 +232,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
         window?.orderOut(nil)
-        lastMouseLocation = nil
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
         viewModel.previouslyActiveWindow = nil
