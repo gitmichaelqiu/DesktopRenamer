@@ -59,7 +59,7 @@ extension LauncherViewModel {
 
         // Keep this order aligned with listWindowsSections, which renders one
         // section per space. Keyboard navigation and row actions use these
-        // flattened indices, and the row highlight follows those same indices.
+        // flattened indices, while the visual selection follows each window ID.
         let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
             ($0.element.id, $0.offset)
         })
