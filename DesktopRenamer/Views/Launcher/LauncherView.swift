@@ -273,6 +273,17 @@ struct LauncherView: View {
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)
+        .onChange(of: spaceManager.currentSpaceUUID) { _ in
+            viewModel.scheduleWindowListRefreshForSpaceContextChange()
+        }
+        .onChange(of: spaceManager.spaceNameDict) { _ in
+            viewModel.scheduleWindowListRefreshForSpaceContextChange()
+        }
+        .onHover { isInside in
+            if !isInside {
+                viewModel.clearListWindowHover()
+            }
+        }
     }
 }
 
@@ -284,6 +295,16 @@ struct ListAreaView: View {
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    private func selectedListWindowRowID(
+        in sections: [ListWindowsSection],
+        index: Int
+    ) -> String? {
+        guard let item = sections.flatMap(\.items).first(where: { $0.index == index }) else {
+            return nil
+        }
+        return item.id
     }
 
     var body: some View {
@@ -492,45 +513,64 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
+                                                let isSelected = !viewModel.isBottomBarFocused
+                                                    && viewModel.selectedListWindowID == item.window.id
+                                                let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
-                                                LauncherRightClickContainer(onRightClick: {
-                                                    viewModel.selectedRowIndex = item.index
-                                                    viewModel.showCommandKPanel(isKeyboardInitiated: false)
-                                                }) {
-                                                    Group {
-                                                        if let stagedAction {
-                                                            WindowBatchRowView(
-                                                                window: item.window,
-                                                                isSelected: isSelected,
-                                                                isStaged: true,
-                                                                stagedActionText: stagedAction.actionType.description,
-                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                hoverResetKey: viewModel.stagedMoves.count
-                                                            )
-                                                        } else {
-                                                            WindowRowView(
-                                                                window: item.window,
-                                                                isSelected: isSelected,
-                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
-                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                hoverResetKey: viewModel.stagedMoves.count
-                                                            )
+                                                ZStack {
+                                                    LauncherRightClickContainer(onRightClick: {
+                                                        viewModel.selectedRowIndex = item.index
+                                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                                    }) {
+                                                        Group {
+                                                            if let stagedAction {
+                                                                WindowBatchRowView(
+                                                                    window: item.window,
+                                                                    isSelected: isSelected,
+                                                                    isStaged: true,
+                                                                    stagedActionText: stagedAction.actionType.description,
+                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                    externalHoverState: isHovered,
+                                                                    showsRowSurface: false,
+                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                    hoverResetKey: viewModel.stagedMoves.count
+                                                                )
+                                                            } else {
+                                                                WindowRowView(
+                                                                    window: item.window,
+                                                                    isSelected: isSelected,
+                                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil
+                                                                )
+                                                            }
+                                                        }
+                                                        .contentShape(Rectangle())
+                                                        .onTapGesture {
+                                                            viewModel.isKeyboardSelection = true
+                                                            viewModel.selectedRowIndex = item.index
+                                                            viewModel.executeRowAction()
+                                                            viewModel.finishPointerAction()
                                                         }
                                                     }
-                                                    .contentShape(Rectangle())
-                                                    .onTapGesture {
-                                                        viewModel.isKeyboardSelection = true
-                                                        viewModel.selectedRowIndex = item.index
-                                                        viewModel.executeRowAction()
-                                                        viewModel.finishPointerAction()
-                                                    }
+                                                    .frame(maxWidth: .infinity)
                                                 }
-                                                .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
+                                                .frame(maxWidth: .infinity)
+                                                .overlay {
+                                                    LauncherRowSurfaceBackground(
+                                                        isSelected: isSelected,
+                                                        isHovered: isHovered && !viewModel.shouldIgnoreMainListHover
+                                                    )
+                                                    .allowsHitTesting(false)
+                                                }
+                                                .onHover { isHovered in
+                                                    viewModel.updateListWindowHover(
+                                                        for: item.window.id,
+                                                        isHovered: isHovered
+                                                    )
+                                                }
                                             }
                                         }
                                     }
+                                    .id(viewModel.listWindowsSnapshotRevision)
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
@@ -538,21 +578,31 @@ struct ListAreaView: View {
                                 }
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
-                                .onChange(of: viewModel.selectedRowIndex) { index in
-                                    if viewModel.isKeyboardSelection {
-                                        guard let itemID = sections
-                                            .flatMap(\.items)
-                                            .first(where: { $0.index == index })?.id else { return }
-                                        withAnimation(.easeInOut(duration: 0.12)) {
-                                            proxy.scrollTo(itemID, anchor: .center)
-                                        }
+                                .onChange(of: viewModel.listWindowsKeyboardScrollRequest) { _ in
+                                    guard let rowID = selectedListWindowRowID(
+                                        in: sections,
+                                        index: viewModel.selectedRowIndex
+                                    ) else { return }
+                                    withAnimation(.easeInOut(duration: 0.12)) {
+                                        proxy.scrollTo(rowID, anchor: .center)
+                                    }
+                                }
+                                .onChange(of: viewModel.listWindowsSnapshotRevision) { _ in
+                                    guard !viewModel.isBottomBarFocused,
+                                          let rowID = selectedListWindowRowID(
+                                            in: sections,
+                                            index: viewModel.selectedRowIndex
+                                          ) else { return }
+                                    withAnimation(.easeInOut(duration: 0.12)) {
+                                        proxy.scrollTo(rowID, anchor: .center)
                                     }
                                 }
                                 .onAppear {
-                                    if let itemID = sections
-                                        .flatMap(\.items)
-                                        .first(where: { $0.index == viewModel.selectedRowIndex })?.id {
-                                        proxy.scrollTo(itemID, anchor: .center)
+                                    if let rowID = selectedListWindowRowID(
+                                        in: sections,
+                                        index: viewModel.selectedRowIndex
+                                    ) {
+                                        proxy.scrollTo(rowID, anchor: .center)
                                     }
                                 }
                             }

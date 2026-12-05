@@ -102,8 +102,8 @@ enum LauncherOptionItem: String, Identifiable {
 
     @Published var searchQuery: String = "" {
         didSet {
-            selectedRowIndex = 0
             isKeyboardSelection = true
+            selectedRowIndex = 0
             isBottomBarFocused = false
         }
     }
@@ -127,10 +127,15 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             synchronizeSelectedBatchWindowID()
             synchronizeSelectedListWindowID()
+            if activeCommand?.type == .listWindows && isKeyboardSelection {
+                listWindowsKeyboardScrollRequest &+= 1
+            }
         }
     }
+    @Published var listWindowsKeyboardScrollRequest: Int = 0
+    @Published var hoveredListWindowID: Int?
     var selectedBatchWindowID: Int?
-    var selectedListWindowID: Int?
+    @Published var selectedListWindowID: Int?
     var selectedListWindowIDAfterStaging: Int?
     var selectedListWindowIndexAfterStaging: Int?
     // Keep the root command identity while a command page is open. The
@@ -147,6 +152,11 @@ enum LauncherOptionItem: String, Identifiable {
             }
         }
         didSet {
+            if activeCommand?.type != .listWindows {
+                hoveredListWindowID = nil
+                pendingLauncherSpaceRefresh?.cancel()
+                pendingLauncherSpaceRefresh = nil
+            }
             searchQuery = ""
             selectedRowIndex = 0
             isKeyboardSelection = true
@@ -167,6 +177,9 @@ enum LauncherOptionItem: String, Identifiable {
             reconcileBatchMoveSelection()
         }
     }
+    @Published var listWindowsSnapshotRevision: Int = 0
+    var dataLoadGeneration: UInt64 = 0
+    var pendingLauncherSpaceRefresh: Task<Void, Never>?
     @Published var isLoadingData: Bool = false
     @Published var isKeyboardSelection: Bool = false
     @Published var isRearrangingSpace: Bool = false
@@ -208,6 +221,9 @@ enum LauncherOptionItem: String, Identifiable {
     // For batch window moves
     @Published var stagedMoves: [Int: BatchStagedAction] = [:] {
         didSet {
+            if activeCommand?.type == .listWindows {
+                reconcileListWindowsSelection()
+            }
             reconcileBatchMoveSelection()
         }
     }

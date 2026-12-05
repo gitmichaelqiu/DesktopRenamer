@@ -166,19 +166,28 @@ struct LauncherStatusLabel: View {
     }
 }
 
-/// A shared selection/hover surface for the primary launcher lists.
-struct LauncherRowSurface: ViewModifier {
+/// A shared selection/hover background for launcher rows.
+struct LauncherRowSurfaceBackground: View {
     let isSelected: Bool
     let isHovered: Bool
     @Environment(\.colorScheme) private var colorScheme
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let colors = ThemeColors(isDark: colorScheme == .dark)
-        content
-            .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? colors.rowSelection : (isHovered ? colors.rowHover : .clear))
-            }
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(isSelected ? colors.rowSelection : (isHovered ? colors.rowHover : .clear))
+    }
+}
+
+/// A shared selection/hover surface for the primary launcher lists.
+struct LauncherRowSurface: ViewModifier {
+    let isSelected: Bool
+    let isHovered: Bool
+
+    func body(content: Content) -> some View {
+        content.background {
+            LauncherRowSurfaceBackground(isSelected: isSelected, isHovered: isHovered)
+        }
     }
 }
 
@@ -327,6 +336,7 @@ struct LauncherRightClickContainer<Content: View>: NSViewRepresentable {
     func updateNSView(_ nsView: LauncherRightClickHostingView, context: Context) {
         nsView.onRightClick = onRightClick
         nsView.rootView = AnyView(content)
+        nsView.configureTransparency()
     }
 }
 
@@ -336,11 +346,13 @@ final class LauncherRightClickHostingView: NSHostingView<AnyView> {
     required init(rootView: AnyView) {
         onRightClick = {}
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     init(rootView: AnyView, onRightClick: @escaping () -> Void) {
         self.onRightClick = onRightClick
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     required init?(coder: NSCoder) {
@@ -349,6 +361,14 @@ final class LauncherRightClickHostingView: NSHostingView<AnyView> {
 
     override func rightMouseDown(with event: NSEvent) {
         onRightClick()
+    }
+
+    override var isOpaque: Bool { false }
+
+    func configureTransparency() {
+        wantsLayer = true
+        layer?.isOpaque = false
+        layer?.backgroundColor = NSColor.clear.cgColor
     }
 }
 
