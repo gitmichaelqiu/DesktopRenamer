@@ -16,9 +16,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "46C0D39E2F1BE635009258EB"
-               BuildableName = "DesktopNameWidgetExtension.appex"
-               BlueprintName = "DesktopNameWidgetExtension"
+               BlueprintIdentifier = "46F34ECC2F4FF81500875507"
+               BuildableName = "DesktopRenamerWidgetExtension.appex"
+               BlueprintName = "DesktopRenamerWidgetExtension"
                ReferencedContainer = "container:DesktopRenamer.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -63,9 +63,9 @@
          RemotePath = "/System/Library/CoreServices/WidgetKit Simulator.app/Contents/MacOS/WidgetKit Simulator">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "46C0D39E2F1BE635009258EB"
-            BuildableName = "DesktopNameWidgetExtension.appex"
-            BlueprintName = "DesktopNameWidgetExtension"
+            BlueprintIdentifier = "46F34ECC2F4FF81500875507"
+            BuildableName = "DesktopRenamerWidgetExtension.appex"
+            BlueprintName = "DesktopRenamerWidgetExtension"
             ReferencedContainer = "container:DesktopRenamer.xcodeproj">
          </BuildableReference>
       </RemoteRunnable>
