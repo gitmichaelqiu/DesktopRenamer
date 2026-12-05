@@ -501,11 +501,6 @@ struct ListAreaView: View {
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 ZStack {
-                                                    LauncherRowSurfaceBackground(
-                                                        isSelected: isSelected,
-                                                        isHovered: isHovered && !viewModel.shouldIgnoreMainListHover
-                                                    )
-
                                                     LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
                                                         viewModel.selectedRowIndex = item.index
                                                         viewModel.showCommandKPanel(isKeyboardInitiated: false)
@@ -546,6 +541,13 @@ struct ListAreaView: View {
                                                     .frame(maxWidth: .infinity)
                                                 }
                                                 .frame(maxWidth: .infinity)
+                                                .overlay {
+                                                    LauncherRowSurfaceBackground(
+                                                        isSelected: isSelected,
+                                                        isHovered: isHovered && !viewModel.shouldIgnoreMainListHover
+                                                    )
+                                                    .allowsHitTesting(false)
+                                                }
                                                 .onHover { isHovered in
                                                     viewModel.updateListWindowHover(
                                                         for: item.window.id,
