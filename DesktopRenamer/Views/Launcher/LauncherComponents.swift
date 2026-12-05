@@ -327,20 +327,25 @@ struct LauncherRightClickContainer<Content: View>: NSViewRepresentable {
     func updateNSView(_ nsView: LauncherRightClickHostingView, context: Context) {
         nsView.onRightClick = onRightClick
         nsView.rootView = AnyView(content)
+        nsView.configureTransparency()
     }
 }
 
 final class LauncherRightClickHostingView: NSHostingView<AnyView> {
     var onRightClick: () -> Void
 
+    override var isOpaque: Bool { false }
+
     required init(rootView: AnyView) {
         onRightClick = {}
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     init(rootView: AnyView, onRightClick: @escaping () -> Void) {
         self.onRightClick = onRightClick
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     required init?(coder: NSCoder) {
@@ -349,6 +354,12 @@ final class LauncherRightClickHostingView: NSHostingView<AnyView> {
 
     override func rightMouseDown(with event: NSEvent) {
         onRightClick()
+    }
+
+    func configureTransparency() {
+        wantsLayer = true
+        layer?.isOpaque = false
+        layer?.backgroundColor = NSColor.clear.cgColor
     }
 }
 
