@@ -298,8 +298,7 @@ struct ListAreaView: View {
     }
 
     private func listWindowRowID(for item: ListWindowsItem) -> String {
-        let stagedAction = viewModel.stagedMoves[item.window.id]
-        return "\(viewModel.listWindowsSnapshotRevision)-\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")"
+        item.id
     }
 
     private func selectedListWindowRowID(
@@ -523,7 +522,6 @@ struct ListAreaView: View {
                                                     && viewModel.selectedListWindowID == item.window.id
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
-                                                let rowID = listWindowRowID(for: item)
                                                 ZStack {
                                                     LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
                                                         viewModel.selectedRowIndex = item.index
@@ -578,10 +576,10 @@ struct ListAreaView: View {
                                                         isHovered: isHovered
                                                     )
                                                 }
-                                                .id(rowID)
                                             }
                                         }
                                     }
+                                    .id(viewModel.listWindowsSnapshotRevision)
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
                                     .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
