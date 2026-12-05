@@ -297,6 +297,21 @@ struct ListAreaView: View {
         ThemeColors(isDark: colorScheme == .dark)
     }
 
+    private func listWindowRowID(for item: ListWindowsItem) -> String {
+        let stagedAction = viewModel.stagedMoves[item.window.id]
+        return "\(viewModel.listWindowsSnapshotRevision)-\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")"
+    }
+
+    private func selectedListWindowRowID(
+        in sections: [ListWindowsSection],
+        index: Int
+    ) -> String? {
+        guard let item = sections.flatMap(\.items).first(where: { $0.index == index }) else {
+            return nil
+        }
+        return listWindowRowID(for: item)
+    }
+
     var body: some View {
         let currentSpaceIDsByDisplay = SpaceHelper.getCurrentSpaceIDsByDisplay()
         let fadeActivationProgress = min(scrollOffset / LauncherLayout.searchBarFadeActivationDistance, 1)
@@ -508,6 +523,7 @@ struct ListAreaView: View {
                                                     && viewModel.selectedListWindowID == item.window.id
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
+                                                let rowID = listWindowRowID(for: item)
                                                 ZStack {
                                                     LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
                                                         viewModel.selectedRowIndex = item.index
@@ -562,7 +578,7 @@ struct ListAreaView: View {
                                                         isHovered: isHovered
                                                     )
                                                 }
-                                                .id("\(viewModel.listWindowsSnapshotRevision)-\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")
+                                                .id(rowID)
                                             }
                                         }
                                     }
@@ -575,19 +591,28 @@ struct ListAreaView: View {
                                 .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.selectedRowIndex) { index in
                                     if viewModel.isKeyboardSelection {
-                                        guard let itemID = sections
-                                            .flatMap(\.items)
-                                            .first(where: { $0.index == index })?.id else { return }
+                                        guard let rowID = selectedListWindowRowID(in: sections, index: index) else { return }
                                         withAnimation(.easeInOut(duration: 0.12)) {
-                                            proxy.scrollTo(itemID, anchor: .center)
+                                            proxy.scrollTo(rowID, anchor: .center)
                                         }
                                     }
                                 }
+                                .onChange(of: viewModel.listWindowsSnapshotRevision) { _ in
+                                    guard viewModel.isKeyboardSelection,
+                                          let rowID = selectedListWindowRowID(
+                                            in: sections,
+                                            index: viewModel.selectedRowIndex
+                                          ) else { return }
+                                    withAnimation(.easeInOut(duration: 0.12)) {
+                                        proxy.scrollTo(rowID, anchor: .center)
+                                    }
+                                }
                                 .onAppear {
-                                    if let itemID = sections
-                                        .flatMap(\.items)
-                                        .first(where: { $0.index == viewModel.selectedRowIndex })?.id {
-                                        proxy.scrollTo(itemID, anchor: .center)
+                                    if let rowID = selectedListWindowRowID(
+                                        in: sections,
+                                        index: viewModel.selectedRowIndex
+                                    ) {
+                                        proxy.scrollTo(rowID, anchor: .center)
                                     }
                                 }
                             }
