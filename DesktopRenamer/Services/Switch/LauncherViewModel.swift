@@ -102,7 +102,6 @@ enum LauncherOptionItem: String, Identifiable {
 
     @Published var searchQuery: String = "" {
         didSet {
-            hoveredListWindowID = nil
             selectedRowIndex = 0
             isKeyboardSelection = true
             isBottomBarFocused = false
