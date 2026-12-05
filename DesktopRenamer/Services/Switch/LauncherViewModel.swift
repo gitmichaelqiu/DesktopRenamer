@@ -150,6 +150,8 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             if activeCommand?.type != .listWindows {
                 hoveredListWindowID = nil
+                pendingLauncherSpaceRefresh?.cancel()
+                pendingLauncherSpaceRefresh = nil
             }
             searchQuery = ""
             selectedRowIndex = 0
@@ -172,6 +174,7 @@ enum LauncherOptionItem: String, Identifiable {
         }
     }
     var dataLoadGeneration: UInt64 = 0
+    var pendingLauncherSpaceRefresh: Task<Void, Never>?
     @Published var isLoadingData: Bool = false
     @Published var isKeyboardSelection: Bool = false
     @Published var isRearrangingSpace: Bool = false

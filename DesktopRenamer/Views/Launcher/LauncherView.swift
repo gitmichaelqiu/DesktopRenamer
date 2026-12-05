@@ -273,6 +273,12 @@ struct LauncherView: View {
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)
+        .onChange(of: spaceManager.currentSpaceUUID) { _ in
+            viewModel.scheduleWindowListRefreshForSpaceContextChange()
+        }
+        .onChange(of: spaceManager.spaceNameDict) { _ in
+            viewModel.scheduleWindowListRefreshForSpaceContextChange()
+        }
         .onHover { isInside in
             if !isInside {
                 viewModel.clearListWindowHover()

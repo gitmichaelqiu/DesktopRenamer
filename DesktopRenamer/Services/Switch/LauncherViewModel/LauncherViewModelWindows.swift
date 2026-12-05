@@ -350,6 +350,31 @@ extension LauncherViewModel {
         }
     }
 
+    /// SpaceManager reconciles active-space changes asynchronously. If the
+    /// launcher opens during that transition, reload its window snapshot after
+    /// the related Space publications settle.
+    func scheduleWindowListRefreshForSpaceContextChange() {
+        guard activeCommand?.type == .listWindows else { return }
+
+        pendingLauncherSpaceRefresh?.cancel()
+        pendingLauncherSpaceRefresh = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: 200_000_000)
+            } catch {
+                return
+            }
+
+            guard let self,
+                  !Task.isCancelled,
+                  self.activeCommand?.type == .listWindows else {
+                return
+            }
+
+            self.pendingLauncherSpaceRefresh = nil
+            self.loadData()
+        }
+    }
+
     func removeApplicationWindowsFromList(pid: Int32) {
         terminatingApplicationPIDs.insert(pid)
         currentWindows.removeAll { $0.pid == pid }
