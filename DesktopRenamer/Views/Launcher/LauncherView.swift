@@ -481,6 +481,7 @@ struct ListAreaView: View {
                         
                     case .listWindows:
                         let sections = viewModel.listWindowsSections
+                        let selectedWindowID = viewModel.selectedWindowForListWindows?.id
                         if sections.isEmpty {
                             EmptyResultsView()
                         } else {
@@ -492,60 +493,39 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
-                                                let shortcutNumber = viewModel.shouldShowCommandNumbersInMainList && item.index < 9
-                                                    ? item.index + 1
-                                                    : nil
+                                                let isSelected = !viewModel.isBottomBarFocused && selectedWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
-                                                // Keep changing selection and shortcut feedback outside the AppKit-hosted row.
-                                                ZStack {
-                                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                        .fill(isSelected ? colors.rowSelection : .clear)
-
-                                                    LauncherRightClickContainer(onRightClick: {
-                                                        viewModel.selectedRowIndex = item.index
-                                                        viewModel.showCommandKPanel(isKeyboardInitiated: false)
-                                                    }) {
-                                                        Group {
-                                                            if let stagedAction {
-                                                                WindowBatchRowView(
-                                                                    window: item.window,
-                                                                    isSelected: isSelected,
-                                                                    isStaged: true,
-                                                                    stagedActionText: stagedAction.actionType.description,
-                                                                    shortcutNumber: shortcutNumber,
-                                                                    showsSelectionSurface: false,
-                                                                    showsCommandNumber: false,
-                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                    hoverResetKey: viewModel.stagedMoves.count
-                                                                )
-                                                            } else {
-                                                                WindowRowView(
-                                                                    window: item.window,
-                                                                    isSelected: isSelected,
-                                                                    shortcutNumber: shortcutNumber,
-                                                                    showsSelectionSurface: false,
-                                                                    showsCommandNumber: false,
-                                                                    ignoresHover: viewModel.shouldIgnoreMainListHover,
-                                                                    hoverResetKey: viewModel.stagedMoves.count
-                                                                )
-                                                            }
-                                                        }
-                                                        .contentShape(Rectangle())
-                                                        .onTapGesture {
-                                                            viewModel.isKeyboardSelection = true
-                                                            viewModel.selectedRowIndex = item.index
-                                                            viewModel.executeRowAction()
-                                                            viewModel.finishPointerAction()
+                                                LauncherRightClickContainer(onRightClick: {
+                                                    viewModel.selectedRowIndex = item.index
+                                                    viewModel.showCommandKPanel(isKeyboardInitiated: false)
+                                                }) {
+                                                    Group {
+                                                        if let stagedAction {
+                                                            WindowBatchRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                isStaged: true,
+                                                                stagedActionText: stagedAction.actionType.description,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
+                                                            )
+                                                        } else {
+                                                            WindowRowView(
+                                                                window: item.window,
+                                                                isSelected: isSelected,
+                                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                ignoresHover: viewModel.shouldIgnoreMainListHover,
+                                                                hoverResetKey: viewModel.stagedMoves.count
+                                                            )
                                                         }
                                                     }
-                                                    .frame(maxWidth: .infinity)
-                                                }
-                                                .overlay(alignment: .trailing) {
-                                                    if let shortcutNumber {
-                                                        LauncherCommandNumberIndicator(number: shortcutNumber)
-                                                            .padding(.trailing, LauncherLayout.rowHorizontalPadding)
-                                                            .allowsHitTesting(false)
+                                                    .contentShape(Rectangle())
+                                                    .onTapGesture {
+                                                        viewModel.isKeyboardSelection = true
+                                                        viewModel.selectedRowIndex = item.index
+                                                        viewModel.executeRowAction()
+                                                        viewModel.finishPointerAction()
                                                     }
                                                 }
                                                 .id("\(item.id)-\(stagedAction?.actionType.description ?? "unstaged")")

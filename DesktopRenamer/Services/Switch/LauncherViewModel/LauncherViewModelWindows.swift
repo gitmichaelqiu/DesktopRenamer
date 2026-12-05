@@ -49,13 +49,21 @@ extension LauncherViewModel {
             }
         }
 
+        // A CGWindowID identifies one window, even if the system snapshot
+        // reports it more than once. Keep row IDs and their global indices
+        // one-to-one so selection and shortcut hints cannot alias later rows.
+        var seenWindowIDs = Set<Int>()
+        let uniqueMatchingWindows = matchingWindows.filter { window in
+            seenWindowIDs.insert(window.id).inserted
+        }
+
         // Keep this order aligned with listWindowsSections, which renders one
         // section per space. Keyboard navigation and row actions use these
         // flattened indices, while the visual selection follows each window ID.
         let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
             ($0.element.id, $0.offset)
         })
-        let displayOrderedWindows = matchingWindows.enumerated()
+        let displayOrderedWindows = uniqueMatchingWindows.enumerated()
             .sorted { left, right in
                 let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
                 let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
