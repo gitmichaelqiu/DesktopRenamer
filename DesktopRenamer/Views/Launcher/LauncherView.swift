@@ -481,6 +481,7 @@ struct ListAreaView: View {
                         
                     case .listWindows:
                         let sections = viewModel.listWindowsSections
+                        let selectedWindowID = viewModel.selectedWindowForListWindows?.id
                         if sections.isEmpty {
                             EmptyResultsView()
                         } else {
@@ -492,7 +493,7 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedListWindowID == item.window.id
+                                                let isSelected = !viewModel.isBottomBarFocused && selectedWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 LauncherRightClickContainer(onRightClick: {
                                                     viewModel.selectedRowIndex = item.index
