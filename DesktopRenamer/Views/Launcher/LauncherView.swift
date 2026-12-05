@@ -589,16 +589,17 @@ struct ListAreaView: View {
                                 }
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
-                                .onChange(of: viewModel.selectedRowIndex) { index in
-                                    if viewModel.isKeyboardSelection {
-                                        guard let rowID = selectedListWindowRowID(in: sections, index: index) else { return }
-                                        withAnimation(.easeInOut(duration: 0.12)) {
-                                            proxy.scrollTo(rowID, anchor: .center)
-                                        }
+                                .onChange(of: viewModel.listWindowsKeyboardScrollRequest) { _ in
+                                    guard let rowID = selectedListWindowRowID(
+                                        in: sections,
+                                        index: viewModel.selectedRowIndex
+                                    ) else { return }
+                                    withAnimation(.easeInOut(duration: 0.12)) {
+                                        proxy.scrollTo(rowID, anchor: .center)
                                     }
                                 }
                                 .onChange(of: viewModel.listWindowsSnapshotRevision) { _ in
-                                    guard viewModel.isKeyboardSelection,
+                                    guard !viewModel.isBottomBarFocused,
                                           let rowID = selectedListWindowRowID(
                                             in: sections,
                                             index: viewModel.selectedRowIndex

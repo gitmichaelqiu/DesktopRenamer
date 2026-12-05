@@ -102,8 +102,8 @@ enum LauncherOptionItem: String, Identifiable {
 
     @Published var searchQuery: String = "" {
         didSet {
-            selectedRowIndex = 0
             isKeyboardSelection = true
+            selectedRowIndex = 0
             isBottomBarFocused = false
         }
     }
@@ -127,8 +127,12 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             synchronizeSelectedBatchWindowID()
             synchronizeSelectedListWindowID()
+            if activeCommand?.type == .listWindows && isKeyboardSelection {
+                listWindowsKeyboardScrollRequest &+= 1
+            }
         }
     }
+    @Published var listWindowsKeyboardScrollRequest: Int = 0
     @Published var hoveredListWindowID: Int?
     var selectedBatchWindowID: Int?
     @Published var selectedListWindowID: Int?
