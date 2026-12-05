@@ -273,6 +273,11 @@ struct LauncherView: View {
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)
+        .onHover { isInside in
+            if !isInside {
+                viewModel.clearListWindowHover()
+            }
+        }
     }
 }
 
@@ -481,7 +486,6 @@ struct ListAreaView: View {
                         
                     case .listWindows:
                         let sections = viewModel.listWindowsSections
-                        let selectedWindowID = viewModel.selectedWindowForListWindows?.id
                         if sections.isEmpty {
                             EmptyResultsView()
                         } else {
@@ -493,9 +497,10 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && selectedWindowID == item.window.id
+                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
+                                                let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
-                                                LauncherRightClickContainer(onRightClick: {
+                                                LauncherRightClickContainer(windowIDForHover: item.window.id, onRightClick: {
                                                     viewModel.selectedRowIndex = item.index
                                                     viewModel.showCommandKPanel(isKeyboardInitiated: false)
                                                 }) {
@@ -507,6 +512,7 @@ struct ListAreaView: View {
                                                                 isStaged: true,
                                                                 stagedActionText: stagedAction.actionType.description,
                                                                 shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                externalHoverState: isHovered,
                                                                 ignoresHover: viewModel.shouldIgnoreMainListHover,
                                                                 hoverResetKey: viewModel.stagedMoves.count
                                                             )
@@ -515,6 +521,7 @@ struct ListAreaView: View {
                                                                 window: item.window,
                                                                 isSelected: isSelected,
                                                                 shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
+                                                                externalHoverState: isHovered,
                                                                 ignoresHover: viewModel.shouldIgnoreMainListHover,
                                                                 hoverResetKey: viewModel.stagedMoves.count
                                                             )

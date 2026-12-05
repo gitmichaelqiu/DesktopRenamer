@@ -167,38 +167,37 @@ extension LauncherViewModel {
     
     var listWindowsSections: [ListWindowsSection] {
         var sections: [ListWindowsSection] = []
-        let windows = filteredWindows
-        
-        var windowToGlobalIndex: [Int: Int] = [:]
-        for (idx, w) in windows.enumerated() {
-            windowToGlobalIndex[w.id] = idx
+        let indexedWindows = filteredWindows.enumerated().map { index, window in
+            ListWindowsItem(window: window, index: index)
         }
 
         let stagedWindows = showWindowsWhenLauncherOpens
-            ? windows.filter { stagedMoves[$0.id] != nil }
+            ? indexedWindows.filter { stagedMoves[$0.window.id] != nil }
             : []
         if !stagedWindows.isEmpty {
             sections.append(ListWindowsSection(
                 id: "staged-actions",
                 title: String(localized: "Staged Actions"),
                 subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
-                items: stagedWindows.map { window in
-                    ListWindowsItem(window: window, index: windowToGlobalIndex[window.id] ?? 0)
-                }
+                items: stagedWindows
             ))
         }
 
         let windowsToGroupBySpace = showWindowsWhenLauncherOpens
-            ? windows.filter { stagedMoves[$0.id] == nil }
-            : windows
-        
-        for space in spacesGroupedByDisplay {
-            let windowsInSpace = windowsToGroupBySpace.filter { $0.space.id == space.id }
+            ? indexedWindows.filter { stagedMoves[$0.window.id] == nil }
+            : indexedWindows
+
+        var sectionSpaces = spacesGroupedByDisplay
+        var includedSpaceIDs = Set(sectionSpaces.map(\.id))
+        for item in indexedWindows where includedSpaceIDs.insert(item.window.space.id).inserted {
+            sectionSpaces.append(item.window.space)
+        }
+
+        for space in sectionSpaces {
+            let windowsInSpace = windowsToGroupBySpace.filter { $0.window.space.id == space.id }
             if windowsInSpace.isEmpty { continue }
-            
-            let items = windowsInSpace.map { w in
-                ListWindowsItem(window: w, index: windowToGlobalIndex[w.id] ?? 0)
-            }
+
+            let items = windowsInSpace
             
             sections.append(ListWindowsSection(
                 id: "space-\(space.id)",

@@ -129,6 +129,7 @@ enum LauncherOptionItem: String, Identifiable {
             synchronizeSelectedListWindowID()
         }
     }
+    @Published var hoveredListWindowID: Int?
     var selectedBatchWindowID: Int?
     var selectedListWindowID: Int?
     var selectedListWindowIDAfterStaging: Int?
@@ -147,6 +148,9 @@ enum LauncherOptionItem: String, Identifiable {
             }
         }
         didSet {
+            if activeCommand?.type != .listWindows {
+                hoveredListWindowID = nil
+            }
             searchQuery = ""
             selectedRowIndex = 0
             isKeyboardSelection = true

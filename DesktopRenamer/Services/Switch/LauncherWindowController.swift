@@ -167,9 +167,28 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             }
 
             self.lastMouseLocation = mouseLocation
-            self.viewModel.handlePointerMovement()
+            self.viewModel.handlePointerMovement(
+                overListWindowID: event.window === panel
+                    ? self.listWindowID(at: event.locationInWindow, in: panel)
+                    : nil
+            )
             return event
         }
+    }
+
+    private func listWindowID(at pointInWindow: NSPoint, in panel: LauncherNSPanel) -> Int? {
+        guard let contentView = panel.contentView else { return nil }
+        var hitView = contentView.hitTest(contentView.convert(pointInWindow, from: nil))
+
+        while let view = hitView {
+            if let rowHost = view as? LauncherRightClickHostingView,
+               let windowID = rowHost.windowIDForHover {
+                return windowID
+            }
+            hitView = view.superview
+        }
+
+        return nil
     }
 
     private func preferredTextField(for panel: LauncherNSPanel) -> FocusTextField? {

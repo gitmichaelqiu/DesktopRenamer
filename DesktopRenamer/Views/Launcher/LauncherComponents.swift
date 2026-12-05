@@ -308,38 +308,46 @@ extension View {
 struct LauncherRightClickContainer<Content: View>: NSViewRepresentable {
     private let content: Content
     private let onRightClick: () -> Void
+    private let windowIDForHover: Int?
 
     init(
+        windowIDForHover: Int? = nil,
         onRightClick: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
         self.content = content()
         self.onRightClick = onRightClick
+        self.windowIDForHover = windowIDForHover
     }
 
     func makeNSView(context: Context) -> LauncherRightClickHostingView {
         LauncherRightClickHostingView(
             rootView: AnyView(content),
-            onRightClick: onRightClick
+            onRightClick: onRightClick,
+            windowIDForHover: windowIDForHover
         )
     }
 
     func updateNSView(_ nsView: LauncherRightClickHostingView, context: Context) {
         nsView.onRightClick = onRightClick
+        nsView.windowIDForHover = windowIDForHover
         nsView.rootView = AnyView(content)
     }
 }
 
 final class LauncherRightClickHostingView: NSHostingView<AnyView> {
     var onRightClick: () -> Void
+    var windowIDForHover: Int?
 
     required init(rootView: AnyView) {
         onRightClick = {}
+        windowIDForHover = nil
         super.init(rootView: rootView)
     }
 
-    init(rootView: AnyView, onRightClick: @escaping () -> Void) {
+    init(rootView: AnyView, onRightClick: @escaping () -> Void, windowIDForHover: Int?) {
         self.onRightClick = onRightClick
+        self.windowIDForHover = windowIDForHover
         super.init(rootView: rootView)
     }
 

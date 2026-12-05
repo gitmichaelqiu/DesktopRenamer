@@ -11,8 +11,13 @@ enum LauncherSearchFieldKind {
 @MainActor
 extension LauncherViewModel {
 
-    func handlePointerMovement() {
+    func handlePointerMovement(overListWindowID windowID: Int?) {
         isKeyboardSelection = false
+        hoveredListWindowID = activeCommand?.type == .listWindows ? windowID : nil
+    }
+
+    func clearListWindowHover() {
+        hoveredListWindowID = nil
     }
 
     func finishPointerAction() {
@@ -300,6 +305,7 @@ extension LauncherViewModel {
 
     func resetForPresentation() {
         cancelPendingFocusRequest()
+        hoveredListWindowID = nil
         searchQuery = ""
         submenuSearchQuery = ""
         spaceBarQuery = ""
