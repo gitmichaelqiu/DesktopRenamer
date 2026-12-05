@@ -50,8 +50,8 @@ extension LauncherViewModel {
         }
 
         // Keep this order aligned with listWindowsSections, which renders one
-        // section per space. selectedRowIndex and the row highlight both use
-        // this flattened order, even when display names are hidden.
+        // section per space. Keyboard navigation and row actions use these
+        // flattened indices, while the visual selection follows each window ID.
         let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
             ($0.element.id, $0.offset)
         })
@@ -260,7 +260,13 @@ extension LauncherViewModel {
     }
     
     func loadData() {
-        guard let manager = AppDelegate.shared.spaceManager else { return }
+        dataLoadGeneration &+= 1
+        let loadGeneration = dataLoadGeneration
+
+        guard let manager = AppDelegate.shared.spaceManager else {
+            isLoadingData = false
+            return
+        }
         isLoadingData = true
         
         let spaces = manager.spaceNameDict
@@ -270,7 +276,7 @@ extension LauncherViewModel {
         }
         
         var displaySpaceNumbers: [String: Int] = [:]
-        self.currentSpaces = spaces.map { space in
+        let loadedSpaces = spaces.map { space in
             let number: Int
             if space.isFullscreen {
                 number = space.num
@@ -291,10 +297,11 @@ extension LauncherViewModel {
             )
         }
 
-        let spaceGroupsByID = Dictionary(uniqueKeysWithValues: currentSpaces.map { ($0.id, $0) })
+        let spaceGroupsByID = Dictionary(uniqueKeysWithValues: loadedSpaces.map { ($0.id, $0) })
         
         // If we are renaming space, pre-fill text
         if activeCommand?.type == .renameCurrentSpace {
+            currentSpaces = loadedSpaces
             renameInputText = manager.getSpaceName(manager.currentSpaceUUID)
             isLoadingData = false
             return
@@ -308,7 +315,10 @@ extension LauncherViewModel {
             let windows = Self.makeWindowEntries(records, spacesByID: spaceGroupsByID)
             
             DispatchQueue.main.async {
+                guard self.dataLoadGeneration == loadGeneration else { return }
+
                 let terminatingPIDs = self.terminatingApplicationPIDs
+                self.currentSpaces = loadedSpaces
                 self.currentWindows = windows.filter { !terminatingPIDs.contains($0.pid) }
                 if self.activeCommand?.type == .listWindows {
                     // A close or quit can remove the selected window while a

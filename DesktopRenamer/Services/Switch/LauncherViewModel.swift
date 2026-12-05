@@ -167,6 +167,7 @@ enum LauncherOptionItem: String, Identifiable {
             reconcileBatchMoveSelection()
         }
     }
+    var dataLoadGeneration: UInt64 = 0
     @Published var isLoadingData: Bool = false
     @Published var isKeyboardSelection: Bool = false
     @Published var isRearrangingSpace: Bool = false
