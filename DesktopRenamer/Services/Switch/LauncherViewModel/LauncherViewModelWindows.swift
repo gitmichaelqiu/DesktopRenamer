@@ -192,14 +192,19 @@ extension LauncherViewModel {
             ? indexedWindows.filter { stagedMoves[$0.window.id] == nil }
             : indexedWindows
 
-        var sectionSpaces = spacesGroupedByDisplay
-        var includedSpaceIDs = Set(sectionSpaces.map(\.id))
+        var includedSpaceIDs = Set<String>()
+        var sectionSpaces = spacesGroupedByDisplay.filter {
+            includedSpaceIDs.insert($0.id).inserted
+        }
         for item in indexedWindows where includedSpaceIDs.insert(item.window.space.id).inserted {
             sectionSpaces.append(item.window.space)
         }
 
+        var includedWindowIDs = Set<Int>()
         for space in sectionSpaces {
-            let windowsInSpace = windowsToGroupBySpace.filter { $0.window.space.id == space.id }
+            let windowsInSpace = windowsToGroupBySpace.filter {
+                $0.window.space.id == space.id && includedWindowIDs.insert($0.window.id).inserted
+            }
             if windowsInSpace.isEmpty { continue }
 
             let items = windowsInSpace
@@ -332,6 +337,7 @@ extension LauncherViewModel {
                 let terminatingPIDs = self.terminatingApplicationPIDs
                 self.currentSpaces = loadedSpaces
                 self.currentWindows = windows.filter { !terminatingPIDs.contains($0.pid) }
+                self.listWindowsSnapshotRevision &+= 1
                 if self.activeCommand?.type == .listWindows {
                     // A close or quit can remove the selected window while a
                     // refresh is in flight. Keeping the old index naturally

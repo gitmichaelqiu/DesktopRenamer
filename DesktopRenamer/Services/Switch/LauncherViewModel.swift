@@ -173,6 +173,7 @@ enum LauncherOptionItem: String, Identifiable {
             reconcileBatchMoveSelection()
         }
     }
+    @Published var listWindowsSnapshotRevision: Int = 0
     var dataLoadGeneration: UInt64 = 0
     var pendingLauncherSpaceRefresh: Task<Void, Never>?
     @Published var isLoadingData: Bool = false
