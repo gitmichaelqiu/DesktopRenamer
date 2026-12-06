@@ -314,6 +314,7 @@ struct ListAreaView: View {
         windowID: Int,
         topVisibleY: CGFloat,
         requiresKeyboardSelection: Bool,
+        animates: Bool,
         proxy: ScrollViewProxy
     ) {
         guard viewModel.selectedListWindowID == windowID,
@@ -323,23 +324,31 @@ struct ListAreaView: View {
         guard let scrollView = listScrollState.scrollView,
               let rowFrame = listScrollState.rowFrames[windowID],
               scrollView.documentView != nil else {
-            withAnimation(.easeInOut(duration: 0.12)) {
-                proxy.scrollTo(rowID)
+            if animates {
+                withAnimation(.easeInOut(duration: 0.12)) {
+                    proxy.scrollTo(rowID)
+                }
+            } else {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    proxy.scrollTo(rowID)
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
                 guard viewModel.selectedListWindowID == windowID,
                       viewModel.stagingWindow == nil,
                       !requiresKeyboardSelection || viewModel.isKeyboardSelection,
                       let rowFrame = listScrollState.rowFrames[windowID] else { return }
-                adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY)
+                adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY, animates: animates)
             }
             return
         }
 
-        adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY)
+        adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY, animates: animates)
     }
 
-    private func adjustListScrollView(toReveal rowFrame: CGRect, topVisibleY: CGFloat) {
+    private func adjustListScrollView(toReveal rowFrame: CGRect, topVisibleY: CGFloat, animates: Bool) {
         guard let scrollView = listScrollState.scrollView,
               let documentView = scrollView.documentView else { return }
 
@@ -363,7 +372,7 @@ struct ListAreaView: View {
         guard abs(targetY - currentOrigin.y) > 0.5 else { return }
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
+            context.duration = animates ? 0.12 : 0
             clipView.animator().setBoundsOrigin(NSPoint(x: currentOrigin.x, y: targetY))
         } completionHandler: {
             scrollView.reflectScrolledClipView(clipView)
@@ -677,12 +686,14 @@ struct ListAreaView: View {
                                             in: sections,
                                             windowID: windowID
                                           ) else { return }
+                                    let animates = listScrollState.shouldAnimateKeyboardScroll()
                                     DispatchQueue.main.async {
                                         revealListWindowIfNeeded(
                                             rowID: rowID,
                                             windowID: windowID,
                                             topVisibleY: topFadeEnd,
                                             requiresKeyboardSelection: true,
+                                            animates: animates,
                                             proxy: proxy
                                         )
                                     }
@@ -700,6 +711,7 @@ struct ListAreaView: View {
                                             windowID: windowID,
                                             topVisibleY: topFadeEnd,
                                             requiresKeyboardSelection: false,
+                                            animates: true,
                                             proxy: proxy
                                         )
                                     }
@@ -716,6 +728,7 @@ struct ListAreaView: View {
                                                 windowID: windowID,
                                                 topVisibleY: topFadeEnd,
                                                 requiresKeyboardSelection: false,
+                                                animates: true,
                                                 proxy: proxy
                                             )
                                         }

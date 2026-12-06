@@ -88,8 +88,17 @@ struct LauncherScrollViewAccessor: NSViewRepresentable {
 
 @MainActor
 final class LauncherListScrollState {
+    private static let keyboardRepeatInterval: TimeInterval = 0.18
+
     weak var scrollView: NSScrollView?
     var rowFrames: [Int: CGRect] = [:]
+    private var lastKeyboardScrollRequestTime: TimeInterval?
+
+    func shouldAnimateKeyboardScroll(at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        defer { lastKeyboardScrollRequestTime = time }
+        guard let lastKeyboardScrollRequestTime else { return true }
+        return time - lastKeyboardScrollRequestTime > Self.keyboardRepeatInterval
+    }
 }
 
 struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
