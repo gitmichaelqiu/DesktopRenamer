@@ -4,6 +4,11 @@ import Combine
 import Cocoa
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+    private enum WidgetSpaceSwitchTarget {
+        case uuid(String)
+        case number(Int)
+    }
+
     static var shared: AppDelegate!
     var spaceManager: SpaceManager!
     var statusBarController: StatusBarController?
@@ -11,6 +16,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var gestureManager: GestureManager!
 
     private var cancellables = Set<AnyCancellable>()
+    private var pendingWidgetSpaceSwitch: WidgetSpaceSwitchTarget?
     var onboardingWindowController: NSWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -60,6 +66,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             )
 
             self.setupHotkeyBindings()
+            self.performPendingWidgetSpaceSwitch()
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
@@ -270,25 +277,46 @@ class AppDelegate: NSObject, NSApplicationDelegate {
               let queryItems = components.queryItems
         else { return }
 
-        // Priority 1: UUID (Unique across all displays)
+        let target: WidgetSpaceSwitchTarget
+        // UUIDs are unique across displays, so prefer them to the legacy number parameter.
         if let uuid = queryItems.first(where: { $0.name == "uuid" })?.value {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                guard let manager = self.spaceManager else { return }
-                if let space = manager.spaceNameDict.first(where: { $0.id == uuid }) {
-                    manager.switchToSpace(space)
-                }
-            }
+            target = .uuid(uuid)
+        } else if let numString = queryItems.first(where: { $0.name == "num" })?.value,
+                  let spaceNum = Int(numString) {
+            target = .number(spaceNum)
+        } else {
             return
         }
 
-        // Fallback to number-based switching if UUID is missing or unavailable (Legacy support).
-        if let numString = queryItems.first(where: { $0.name == "num" })?.value,
-           let spaceNum = Int(numString) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                guard let manager = self.spaceManager else { return }
-                manager.switchToSpace(number: spaceNum)
-            }
+        DispatchQueue.main.async { [weak self] in
+            self?.switchToWidgetSpace(target)
         }
+    }
+
+    private func switchToWidgetSpace(_ target: WidgetSpaceSwitchTarget) {
+        guard let manager = spaceManager else {
+            // The deep link can arrive during the app's deferred startup. Keep
+            // the latest target and dispatch it as soon as SpaceManager is ready.
+            pendingWidgetSpaceSwitch = target
+            return
+        }
+
+        switch target {
+        case .uuid(let uuid):
+            guard let space = manager.spaceNameDict.first(where: { $0.id == uuid }) else { return }
+            manager.switchToSpace(space, forceInstant: true)
+        case .number(let spaceNum):
+            guard let space = manager.spaceNameDict.first(where: {
+                $0.num == spaceNum && $0.displayID == manager.currentDisplayID
+            }) else { return }
+            manager.switchToSpace(space, forceInstant: true)
+        }
+    }
+
+    private func performPendingWidgetSpaceSwitch() {
+        guard let target = pendingWidgetSpaceSwitch else { return }
+        pendingWidgetSpaceSwitch = nil
+        switchToWidgetSpace(target)
     }
 }
 
