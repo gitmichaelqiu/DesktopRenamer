@@ -312,6 +312,7 @@ struct ListAreaView: View {
     private func revealListWindowIfNeeded(
         rowID: String,
         windowID: Int,
+        restoresTop: Bool,
         topVisibleY: CGFloat,
         requiresKeyboardSelection: Bool,
         animates: Bool,
@@ -338,14 +339,40 @@ struct ListAreaView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
                 guard viewModel.selectedListWindowID == windowID,
                       viewModel.stagingWindow == nil,
-                      !requiresKeyboardSelection || viewModel.isKeyboardSelection,
-                      let rowFrame = listScrollState.rowFrames[windowID] else { return }
-                adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY, animates: animates)
+                      !requiresKeyboardSelection || viewModel.isKeyboardSelection else { return }
+                if restoresTop {
+                    scrollListToTop(animates: animates)
+                } else if let rowFrame = listScrollState.rowFrames[windowID] {
+                    adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY, animates: animates)
+                }
             }
             return
         }
 
+        if restoresTop {
+            scrollListToTop(animates: animates)
+            return
+        }
+
         adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY, animates: animates)
+    }
+
+    private func scrollListToTop(animates: Bool) {
+        guard let scrollView = listScrollState.scrollView,
+              let documentView = scrollView.documentView else { return }
+
+        let clipView = scrollView.contentView
+        let currentOrigin = clipView.bounds.origin
+        let maximumScrollY = max(documentView.frame.height - clipView.bounds.height, 0)
+        let targetY = documentView.isFlipped ? 0 : maximumScrollY
+        guard abs(targetY - currentOrigin.y) > 0.5 else { return }
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = animates ? 0.12 : 0
+            clipView.animator().setBoundsOrigin(NSPoint(x: currentOrigin.x, y: targetY))
+        } completionHandler: {
+            scrollView.reflectScrolledClipView(clipView)
+        }
     }
 
     private func adjustListScrollView(toReveal rowFrame: CGRect, topVisibleY: CGFloat, animates: Bool) {
@@ -686,11 +713,13 @@ struct ListAreaView: View {
                                             in: sections,
                                             windowID: windowID
                                           ) else { return }
+                                    let restoresTop = sections.first?.items.first?.window.id == windowID
                                     let animates = listScrollState.shouldAnimateKeyboardScroll()
                                     DispatchQueue.main.async {
                                         revealListWindowIfNeeded(
                                             rowID: rowID,
                                             windowID: windowID,
+                                            restoresTop: restoresTop,
                                             topVisibleY: topFadeEnd,
                                             requiresKeyboardSelection: true,
                                             animates: animates,
@@ -705,10 +734,12 @@ struct ListAreaView: View {
                                             in: sections,
                                             windowID: windowID
                                           ) else { return }
+                                    let restoresTop = sections.first?.items.first?.window.id == windowID
                                     DispatchQueue.main.async {
                                         revealListWindowIfNeeded(
                                             rowID: rowID,
                                             windowID: windowID,
+                                            restoresTop: restoresTop,
                                             topVisibleY: topFadeEnd,
                                             requiresKeyboardSelection: false,
                                             animates: true,
@@ -722,10 +753,12 @@ struct ListAreaView: View {
                                         in: sections,
                                         windowID: windowID
                                     ) {
+                                        let restoresTop = sections.first?.items.first?.window.id == windowID
                                         DispatchQueue.main.async {
                                             revealListWindowIfNeeded(
                                                 rowID: rowID,
                                                 windowID: windowID,
+                                                restoresTop: restoresTop,
                                                 topVisibleY: topFadeEnd,
                                                 requiresKeyboardSelection: false,
                                                 animates: true,
