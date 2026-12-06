@@ -302,11 +302,12 @@ struct ListAreaView: View {
         windowID: Int?
     ) -> String? {
         guard let windowID,
-              let section = sections.first(where: { $0.items.contains(where: { $0.window.id == windowID }) }),
-              let item = section.items.first(where: { $0.window.id == windowID }) else {
+              let item = sections.flatMap(\.items).first(where: { $0.window.id == windowID }) else {
             return nil
         }
-        return listWindowRowID(for: item, in: section)
+        // ForEach exposes item.id as the scroll target. The section-qualified
+        // view ID below is only for refreshing a row as it changes sections.
+        return item.id
     }
 
     private func listWindowRowID(for item: ListWindowsItem, in section: ListWindowsSection) -> String {
