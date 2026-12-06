@@ -520,7 +520,7 @@ struct ListAreaView: View {
                                             
                                             ForEach(section.items) { item in
                                                 let isSelected = !viewModel.isBottomBarFocused
-                                                    && viewModel.selectedListWindowID == item.window.id
+                                                    && viewModel.selectedRowIndex == item.index
                                                 let isHovered = viewModel.hoveredListWindowID == item.window.id
                                                 let stagedAction = viewModel.stagedMoves[item.window.id]
                                                 ZStack {
@@ -629,7 +629,7 @@ struct ListAreaView: View {
                                             ListSectionHeader(title: section.title, subtitle: section.subtitle, isFirst: isFirst)
                                             
                                             ForEach(section.items) { item in
-                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedBatchWindowID == item.windowID
+                                                let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == item.index
                                                 
                                                 switch item {
                                                 case .staged(let move, _):
