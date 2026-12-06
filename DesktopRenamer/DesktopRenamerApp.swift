@@ -362,7 +362,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             level: "info",
             "resolved switch target via \(resolution.method): space=\(resolution.space.id), display=\(resolution.space.displayID), number=\(resolution.space.num)"
         )
-        manager.switchToSpace(resolution.space)
+        // Widget links are direct navigation, so don't inherit the configured
+        // gesture duration that can delay or misdirect a Space switch.
+        manager.switchToSpace(resolution.space, forceInstant: true)
     }
 
     private func resolveWidgetSpace(
