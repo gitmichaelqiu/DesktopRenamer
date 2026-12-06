@@ -31,6 +31,15 @@ struct WidgetSpace: Codable, Identifiable {
     let name: String
     let num: Int
     let displayID: String
+    let persistentID: String?
+
+    init(id: String, name: String, num: Int, displayID: String, persistentID: String? = nil) {
+        self.id = id
+        self.name = name
+        self.num = num
+        self.displayID = displayID
+        self.persistentID = persistentID
+    }
 }
 
 private struct WidgetSnapshot: Codable {
@@ -62,6 +71,19 @@ private enum WidgetSharedData {
     static let spacesDataKey = "widget_spacesData"
     static let snapshotKey = "widget_snapshot"
     static let snapshotFileName = "widget_snapshot.json"
+}
+
+private func widgetSwitchURL(for space: WidgetSpace) -> URL {
+    var components = URLComponents()
+    components.scheme = "desktoprenamer"
+    components.host = "switch"
+    components.queryItems = [
+        URLQueryItem(name: "persistentID", value: space.persistentID),
+        URLQueryItem(name: "uuid", value: space.id),
+        URLQueryItem(name: "num", value: String(space.num)),
+        URLQueryItem(name: "displayID", value: space.displayID)
+    ].filter { $0.value != nil }
+    return components.url ?? URL(string: "desktoprenamer://switch")!
 }
 
 class StandaloneDataFetcher {
@@ -228,7 +250,7 @@ struct DesktopListView: View {
             ForEach(spaces) { space in
                 let isCurrent = space.id == currentUUID
                 
-                Link(destination: URL(string: "desktoprenamer://switch?uuid=\(space.id)") ?? URL(string: "desktoprenamer://switch?num=\(space.num)")!) {
+                Link(destination: widgetSwitchURL(for: space)) {
                     HStack(spacing: 8) {
                         if isConnected {
                             Text("\(space.num)")
@@ -306,7 +328,7 @@ struct SmallLayout: View {
                         ForEach(chunks[chunkIndex]) { space in
                             let isCurrent = space.id == entry.currentUUID
                             
-                            Link(destination: URL(string: "desktoprenamer://switch?uuid=\(space.id)") ?? URL(string: "desktoprenamer://switch?num=\(space.num)")!) {
+                            Link(destination: widgetSwitchURL(for: space)) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 5)
                                         .fill(isCurrent ? Color.blue : Color.primary.opacity(0.1))

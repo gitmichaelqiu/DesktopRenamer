@@ -253,6 +253,7 @@ extension SpaceManager {
         let name: String
         let num: Int
         let displayID: String
+        let persistentID: String?
     }
 
     struct WidgetSnapshot: Codable {
@@ -292,7 +293,8 @@ extension SpaceManager {
                 id: space.id,
                 name: space.customName.isEmpty ? defaultName : space.customName,
                 num: space.num,
-                displayID: space.displayID
+                displayID: space.displayID,
+                persistentID: space.persistentID
             )
         }
 
