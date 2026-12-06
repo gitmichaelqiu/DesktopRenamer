@@ -248,6 +248,17 @@ extension LauncherViewModel {
         }
     }
 
+    func showCommandKPanel(for space: SpaceGroup, isKeyboardInitiated: Bool = false) {
+        guard !isBottomBarFocused else { return }
+
+        submenuSearchQuery = ""
+        isKeyboardSelection = isKeyboardInitiated
+        renameTargetSpace = nil
+        commandKTargetWindow = nil
+        commandKTargetSpace = space
+        commandKSelectedIndex = 0
+    }
+
     func showSelectedSpaceBarActions() {
         guard isBottomBarFocused,
               !isLauncherBusy,

@@ -492,23 +492,28 @@ struct ListAreaView: View {
                                             let space = row.space
                                             let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == i
                                             let isCurrent = currentSpaceIDsByDisplay[space.displayID] == space.id
-                                            SpaceRowView(
-                                                space: space,
-                                                isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
-                                                isSelected: isSelected,
-                                                isCurrent: isCurrent,
-                                                showDisplayName: false,
-                                                shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
-                                                ignoresHover: viewModel.shouldIgnoreMainListHover
-                                            )
-                                                .contentShape(Rectangle())
-                                                .onTapGesture {
-                                                    viewModel.isKeyboardSelection = true
-                                                    viewModel.selectedRowIndex = i
-                                                    viewModel.executeRowAction()
-                                                    viewModel.finishPointerAction()
-                                                }
-                                                .id(space.id)
+                                            LauncherRightClickContainer(onRightClick: {
+                                                viewModel.selectedRowIndex = i
+                                                viewModel.showCommandKPanel(for: space)
+                                            }) {
+                                                SpaceRowView(
+                                                    space: space,
+                                                    isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
+                                                    isSelected: isSelected,
+                                                    isCurrent: isCurrent,
+                                                    showDisplayName: false,
+                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
+                                                    ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                )
+                                                    .contentShape(Rectangle())
+                                                    .onTapGesture {
+                                                        viewModel.isKeyboardSelection = true
+                                                        viewModel.selectedRowIndex = i
+                                                        viewModel.executeRowAction()
+                                                        viewModel.finishPointerAction()
+                                                    }
+                                            }
+                                            .id(space.id)
                                         }
                                     }
                                 }
@@ -561,22 +566,27 @@ struct ListAreaView: View {
                                                 let space = row.space
                                                 let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == i
                                                 let isCurrent = currentSpaceIDsByDisplay[space.displayID] == space.id
-                                                SpaceRowView(
-                                                    space: space,
-                                                    isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
-                                                    isSelected: isSelected,
-                                                    isCurrent: isCurrent,
-                                                    showDisplayName: false,
-                                                    shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
-                                                    ignoresHover: viewModel.shouldIgnoreMainListHover
-                                                )
-                                                    .contentShape(Rectangle())
-                                                    .onTapGesture {
-                                                        viewModel.isKeyboardSelection = true
-                                                        viewModel.selectedRowIndex = i
-                                                        viewModel.executeRowAction()
-                                                        viewModel.finishPointerAction()
-                                                    }
+                                                LauncherRightClickContainer(onRightClick: {
+                                                    viewModel.selectedRowIndex = i
+                                                    viewModel.showCommandKPanel(for: space)
+                                                }) {
+                                                    SpaceRowView(
+                                                        space: space,
+                                                        isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
+                                                        isSelected: isSelected,
+                                                        isCurrent: isCurrent,
+                                                        showDisplayName: false,
+                                                        shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
+                                                        ignoresHover: viewModel.shouldIgnoreMainListHover
+                                                    )
+                                                        .contentShape(Rectangle())
+                                                        .onTapGesture {
+                                                            viewModel.isKeyboardSelection = true
+                                                            viewModel.selectedRowIndex = i
+                                                            viewModel.executeRowAction()
+                                                            viewModel.finishPointerAction()
+                                                        }
+                                                }
                                                     .id(space.id)
                                             }
                                         }
