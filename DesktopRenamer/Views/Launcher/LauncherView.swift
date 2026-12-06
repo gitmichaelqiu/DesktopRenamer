@@ -305,13 +305,7 @@ struct ListAreaView: View {
               let item = sections.flatMap(\.items).first(where: { $0.window.id == windowID }) else {
             return nil
         }
-        // ForEach exposes item.id as the scroll target. The section-qualified
-        // view ID below is only for refreshing a row as it changes sections.
         return item.id
-    }
-
-    private func listWindowRowID(for item: ListWindowsItem, in section: ListWindowsSection) -> String {
-        "\(section.id)-\(item.id)"
     }
 
     private func selectedBatchWindowRowID() -> String? {
@@ -579,7 +573,6 @@ struct ListAreaView: View {
                                                         isHovered: isHovered
                                                     )
                                                 }
-                                                .id(listWindowRowID(for: item, in: section))
                                             }
                                         }
                                     }
