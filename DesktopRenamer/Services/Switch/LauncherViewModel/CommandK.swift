@@ -173,8 +173,7 @@ extension LauncherViewModel {
             case .close: return NSLocalizedString("Close", comment: "")
             case .minimize: return NSLocalizedString("Minimize", comment: "")
             case .hide: return NSLocalizedString("Hide", comment: "")
-            case .unminimize: return NSLocalizedString("Unminimize", comment: "")
-            case .unhide: return NSLocalizedString("Unhide", comment: "")
+            case .unminimize, .unhide: return NSLocalizedString("Restore", comment: "")
             case .enterFullScreen: return NSLocalizedString("Enter Full Screen", comment: "")
             case .exitFullScreen: return NSLocalizedString("Exit Full Screen", comment: "")
             case .quit: return NSLocalizedString("Quit", comment: "")
@@ -627,7 +626,7 @@ extension LauncherViewModel {
             let windowSpaceID = window.space.id
             let isFullscreenWindow = window.space.isFullscreen
             var moveSucceeded = true
-            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .unminimize || actionType == .enterFullScreen || actionType == .exitFullScreen || (actionType == .hide && isFullscreenWindow))
+            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .unminimize || actionType == .unhide || actionType == .enterFullScreen || actionType == .exitFullScreen || (actionType == .hide && isFullscreenWindow))
             DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeActionImmediately: Task started. requiresAX=\(requiresAX), isFullscreenWindow=\(isFullscreenWindow)")
             
             // If the target window is on a different space, switch to its space first so AX APIs can access it.
@@ -712,18 +711,19 @@ extension LauncherViewModel {
                     app.terminate()
                 }
             case .unminimize:
-                let axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                if let axWindow {
-                    moveSucceeded = await setWindowMinimized(false, for: axWindow)
-                } else {
-                    moveSucceeded = false
-                }
+                moveSucceeded = await WindowActionCoordinator.restoreAndFocusWindow(
+                    windowID: window.id,
+                    pid: window.pid,
+                    spaceID: windowSpaceID,
+                    wasMinimized: window.isMinimized
+                )
             case .unhide:
-                if let app = NSRunningApplication(processIdentifier: window.pid) {
-                    moveSucceeded = await setApplicationHidden(false, for: app)
-                } else {
-                    moveSucceeded = false
-                }
+                moveSucceeded = await WindowActionCoordinator.restoreAndFocusWindow(
+                    windowID: window.id,
+                    pid: window.pid,
+                    spaceID: windowSpaceID,
+                    wasMinimized: window.isMinimized
+                )
             case .restoreTo(let space):
                 moveSucceeded = await WindowActionCoordinator.moveWindow(
                     windowID: window.id,
@@ -778,6 +778,8 @@ extension LauncherViewModel {
             // Quitting an app does not require visiting its space, so preserve the
             // user's current space for quit actions.
             if actionType != .quit,
+               actionType != .unminimize,
+               actionType != .unhide,
                let manager = AppDelegate.shared.spaceManager,
                manager.returnToOriginalAfterBatchMove {
                 if !originalSpacesByDisplay.isEmpty {
@@ -849,14 +851,14 @@ extension LauncherViewModel {
             return String(format: String(localized: "Could not quit %@"), appName)
         case .unminimize:
             if succeeded {
-                return String(format: String(localized: "Unminimized %@"), appName)
+                return String(format: String(localized: "Restored %@"), appName)
             }
-            return String(format: String(localized: "Could not unminimize %@"), appName)
+            return String(format: String(localized: "Could not restore %@"), appName)
         case .unhide:
             if succeeded {
-                return String(format: String(localized: "Unhidden %@"), appName)
+                return String(format: String(localized: "Restored %@"), appName)
             }
-            return String(format: String(localized: "Could not unhide %@"), appName)
+            return String(format: String(localized: "Could not restore %@"), appName)
         }
     }
 }

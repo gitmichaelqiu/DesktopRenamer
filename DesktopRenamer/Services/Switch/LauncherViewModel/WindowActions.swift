@@ -339,10 +339,11 @@ extension LauncherViewModel {
                 self.requestLauncherFieldFocus()
             }
 
-            let focused = await WindowActionCoordinator.focusWindow(
+            let focused = await WindowActionCoordinator.restoreAndFocusWindow(
                 windowID: window.id,
                 pid: window.pid,
-                spaceID: window.space.id
+                spaceID: window.space.id,
+                wasMinimized: window.isMinimized
             )
             let message: String
             if focused {

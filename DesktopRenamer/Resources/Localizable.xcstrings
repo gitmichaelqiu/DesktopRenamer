@@ -974,6 +974,16 @@
         }
       }
     },
+    "Could not restore %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法恢复%@"
+          }
+        }
+      }
+    },
     "Could not switch to the selected space." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3194,6 +3204,16 @@
         }
       }
     },
+    "Restore" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        }
+      }
+    },
     "Restore Moved Windows" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3240,6 +3260,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复被锁定移动的窗口 (%d)"
+          }
+        }
+      }
+    },
+    "Restored %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复%@"
           }
         }
       }
