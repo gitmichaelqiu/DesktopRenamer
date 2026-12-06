@@ -173,7 +173,8 @@ extension LauncherViewModel {
             case .close: return NSLocalizedString("Close", comment: "")
             case .minimize: return NSLocalizedString("Minimize", comment: "")
             case .hide: return NSLocalizedString("Hide", comment: "")
-            case .unminimize, .unhide: return NSLocalizedString("Restore", comment: "")
+            case .unminimize: return NSLocalizedString("Unminimize", comment: "")
+            case .unhide: return NSLocalizedString("Unhide", comment: "")
             case .enterFullScreen: return NSLocalizedString("Enter Full Screen", comment: "")
             case .exitFullScreen: return NSLocalizedString("Exit Full Screen", comment: "")
             case .quit: return NSLocalizedString("Quit", comment: "")
@@ -851,14 +852,14 @@ extension LauncherViewModel {
             return String(format: String(localized: "Could not quit %@"), appName)
         case .unminimize:
             if succeeded {
-                return String(format: String(localized: "Restored %@"), appName)
+                return String(format: String(localized: "Unminimized %@"), appName)
             }
-            return String(format: String(localized: "Could not restore %@"), appName)
+            return String(format: String(localized: "Could not unminimize %@"), appName)
         case .unhide:
             if succeeded {
-                return String(format: String(localized: "Restored %@"), appName)
+                return String(format: String(localized: "Unhidden %@"), appName)
             }
-            return String(format: String(localized: "Could not restore %@"), appName)
+            return String(format: String(localized: "Could not unhide %@"), appName)
         }
     }
 }
