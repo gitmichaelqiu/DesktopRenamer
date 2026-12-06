@@ -299,12 +299,18 @@ struct ListAreaView: View {
 
     private func selectedListWindowRowID(
         in sections: [ListWindowsSection],
-        index: Int
+        windowID: Int?
     ) -> String? {
-        guard let item = sections.flatMap(\.items).first(where: { $0.index == index }) else {
+        guard let windowID,
+              let item = sections.flatMap(\.items).first(where: { $0.window.id == windowID }) else {
             return nil
         }
         return item.id
+    }
+
+    private func selectedBatchWindowRowID() -> String? {
+        guard let windowID = viewModel.selectedBatchWindowID else { return nil }
+        return viewModel.batchMoveSelectableItems.first(where: { $0.windowID == windowID })?.id
     }
 
     var body: some View {
@@ -579,10 +585,12 @@ struct ListAreaView: View {
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
                                 .onChange(of: viewModel.listWindowsKeyboardScrollRequest) { _ in
-                                    guard let rowID = selectedListWindowRowID(
-                                        in: sections,
-                                        index: viewModel.selectedRowIndex
-                                    ) else { return }
+                                    guard viewModel.isKeyboardSelection,
+                                          viewModel.stagingWindow == nil,
+                                          let rowID = selectedListWindowRowID(
+                                            in: sections,
+                                            windowID: viewModel.selectedListWindowID
+                                          ) else { return }
                                     withAnimation(.easeInOut(duration: 0.12)) {
                                         proxy.scrollTo(rowID, anchor: .center)
                                     }
@@ -591,7 +599,7 @@ struct ListAreaView: View {
                                     guard !viewModel.isBottomBarFocused,
                                           let rowID = selectedListWindowRowID(
                                             in: sections,
-                                            index: viewModel.selectedRowIndex
+                                            windowID: viewModel.selectedListWindowID
                                           ) else { return }
                                     withAnimation(.easeInOut(duration: 0.12)) {
                                         proxy.scrollTo(rowID, anchor: .center)
@@ -600,7 +608,7 @@ struct ListAreaView: View {
                                 .onAppear {
                                     if let rowID = selectedListWindowRowID(
                                         in: sections,
-                                        index: viewModel.selectedRowIndex
+                                        windowID: viewModel.selectedListWindowID
                                     ) {
                                         proxy.scrollTo(rowID, anchor: .center)
                                     }
@@ -677,19 +685,18 @@ struct ListAreaView: View {
                                 }
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
-                                .onChange(of: viewModel.selectedRowIndex) { index in
-                                    if viewModel.isKeyboardSelection {
-                                        guard viewModel.batchMoveSelectableItems.indices.contains(index) else { return }
-                                        withAnimation(.easeInOut(duration: 0.12)) {
-                                            proxy.scrollTo(viewModel.batchMoveSelectableItems[index].id, anchor: .center)
-                                        }
+                                .onChange(of: viewModel.selectedRowIndex) { _ in
+                                    guard viewModel.isKeyboardSelection,
+                                          viewModel.stagingWindow == nil,
+                                          let rowID = selectedBatchWindowRowID() else { return }
+                                    withAnimation(.easeInOut(duration: 0.12)) {
+                                        proxy.scrollTo(rowID, anchor: .center)
                                     }
                                 }
                                 .onAppear {
                                     DispatchQueue.main.async {
-                                        let items = viewModel.batchMoveSelectableItems
-                                        if items.indices.contains(viewModel.selectedRowIndex) {
-                                            proxy.scrollTo(items[viewModel.selectedRowIndex].id, anchor: .center)
+                                        if let rowID = selectedBatchWindowRowID() {
+                                            proxy.scrollTo(rowID, anchor: .center)
                                         }
                                     }
                                 }

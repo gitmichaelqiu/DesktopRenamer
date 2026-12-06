@@ -127,7 +127,9 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             synchronizeSelectedBatchWindowID()
             synchronizeSelectedListWindowID()
-            if activeCommand?.type == .listWindows && isKeyboardSelection {
+            if activeCommand?.type == .listWindows,
+               stagingWindow == nil,
+               isKeyboardSelection {
                 listWindowsKeyboardScrollRequest &+= 1
             }
         }
@@ -219,14 +221,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
     
     // For batch window moves
-    @Published var stagedMoves: [Int: BatchStagedAction] = [:] {
-        didSet {
-            if activeCommand?.type == .listWindows {
-                reconcileListWindowsSelection()
-            }
-            reconcileBatchMoveSelection()
-        }
-    }
+    @Published var stagedMoves: [Int: BatchStagedAction] = [:]
     @Published var stagingWindow: WindowEntry? = nil
     @Published var isExecutingBatchMove: Bool = false
     var batchExecutionTask: Task<Void, Never>?

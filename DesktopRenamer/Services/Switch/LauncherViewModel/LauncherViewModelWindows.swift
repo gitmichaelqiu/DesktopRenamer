@@ -131,6 +131,7 @@ extension LauncherViewModel {
     /// Keeps the list's visual selection attached to the selected window as
     /// filtering and WindowServer refreshes change the array's indices.
     func synchronizeSelectedListWindowID() {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return
@@ -143,6 +144,7 @@ extension LauncherViewModel {
     }
 
     func reconcileListWindowsSelection(preferredIndex: Int? = nil) {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return

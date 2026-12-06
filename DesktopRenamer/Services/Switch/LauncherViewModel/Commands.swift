@@ -135,16 +135,22 @@ extension LauncherViewModel {
     
     var filteredUnstagedWindows: [WindowEntry] {
         let allUnstaged = currentWindows.filter { stagedMoves[$0.id] == nil }
+        let matchingWindows: [WindowEntry]
         if searchQuery.isEmpty {
-            return allUnstaged
+            matchingWindows = allUnstaged
         } else {
             let query = searchQuery.lowercased()
-            return allUnstaged.filter {
+            matchingWindows = allUnstaged.filter {
                 matchesQuery(query, target: $0.title, pinyin: $0.pinyinTitle) ||
                 matchesQuery(query, target: $0.ownerName, pinyin: $0.pinyinOwnerName) ||
                 matchesQuery(query, target: $0.space.name, pinyin: $0.space.pinyinName)
             }
         }
+
+        // WindowServer can report the same CGWindowID more than once. Keep
+        // batch rows unique so one selected ID cannot highlight multiple rows.
+        var seenWindowIDs = Set<Int>()
+        return matchingWindows.filter { seenWindowIDs.insert($0.id).inserted }
     }
     
     var batchMoveSelectableItems: [BatchMoveItem] {
@@ -159,7 +165,8 @@ extension LauncherViewModel {
         // 2. Unstaged items grouped by space
         let unstaged = filteredUnstagedWindows
         var itemIndex = staged.count
-        for space in spacesGroupedByDisplay {
+        var seenSpaceIDs = Set<String>()
+        for space in spacesGroupedByDisplay where seenSpaceIDs.insert(space.id).inserted {
             let spaceWindows = unstaged.filter { $0.space.id == space.id }
             if spaceWindows.isEmpty { continue }
             for window in spaceWindows {
@@ -174,6 +181,7 @@ extension LauncherViewModel {
     /// Keeps the batch list's visual selection tied to the selected window,
     /// even when staging moves that row into a different section.
     func synchronizeSelectedBatchWindowID() {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .batchMoveWindows else {
             selectedBatchWindowID = nil
             return
@@ -188,6 +196,7 @@ extension LauncherViewModel {
     /// Preserves the selected window when a data refresh or staged-action
     /// mutation changes its index or moves it between sections.
     func reconcileBatchMoveSelection() {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .batchMoveWindows else {
             selectedBatchWindowID = nil
             return
@@ -294,7 +303,8 @@ extension LauncherViewModel {
             return false
         }
         
-        for space in spacesGroupedByDisplay {
+        var seenSpaceIDs = Set<String>()
+        for space in spacesGroupedByDisplay where seenSpaceIDs.insert(space.id).inserted {
             let spaceItems = unstagedItems.filter {
                 if case .unstaged(let window, _) = $0, window.space.id == space.id {
                     return true
