@@ -57,6 +57,41 @@ extension View {
     }
 }
 
+struct LauncherListWindowFramesPreferenceKey: PreferenceKey {
+    static let defaultValue: [Int: CGRect] = [:]
+
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, next in next })
+    }
+}
+
+struct LauncherScrollViewAccessor: NSViewRepresentable {
+    var onResolve: (NSScrollView) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        resolveScrollView(from: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        resolveScrollView(from: nsView)
+    }
+
+    private func resolveScrollView(from view: NSView) {
+        DispatchQueue.main.async {
+            guard let scrollView = view.enclosingScrollView else { return }
+            onResolve(scrollView)
+        }
+    }
+}
+
+@MainActor
+final class LauncherListScrollState {
+    weak var scrollView: NSScrollView?
+    var rowFrames: [Int: CGRect] = [:]
+}
+
 struct LauncherScrollOffsetPreferenceKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
 

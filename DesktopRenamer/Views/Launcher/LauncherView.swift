@@ -292,6 +292,7 @@ struct ListAreaView: View {
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
     @State private var scrollOffset: CGFloat = 0
+    @State private var listScrollState = LauncherListScrollState()
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -306,6 +307,67 @@ struct ListAreaView: View {
             return nil
         }
         return item.id
+    }
+
+    private func revealListWindowIfNeeded(
+        rowID: String,
+        windowID: Int,
+        topVisibleY: CGFloat,
+        requiresKeyboardSelection: Bool,
+        proxy: ScrollViewProxy
+    ) {
+        guard viewModel.selectedListWindowID == windowID,
+              viewModel.stagingWindow == nil,
+              !requiresKeyboardSelection || viewModel.isKeyboardSelection else { return }
+
+        guard let scrollView = listScrollState.scrollView,
+              let rowFrame = listScrollState.rowFrames[windowID],
+              scrollView.documentView != nil else {
+            withAnimation(.easeInOut(duration: 0.12)) {
+                proxy.scrollTo(rowID)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+                guard viewModel.selectedListWindowID == windowID,
+                      viewModel.stagingWindow == nil,
+                      !requiresKeyboardSelection || viewModel.isKeyboardSelection,
+                      let rowFrame = listScrollState.rowFrames[windowID] else { return }
+                adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY)
+            }
+            return
+        }
+
+        adjustListScrollView(toReveal: rowFrame, topVisibleY: topVisibleY)
+    }
+
+    private func adjustListScrollView(toReveal rowFrame: CGRect, topVisibleY: CGFloat) {
+        guard let scrollView = listScrollState.scrollView,
+              let documentView = scrollView.documentView else { return }
+
+        let clipView = scrollView.contentView
+        let safeTop = min(max(topVisibleY, 0), clipView.bounds.height)
+        let safeBottom = max(safeTop, clipView.bounds.height - LauncherLayout.listBottomFadeHeight)
+
+        let viewportDelta: CGFloat
+        if rowFrame.minY < safeTop {
+            viewportDelta = safeTop - rowFrame.minY
+        } else if rowFrame.maxY > safeBottom {
+            viewportDelta = safeBottom - rowFrame.maxY
+        } else {
+            return
+        }
+
+        let currentOrigin = clipView.bounds.origin
+        let scrollDelta = documentView.isFlipped ? -viewportDelta : viewportDelta
+        let maximumScrollY = max(documentView.frame.height - clipView.bounds.height, 0)
+        let targetY = min(max(currentOrigin.y + scrollDelta, 0), maximumScrollY)
+        guard abs(targetY - currentOrigin.y) > 0.5 else { return }
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            clipView.animator().setBoundsOrigin(NSPoint(x: currentOrigin.x, y: targetY))
+        } completionHandler: {
+            scrollView.reflectScrolledClipView(clipView)
+        }
     }
 
     private func selectedBatchWindowRowID() -> String? {
@@ -573,44 +635,90 @@ struct ListAreaView: View {
                                                         isHovered: isHovered
                                                     )
                                                 }
+                                                .background {
+                                                    GeometryReader { geometry in
+                                                        Color.clear.preference(
+                                                            key: LauncherListWindowFramesPreferenceKey.self,
+                                                            value: [
+                                                                item.window.id: geometry.frame(
+                                                                    in: .named(LauncherLayout.listScrollCoordinateSpace)
+                                                                )
+                                                            ]
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                     .id(viewModel.listWindowsSnapshotRevision)
                                     .padding(.horizontal, LauncherLayout.listHorizontalPadding)
                                     .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
-                                    .padding(.bottom, LauncherLayout.bottomBarScrollClearance)
+                                    .padding(.bottom, LauncherLayout.listBottomFadeHeight)
                                     .launcherScrollContentPosition()
+                                    .background(alignment: .topLeading) {
+                                        LauncherScrollViewAccessor { scrollView in
+                                            if listScrollState.scrollView !== scrollView {
+                                                listScrollState.scrollView = scrollView
+                                            }
+                                        }
+                                        .frame(width: 0, height: 0)
+                                    }
                                 }
                                 .scrollIndicators(.hidden)
                                 .launcherScrollOffset { scrollOffset = $0 }
+                                .onPreferenceChange(LauncherListWindowFramesPreferenceKey.self) {
+                                    listScrollState.rowFrames = $0
+                                }
                                 .onChange(of: viewModel.listWindowsKeyboardScrollRequest) { _ in
                                     guard viewModel.isKeyboardSelection,
                                           viewModel.stagingWindow == nil,
+                                          let windowID = viewModel.selectedListWindowID,
                                           let rowID = selectedListWindowRowID(
                                             in: sections,
-                                            windowID: viewModel.selectedListWindowID
+                                            windowID: windowID
                                           ) else { return }
-                                    withAnimation(.easeInOut(duration: 0.12)) {
-                                        proxy.scrollTo(rowID, anchor: .center)
+                                    DispatchQueue.main.async {
+                                        revealListWindowIfNeeded(
+                                            rowID: rowID,
+                                            windowID: windowID,
+                                            topVisibleY: topFadeEnd,
+                                            requiresKeyboardSelection: true,
+                                            proxy: proxy
+                                        )
                                     }
                                 }
                                 .onChange(of: viewModel.listWindowsSnapshotRevision) { _ in
                                     guard !viewModel.isBottomBarFocused,
+                                          let windowID = viewModel.selectedListWindowID,
                                           let rowID = selectedListWindowRowID(
                                             in: sections,
-                                            windowID: viewModel.selectedListWindowID
+                                            windowID: windowID
                                           ) else { return }
-                                    withAnimation(.easeInOut(duration: 0.12)) {
-                                        proxy.scrollTo(rowID, anchor: .center)
+                                    DispatchQueue.main.async {
+                                        revealListWindowIfNeeded(
+                                            rowID: rowID,
+                                            windowID: windowID,
+                                            topVisibleY: topFadeEnd,
+                                            requiresKeyboardSelection: false,
+                                            proxy: proxy
+                                        )
                                     }
                                 }
                                 .onAppear {
-                                    if let rowID = selectedListWindowRowID(
+                                    if let windowID = viewModel.selectedListWindowID,
+                                       let rowID = selectedListWindowRowID(
                                         in: sections,
-                                        windowID: viewModel.selectedListWindowID
+                                        windowID: windowID
                                     ) {
-                                        proxy.scrollTo(rowID, anchor: .center)
+                                        DispatchQueue.main.async {
+                                            revealListWindowIfNeeded(
+                                                rowID: rowID,
+                                                windowID: windowID,
+                                                topVisibleY: topFadeEnd,
+                                                requiresKeyboardSelection: false,
+                                                proxy: proxy
+                                            )
+                                        }
                                     }
                                 }
                             }
