@@ -330,34 +330,39 @@ struct SpacesBottomBar: View {
                             let name = spaceManager.getSpaceName(space.id)
                             let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
                             
-                            Button(action: {
-                                let isOptionPressed = NSEvent.modifierFlags.contains(.option)
-                                if isOptionPressed {
-                                    let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
-                                    if !handled {
-                                        viewModel.closeLauncher()
-                                    }
-                                } else {
-                                    viewModel.executeSwitchToSpaceID(space.id)
-                                }
+                            LauncherRightClickContainer(onRightClick: {
+                                viewModel.selectedSpaceIndex = i
+                                viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
                             }) {
-                                LauncherSpaceName(name: name, isLocked: isLocked)
-                                .modifier(
-                                    BottomBarCapsule(
-                                        isSelected: isSpaceSelected,
-                                        isActive: isCurrent,
-                                        colorScheme: colorScheme,
-                                        isHoverEnabled: !viewModel.isKeyboardSelection,
-                                        isPrimaryAction: isWindowManagementMode
-                                    )
-                                )
-                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
-                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                Button(action: {
+                                    let isOptionPressed = NSEvent.modifierFlags.contains(.option)
+                                    if isOptionPressed {
+                                        let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
+                                        if !handled {
+                                            viewModel.closeLauncher()
+                                        }
+                                    } else {
+                                        viewModel.executeSwitchToSpaceID(space.id)
+                                    }
+                                }) {
+                                    LauncherSpaceName(name: name, isLocked: isLocked)
+                                        .modifier(
+                                            BottomBarCapsule(
+                                                isSelected: isSpaceSelected,
+                                                isActive: isCurrent,
+                                                colorScheme: colorScheme,
+                                                isHoverEnabled: !viewModel.isKeyboardSelection,
+                                                isPrimaryAction: isWindowManagementMode
+                                            )
+                                        )
+                                        .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                        .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                                .focusable(false)
+                                .help(String(localized: "Click to switch, Option+Click to move active window."))
+                                .id(space.id)
                             }
-                            .buttonStyle(PlainButtonStyle())
-                            .focusable(false)
-                            .help(String(localized: "Click to switch, Option+Click to move active window."))
-                            .id(space.id)
                         }
                     }
                     .padding(.leading, LauncherLayout.spaceBarFadeWidth)

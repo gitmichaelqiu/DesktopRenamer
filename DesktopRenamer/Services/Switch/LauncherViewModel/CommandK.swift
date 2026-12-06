@@ -249,14 +249,27 @@ extension LauncherViewModel {
     }
 
     func showCommandKPanel(for space: SpaceGroup, isKeyboardInitiated: Bool = false) {
-        guard !isBottomBarFocused else { return }
-
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
         commandKTargetWindow = nil
         commandKTargetSpace = space
         commandKSelectedIndex = 0
+    }
+
+    func showCommandKPanel(for desktopSpace: DesktopSpace, isKeyboardInitiated: Bool = false) {
+        let space = currentSpaces.first(where: {
+            $0.id == desktopSpace.id && $0.displayID == desktopSpace.displayID
+        }) ?? SpaceGroup(
+            id: desktopSpace.id,
+            name: AppDelegate.shared.spaceManager?.getSpaceName(desktopSpace.id) ?? desktopSpace.customName,
+            displayName: getDisplayName(for: desktopSpace.displayID),
+            num: desktopSpace.num,
+            isFullscreen: desktopSpace.isFullscreen,
+            appPath: desktopSpace.appPath,
+            displayID: desktopSpace.displayID
+        )
+        showCommandKPanel(for: space, isKeyboardInitiated: isKeyboardInitiated)
     }
 
     func showSelectedSpaceBarActions() {
