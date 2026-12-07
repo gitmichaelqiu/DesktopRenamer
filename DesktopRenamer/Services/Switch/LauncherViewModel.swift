@@ -365,6 +365,37 @@ enum LauncherOptionItem: String, Identifiable {
             ?? (displaySpaceIDs.contains(manager.currentSpaceUUID) ? manager.currentSpaceUUID : nil)
     }
 
+    func moveLauncherDisplayGroup(by offset: Int) {
+        guard offset != 0,
+              !isLauncherBusy,
+              let manager = AppDelegate.shared.spaceManager else {
+            return
+        }
+
+        var seenDisplayIDs = Set<String>()
+        let displayIDs = manager.spaceNameDict.compactMap { space -> String? in
+            guard !space.displayID.isEmpty,
+                  seenDisplayIDs.insert(space.displayID).inserted else {
+                return nil
+            }
+            return space.displayID
+        }
+        guard displayIDs.count > 1 else { return }
+
+        let currentDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        guard let currentIndex = displayIDs.firstIndex(of: currentDisplayID) else { return }
+        let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
+        guard destinationIndex != currentIndex else { return }
+
+        isKeyboardSelection = true
+        launcherDisplayID = displayIDs[destinationIndex]
+        refreshLauncherCurrentSpace()
+
+        let spaces = filteredDisplaySpaces
+        selectedSpaceIndex = spaces.firstIndex { $0.id == launcherCurrentSpaceID } ?? 0
+        spaceSelectionScrollRequest &+= 1
+    }
+
     private func launcherDisplaySpaces(using manager: SpaceManager) -> [DesktopSpace] {
         let displayID = launcherDisplayID ?? manager.currentDisplayID
         let displaySpaces = manager.spaceNameDict.filter { $0.displayID == displayID }

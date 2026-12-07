@@ -276,8 +276,12 @@ struct SpacesBottomBar: View {
                         SearchTextField(
                             text: $viewModel.spaceBarQuery,
                             isDark: colors.isDark,
-                            onUpArrow: {},
-                            onDownArrow: {},
+                            onUpArrow: {
+                                viewModel.moveLauncherDisplayGroup(by: -1)
+                            },
+                            onDownArrow: {
+                                viewModel.moveLauncherDisplayGroup(by: 1)
+                            },
                             onLeftArrow: {
                                 viewModel.moveSpaceSelection(by: -1)
                                 return true
