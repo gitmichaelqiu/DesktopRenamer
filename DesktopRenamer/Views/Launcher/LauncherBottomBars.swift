@@ -202,6 +202,7 @@ struct SpacesBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindowManagementMode: Bool = false
 
     private let labelWidth: CGFloat = 56
@@ -240,6 +241,17 @@ struct SpacesBottomBar: View {
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    private var displayGroupTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+
+        let insertionEdge: Edge = viewModel.displayGroupNavigationOffset < 0 ? .top : .bottom
+        let removalEdge: Edge = viewModel.displayGroupNavigationOffset < 0 ? .bottom : .top
+        return .asymmetric(
+            insertion: .move(edge: insertionEdge).combined(with: .opacity),
+            removal: .move(edge: removalEdge).combined(with: .opacity)
+        )
     }
 
     private var launcherOptionsButton: some View {
@@ -331,14 +343,21 @@ struct SpacesBottomBar: View {
                         ForEach(Array(spaces.enumerated()), id: \.element.id) { i, space in
                             let isCurrent = space.id == viewModel.launcherCurrentSpaceID
                             let isSpaceSelected = viewModel.isBottomBarFocused && i == viewModel.selectedSpaceIndex
-                            let name = spaceManager.getSpaceName(space.id)
+                            let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
+                            #if DEBUG
+                            let isSimulatedSpace = viewModel.isSimulatedExternalDisplaySpace(space)
+                            #else
+                            let isSimulatedSpace = false
+                            #endif
                             let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
                             
                             LauncherRightClickContainer(onRightClick: {
+                                guard !isSimulatedSpace else { return }
                                 viewModel.selectedSpaceIndex = i
                                 viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
                             }) {
                                 Button(action: {
+                                    guard !isSimulatedSpace else { return }
                                     let isOptionPressed = NSEvent.modifierFlags.contains(.option)
                                     if isOptionPressed {
                                         let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
@@ -364,13 +383,23 @@ struct SpacesBottomBar: View {
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 .focusable(false)
-                                .help(String(localized: "Click to switch, Option+Click to move active window."))
+                                .help(
+                                    isSimulatedSpace
+                                        ? "Simulated display space for preview only."
+                                        : String(localized: "Click to switch, Option+Click to move active window.")
+                                )
                                 .id(space.id)
                             }
                         }
                     }
                     .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                     .padding(.trailing, 6)
+                    .id(viewModel.launcherDisplayID ?? "space-bar-no-display")
+                    .transition(displayGroupTransition)
+                    .animation(
+                        viewModel.isBottomBarFocused && !reduceMotion ? LauncherAnimation.displayGroup : nil,
+                        value: viewModel.launcherDisplayID
+                    )
                 }
                 .mask(
                     HStack(spacing: 0) {
@@ -401,16 +430,21 @@ struct SpacesBottomBar: View {
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                    let spaces = viewModel.filteredDisplaySpaces
+                    let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
+                        ? spaces[viewModel.selectedSpaceIndex].id
+                        : viewModel.launcherCurrentSpaceID
+                    if let selectedSpaceID {
+                        let anchor: UnitPoint = viewModel.isBottomBarFocused ? .center : .leading
+                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                            scrollProxy.scrollTo(selectedSpaceID, anchor: anchor)
                         }
                     }
                 }
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        withAnimation(.easeInOut(duration: 0.15)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                             scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
@@ -421,7 +455,7 @@ struct SpacesBottomBar: View {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
-                            withAnimation(.easeInOut(duration: 0.15)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                                 scrollProxy.scrollTo(spaceID, anchor: .center)
                             }
                         }
