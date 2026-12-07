@@ -429,7 +429,7 @@ enum LauncherOptionItem: String, Identifiable {
             ?? (displaySpaceIDs.contains(manager.currentSpaceUUID) ? manager.currentSpaceUUID : nil)
     }
 
-    func moveLauncherDisplayGroup(by offset: Int) {
+    func moveLauncherDisplayGroup(by offset: Int, isKeyboardInitiated: Bool = true) {
         guard offset != 0,
               !isLauncherBusy,
               let manager = AppDelegate.shared.spaceManager else {
@@ -444,7 +444,9 @@ enum LauncherOptionItem: String, Identifiable {
         let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
         guard destinationIndex != currentIndex else { return }
 
-        isKeyboardSelection = true
+        if isKeyboardInitiated {
+            isKeyboardSelection = true
+        }
         selectLauncherDisplayGroup(displayIDs[destinationIndex])
     }
 

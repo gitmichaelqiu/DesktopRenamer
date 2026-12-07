@@ -445,6 +445,12 @@ struct SpacesBottomBar: View {
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
                     }
                 )
+                .background {
+                    LauncherSpaceListScrollWheelHandler { direction in
+                        viewModel.moveLauncherDisplayGroup(by: direction, isKeyboardInitiated: false)
+                    }
+                    .allowsHitTesting(false)
+                }
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
