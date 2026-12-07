@@ -331,6 +331,8 @@ struct SpacesBottomBar: View {
                 let selectedDisplayGroupIndex = displayGroups.firstIndex {
                     $0.displayID == selectedDisplayID
                 } ?? 0
+                let displayGroupEdgeFadeFraction =
+                    LauncherLayout.displayGroupEdgeFadeHeight / LauncherLayout.bottomBarControlHeight
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -370,6 +372,7 @@ struct SpacesBottomBar: View {
                                             }
                                         }) {
                                             LauncherSpaceName(name: name, isLocked: isLocked)
+                                                .fixedSize(horizontal: true, vertical: false)
                                                 .modifier(
                                                     BottomBarCapsule(
                                                         isSelected: isSpaceSelected,
@@ -393,6 +396,7 @@ struct SpacesBottomBar: View {
                                     }
                                 }
                             }
+                            .fixedSize(horizontal: true, vertical: false)
                             .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                             .padding(.trailing, 6)
                             .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
@@ -436,24 +440,16 @@ struct SpacesBottomBar: View {
                     }
                 )
                 .mask(
-                    VStack(spacing: 0) {
-                        LinearGradient(
-                            gradient: Gradient(colors: [.clear, .black]),
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: LauncherLayout.displayGroupEdgeFadeHeight)
-
-                        Rectangle()
-                            .fill(Color.black)
-
-                        LinearGradient(
-                            gradient: Gradient(colors: [.black, .clear]),
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: LauncherLayout.displayGroupEdgeFadeHeight)
-                    }
+                    LinearGradient(
+                        gradient: Gradient(stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: displayGroupEdgeFadeFraction),
+                            .init(color: .black, location: 1 - displayGroupEdgeFadeFraction),
+                            .init(color: .clear, location: 1)
+                        ]),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
