@@ -207,7 +207,6 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var spaceSelectionScrollRequest: Int = 0
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
-    @Published private(set) var displayGroupNavigationOffset = 1
     private var commandNumberRevealTask: Task<Void, Never>?
     var focusRequestWorkItem: DispatchWorkItem?
     var focusRequestID = 0
@@ -329,14 +328,23 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var renameInputText: String = ""
     var batchMoveLastSelectedIndex: Int = 0
 
+    var launcherDisplayGroups: [LauncherDisplaySpaceGroup] {
+        guard let manager = AppDelegate.shared.spaceManager else { return [] }
+        let query = spaceBarQuery
+
+        return launcherDisplayGroupIDs(using: manager).map { displayID in
+            let spaces = launcherDisplaySpaces(using: manager, displayID: displayID)
+            let filteredSpaces = query.isEmpty
+                ? spaces
+                : spaces.filter { spaceBarDisplayName(for: $0, using: manager).localizedCaseInsensitiveContains(query) }
+            return LauncherDisplaySpaceGroup(displayID: displayID, spaces: filteredSpaces)
+        }
+    }
+
     var filteredDisplaySpaces: [DesktopSpace] {
         guard let manager = AppDelegate.shared.spaceManager else { return [] }
-        let spaces = launcherDisplaySpaces(using: manager)
-        guard !spaceBarQuery.isEmpty else { return spaces }
-
-        return spaces.filter { space in
-            spaceBarDisplayName(for: space, using: manager).localizedCaseInsensitiveContains(spaceBarQuery)
-        }
+        let displayID = launcherDisplayID ?? manager.currentDisplayID
+        return launcherDisplayGroups.first(where: { $0.displayID == displayID })?.spaces ?? []
     }
 
     func spaceBarDisplayName(for space: DesktopSpace, using manager: SpaceManager) -> String {
@@ -367,7 +375,7 @@ enum LauncherOptionItem: String, Identifiable {
             let targetDisplayID = SpaceHelper.getCursorDisplayID().flatMap { displayID in
                 manager.spaceNameDict.contains { $0.displayID == displayID } ? displayID : nil
             } ?? manager.currentDisplayID
-            selectLauncherDisplayGroup(targetDisplayID, direction: -1)
+            selectLauncherDisplayGroup(targetDisplayID)
         }
 
         objectWillChange.send()
@@ -428,6 +436,19 @@ enum LauncherOptionItem: String, Identifiable {
             return
         }
 
+        let displayIDs = launcherDisplayGroupIDs(using: manager)
+        guard displayIDs.count > 1 else { return }
+
+        let currentDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        guard let currentIndex = displayIDs.firstIndex(of: currentDisplayID) else { return }
+        let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
+        guard destinationIndex != currentIndex else { return }
+
+        isKeyboardSelection = true
+        selectLauncherDisplayGroup(displayIDs[destinationIndex])
+    }
+
+    private func launcherDisplayGroupIDs(using manager: SpaceManager) -> [String] {
         var seenDisplayIDs = Set<String>()
         var displayIDs = manager.spaceNameDict.compactMap { space -> String? in
             guard !space.displayID.isEmpty,
@@ -441,21 +462,12 @@ enum LauncherOptionItem: String, Identifiable {
             displayIDs.append(LauncherDisplaySimulation.displayID)
         }
         #endif
-        guard displayIDs.count > 1 else { return }
-
-        let currentDisplayID = launcherDisplayID ?? manager.currentDisplayID
-        guard let currentIndex = displayIDs.firstIndex(of: currentDisplayID) else { return }
-        let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
-        guard destinationIndex != currentIndex else { return }
-
-        isKeyboardSelection = true
-        selectLauncherDisplayGroup(displayIDs[destinationIndex], direction: offset)
+        return displayIDs
     }
 
-    private func selectLauncherDisplayGroup(_ displayID: String, direction: Int) {
+    private func selectLauncherDisplayGroup(_ displayID: String) {
         guard launcherDisplayID != displayID else { return }
 
-        displayGroupNavigationOffset = direction
         launcherDisplayID = displayID
         refreshLauncherCurrentSpace()
 
@@ -463,9 +475,7 @@ enum LauncherOptionItem: String, Identifiable {
         selectedSpaceIndex = spaces.firstIndex { $0.id == launcherCurrentSpaceID } ?? 0
     }
 
-    private func launcherDisplaySpaces(using manager: SpaceManager) -> [DesktopSpace] {
-        let displayID = launcherDisplayID ?? manager.currentDisplayID
-
+    private func launcherDisplaySpaces(using manager: SpaceManager, displayID: String) -> [DesktopSpace] {
         #if DEBUG
         if isSimulatedExternalDisplayEnabled,
            displayID == LauncherDisplaySimulation.displayID {

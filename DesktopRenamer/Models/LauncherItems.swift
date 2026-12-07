@@ -58,6 +58,13 @@ struct LauncherSpaceDisplaySection: Identifiable {
     var id: String { displayID }
 }
 
+struct LauncherDisplaySpaceGroup: Identifiable {
+    let displayID: String
+    let spaces: [DesktopSpace]
+
+    var id: String { displayID }
+}
+
 struct WindowEntry: Identifiable, Equatable {
     let id: Int // WindowID
     let pid: Int32
