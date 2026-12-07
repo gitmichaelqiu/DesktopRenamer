@@ -408,14 +408,14 @@ struct SpacesBottomBar: View {
                             .opacity(isFocusedDisplayGroup ? 1 : 0.68)
                             .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
                             .animation(
-                                viewModel.isBottomBarFocused && !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
+                                !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
                                 value: isFocusedDisplayGroup
                             )
                         }
                     }
                     .offset(y: displayGroupOffset)
                     .animation(
-                        viewModel.isBottomBarFocused && !reduceMotion ? LauncherAnimation.displayGroup : nil,
+                        !reduceMotion ? LauncherAnimation.displayGroup : nil,
                         value: selectedDisplayGroupIndex
                     )
                 }
