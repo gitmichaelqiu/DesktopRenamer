@@ -174,7 +174,7 @@ struct LauncherSpaceListScrollWheelHandler: NSViewRepresentable {
             let deltaY = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.deltaY
 
             guard event.hasPreciseScrollingDeltas else {
-                onVerticalScroll(deltaY > 0 ? 1 : -1)
+                onVerticalScroll(deltaY > 0 ? -1 : 1)
                 return nil
             }
 
@@ -216,7 +216,7 @@ struct LauncherSpaceListScrollWheelHandler: NSViewRepresentable {
         private func emitPreciseScrollStep() {
             guard !handledPreciseGesture, preciseScrollTotal != 0 else { return }
             handledPreciseGesture = true
-            onVerticalScroll(preciseScrollTotal > 0 ? 1 : -1)
+            onVerticalScroll(preciseScrollTotal > 0 ? -1 : 1)
         }
 
         private func schedulePhaseLessGestureReset() {
