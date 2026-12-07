@@ -86,7 +86,9 @@ enum WindowActionCoordinator {
             axWindow = await waitForAXWindow(windowID: windowID, pid: pid)
         }
 
-        if let axWindow, readWindowMinimizedState(of: axWindow) == true {
+        // Accessibility can fail to expose AXMinimized for a known minimized window.
+        let minimizedState = axWindow.flatMap { readWindowMinimizedState(of: $0) } ?? wasMinimized
+        if minimizedState == true {
             guard await setWindowMinimized(windowID: windowID, pid: pid, minimized: false) else {
                 return false
             }
@@ -648,13 +650,17 @@ enum WindowActionCoordinator {
             return false
         }
 
-        guard AXUIElementSetAttributeValue(
+        if readWindowMinimizedState(of: axWindow) == minimized {
+            return true
+        }
+
+        // AX may report an error even when the window server applies the
+        // change, so verify the resulting state instead of trusting the setter.
+        _ = AXUIElementSetAttributeValue(
             axWindow,
             kAXMinimizedAttribute as CFString,
             minimized as CFTypeRef
-        ) == .success else {
-            return false
-        }
+        )
 
         // Keep polling the same AX element that received the request. A
         // minimized window can temporarily disappear from AXWindows while it
