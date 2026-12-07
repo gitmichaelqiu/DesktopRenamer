@@ -336,11 +336,13 @@ struct SpacesBottomBar: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(displayGroups) { group in
+                            let isFocusedDisplayGroup = group.displayID == selectedDisplayID
+
                             HStack(spacing: 8) {
                                 ForEach(Array(group.spaces.enumerated()), id: \.element.id) { i, space in
                                     let isCurrent = space.id == viewModel.launcherCurrentSpaceID
                                     let isSpaceSelected = viewModel.isBottomBarFocused &&
-                                        group.displayID == selectedDisplayID &&
+                                        isFocusedDisplayGroup &&
                                         i == viewModel.selectedSpaceIndex
                                     let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
                                     #if DEBUG
@@ -394,6 +396,12 @@ struct SpacesBottomBar: View {
                             .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                             .padding(.trailing, 6)
                             .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
+                            .opacity(isFocusedDisplayGroup ? 1 : 0.68)
+                            .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
+                            .animation(
+                                viewModel.isBottomBarFocused && !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
+                                value: isFocusedDisplayGroup
+                            )
                         }
                     }
                     .offset(y: displayGroupOffset)
