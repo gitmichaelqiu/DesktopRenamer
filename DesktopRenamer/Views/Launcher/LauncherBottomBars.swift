@@ -331,8 +331,6 @@ struct SpacesBottomBar: View {
                 let selectedDisplayGroupIndex = displayGroups.firstIndex {
                     $0.displayID == selectedDisplayID
                 } ?? 0
-                let displayGroupEdgeFadeFraction =
-                    LauncherLayout.displayGroupEdgeFadeHeight / LauncherLayout.bottomBarControlHeight
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -438,18 +436,6 @@ struct SpacesBottomBar: View {
                         )
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
                     }
-                )
-                .mask(
-                    LinearGradient(
-                        gradient: Gradient(stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: displayGroupEdgeFadeFraction),
-                            .init(color: .black, location: 1 - displayGroupEdgeFadeFraction),
-                            .init(color: .clear, location: 1)
-                        ]),
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
                 )
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
