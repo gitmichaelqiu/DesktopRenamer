@@ -175,18 +175,21 @@ extension LauncherViewModel {
     var listWindowsSections: [ListWindowsSection] {
         var sections: [ListWindowsSection] = []
         let indexedWindows = filteredWindows.enumerated().map { index, window in
-            ListWindowsItem(window: window, index: index)
+            (index: index, window: window)
         }
 
         let stagedWindows = showWindowsWhenLauncherOpens
             ? indexedWindows.filter { stagedMoves[$0.window.id] != nil }
             : []
         if !stagedWindows.isEmpty {
+            let items = stagedWindows.map {
+                ListWindowsItem(window: $0.window, index: $0.index, sectionID: "staged-actions")
+            }
             sections.append(ListWindowsSection(
                 id: "staged-actions",
                 title: String(localized: "Staged Actions"),
                 subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
-                items: stagedWindows
+                items: items
             ))
         }
 
@@ -206,10 +209,13 @@ extension LauncherViewModel {
             let windowsInSpace = windowsToGroupBySpace.filter { $0.window.space.id == space.id }
             if windowsInSpace.isEmpty { continue }
 
-            let items = windowsInSpace
+            let sectionID = "space-\(space.id)"
+            let items = windowsInSpace.map {
+                ListWindowsItem(window: $0.window, index: $0.index, sectionID: sectionID)
+            }
             
             sections.append(ListWindowsSection(
-                id: "space-\(space.id)",
+                id: sectionID,
                 title: shouldShowDisplayNameForSpaces
                     ? "\(space.displayName) · \(space.name)"
                     : space.name,

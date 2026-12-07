@@ -218,11 +218,12 @@ struct BatchMoveSection: Identifiable {
 struct ListWindowsItem: Identifiable, Equatable {
     let window: WindowEntry
     let index: Int
+    let sectionID: String
 
-    var id: String { "list_window_\(window.id)" }
+    var id: String { "\(sectionID)-list_window_\(window.id)" }
 
     static func == (lhs: ListWindowsItem, rhs: ListWindowsItem) -> Bool {
-        lhs.window.id == rhs.window.id && lhs.index == rhs.index
+        lhs.id == rhs.id && lhs.index == rhs.index
     }
 }
 
