@@ -331,10 +331,7 @@ struct SpacesBottomBar: View {
                 let selectedDisplayGroupIndex = displayGroups.firstIndex {
                     $0.displayID == selectedDisplayID
                 } ?? 0
-                let displayGroupPeekHeight = LauncherLayout.displayGroupRowPeekHeight
-                let displayGroupViewportHeight = LauncherLayout.bottomBarControlHeight + displayGroupPeekHeight * 2
-                let displayGroupOffset = displayGroupPeekHeight -
-                    CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -413,7 +410,7 @@ struct SpacesBottomBar: View {
                         value: selectedDisplayGroupIndex
                     )
                 }
-                .frame(height: displayGroupViewportHeight, alignment: .center)
+                .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
                 .clipped()
                 .mask(
                     HStack(spacing: 0) {
