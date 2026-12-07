@@ -331,7 +331,10 @@ struct SpacesBottomBar: View {
                 let selectedDisplayGroupIndex = displayGroups.firstIndex {
                     $0.displayID == selectedDisplayID
                 } ?? 0
-                let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let displayGroupPeekHeight = LauncherLayout.displayGroupRowPeekHeight
+                let displayGroupViewportHeight = LauncherLayout.bottomBarControlHeight + displayGroupPeekHeight * 2
+                let displayGroupOffset = displayGroupPeekHeight -
+                    CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -410,7 +413,7 @@ struct SpacesBottomBar: View {
                         value: selectedDisplayGroupIndex
                     )
                 }
-                .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
+                .frame(height: displayGroupViewportHeight, alignment: .center)
                 .clipped()
                 .mask(
                     HStack(spacing: 0) {
@@ -433,6 +436,26 @@ struct SpacesBottomBar: View {
                             endPoint: .trailing
                         )
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
+                    }
+                )
+                .mask(
+                    VStack(spacing: 0) {
+                        LinearGradient(
+                            gradient: Gradient(colors: [.clear, .black]),
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: LauncherLayout.displayGroupEdgeFadeHeight)
+
+                        Rectangle()
+                            .fill(Color.black)
+
+                        LinearGradient(
+                            gradient: Gradient(colors: [.black, .clear]),
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: LauncherLayout.displayGroupEdgeFadeHeight)
                     }
                 )
                 .onAppear {
