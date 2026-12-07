@@ -48,6 +48,8 @@ enum LauncherLayout {
     static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
+    static let displayGroupTextFadeDistance: CGFloat = 5
+    static let displayGroupScrollCoordinateSpace = "launcher-display-group-scroll"
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
@@ -463,6 +465,50 @@ struct LauncherSpaceName: View {
                 }
             }
             .padding(.trailing, isLocked ? 6 : 0)
+    }
+}
+
+private struct LauncherViewportFramePreferenceKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        value = nextValue()
+    }
+}
+
+struct LauncherSpaceBarTextEdgeFade: ViewModifier {
+    let coordinateSpace: String
+    let viewportHeight: CGFloat
+    let fadeDistance: CGFloat
+
+    @State private var visibility = 1.0
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(
+                        key: LauncherViewportFramePreferenceKey.self,
+                        value: geometry.frame(in: .named(coordinateSpace))
+                    )
+                }
+            }
+            .onPreferenceChange(LauncherViewportFramePreferenceKey.self) { frame in
+                guard !frame.isEmpty else { return }
+                let nextVisibility = visibility(for: frame)
+                guard abs(nextVisibility - visibility) > 0.001 else { return }
+                visibility = nextVisibility
+            }
+            .opacity(visibility)
+            .transaction { $0.animation = nil }
+    }
+
+    private func visibility(for frame: CGRect) -> Double {
+        guard fadeDistance > 0 else { return 1 }
+
+        let topVisibility = min(max(frame.minY / fadeDistance, 0), 1)
+        let bottomVisibility = min(max((viewportHeight - frame.maxY) / fadeDistance, 0), 1)
+        return Double(min(topVisibility, bottomVisibility))
     }
 }
 

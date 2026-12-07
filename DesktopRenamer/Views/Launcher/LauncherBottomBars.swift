@@ -370,6 +370,13 @@ struct SpacesBottomBar: View {
                                             }
                                         }) {
                                             LauncherSpaceName(name: name, isLocked: isLocked)
+                                                .modifier(
+                                                    LauncherSpaceBarTextEdgeFade(
+                                                        coordinateSpace: LauncherLayout.displayGroupScrollCoordinateSpace,
+                                                        viewportHeight: LauncherLayout.bottomBarControlHeight,
+                                                        fadeDistance: LauncherLayout.displayGroupTextFadeDistance
+                                                    )
+                                                )
                                                 .fixedSize(horizontal: true, vertical: false)
                                                 .modifier(
                                                     BottomBarCapsule(
@@ -413,6 +420,7 @@ struct SpacesBottomBar: View {
                     )
                 }
                 .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
+                .coordinateSpace(name: LauncherLayout.displayGroupScrollCoordinateSpace)
                 .clipped()
                 .mask(
                     HStack(spacing: 0) {
