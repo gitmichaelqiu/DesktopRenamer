@@ -3,7 +3,7 @@ import SwiftUI
 enum LauncherAnimation {
     static let capsule = Animation.spring(response: 0.28, dampingFraction: 0.85)
     static let displayGroup = Animation.interactiveSpring(
-        response: 0.24,
+        response: 0.21,
         dampingFraction: 1,
         blendDuration: 0.06
     )
