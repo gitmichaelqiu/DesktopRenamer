@@ -61,9 +61,11 @@ enum DisplayOrderResolver {
 
         for candidate in topToBottomCandidates {
             let matchingRow = rows.indices.compactMap { rowIndex -> (index: Int, overlap: CGFloat)? in
+                // Require alignment with every row member to avoid chaining
+                // vertically staggered displays into a single row.
                 let overlap = rows[rowIndex].candidates
                     .map { verticalOverlapRatio(candidate.frame, $0.frame) }
-                    .max() ?? 0
+                    .min() ?? 0
                 guard overlap >= minimumRowOverlapRatio else { return nil }
                 return (rowIndex, overlap)
             }.max { lhs, rhs in
