@@ -342,16 +342,6 @@
         }
       }
     },
-    "Activity Period" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动时间范围"
-          }
-        }
-      }
-    },
     "Add an app" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1114,36 +1104,6 @@
         }
       }
     },
-    "Display" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示器"
-          }
-        }
-      }
-    },
-    "Display Arrangement" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示器排列"
-          }
-        }
-      }
-    },
-    "Display order" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示器顺序"
-          }
-        }
-      }
-    },
     "Desktop" : {
       "shouldTranslate" : false
     },
@@ -1286,6 +1246,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器"
+          }
+        }
+      }
+    },
+    "Display Arrangement" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器排列"
+          }
+        }
+      }
+    },
+    "Display order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器顺序"
           }
         }
       }
