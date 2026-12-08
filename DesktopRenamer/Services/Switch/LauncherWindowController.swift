@@ -235,6 +235,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             traceID,
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
+        viewModel.dismissDisplayOrderPreview()
         window?.orderOut(nil)
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
@@ -252,6 +253,17 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
         let isCommandKShortcut = event.keyCode == 40 || characters == "k"
         let isSpaceBarFocused = viewModel.isBottomBarFocused || isSpaceBarTextFieldFirstResponder
+
+        if isSpaceBarFocused,
+           !viewModel.isSubmenuOpen,
+           viewModel.canReorderLauncherDisplayGroups,
+           modifiers.contains(.command),
+           modifiers.contains(.shift),
+           modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+           (event.keyCode == 126 || event.keyCode == 125) {
+            viewModel.moveFocusedDisplayGroupInCustomOrder(by: event.keyCode == 126 ? -1 : 1)
+            return true
+        }
 
         if event.keyCode == 43,
            modifiers.contains(.command),

@@ -208,6 +208,8 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var spaceSelectionScrollRequest: Int = 0
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
+    @Published private(set) var isShowingDisplayOrderPreview = false
+    private var displayOrderPreviewDismissTask: Task<Void, Never>?
     private var commandNumberRevealTask: Task<Void, Never>?
     var focusRequestWorkItem: DispatchWorkItem?
     var focusRequestID = 0
@@ -347,6 +349,23 @@ enum LauncherOptionItem: String, Identifiable {
         }
     }
 
+    var launcherDisplayOrderPreviewGroups: [LauncherDisplaySpaceGroup] {
+        guard let manager = AppDelegate.shared.spaceManager else { return [] }
+        #if DEBUG
+        let displayIDs = launcherDisplayGroupIDs(using: manager).filter {
+            $0 != LauncherDisplaySimulation.displayID
+        }
+        #else
+        let displayIDs = launcherDisplayGroupIDs(using: manager)
+        #endif
+
+        return displayIDs.compactMap { displayID in
+            let spaces = launcherDisplaySpaces(using: manager, displayID: displayID)
+            guard !spaces.isEmpty else { return nil }
+            return LauncherDisplaySpaceGroup(displayID: displayID, spaces: spaces)
+        }
+    }
+
     var filteredDisplaySpaces: [DesktopSpace] {
         guard let manager = AppDelegate.shared.spaceManager else { return [] }
         let displayID = launcherDisplayID ?? manager.currentDisplayID
@@ -456,6 +475,52 @@ enum LauncherOptionItem: String, Identifiable {
             isKeyboardSelection = true
         }
         selectLauncherDisplayGroup(displayIDs[destinationIndex])
+    }
+
+    var canReorderLauncherDisplayGroups: Bool {
+        AppDelegate.shared.spaceManager?.displayOrderMode == .custom
+    }
+
+    func moveFocusedDisplayGroupInCustomOrder(by offset: Int) {
+        guard offset != 0,
+              !isLauncherBusy,
+              !isSubmenuOpen,
+              let manager = AppDelegate.shared.spaceManager,
+              manager.displayOrderMode == .custom else {
+            return
+        }
+
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        let didMove = withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
+            manager.moveCustomDisplay(selectedDisplayID, by: offset)
+        }
+        guard didMove else { return }
+        showDisplayOrderPreview()
+    }
+
+    func dismissDisplayOrderPreview() {
+        displayOrderPreviewDismissTask?.cancel()
+        displayOrderPreviewDismissTask = nil
+        guard isShowingDisplayOrderPreview else { return }
+        withAnimation(.easeOut(duration: 0.16)) {
+            isShowingDisplayOrderPreview = false
+        }
+    }
+
+    private func showDisplayOrderPreview() {
+        displayOrderPreviewDismissTask?.cancel()
+        withAnimation(.easeOut(duration: 0.18)) {
+            isShowingDisplayOrderPreview = true
+        }
+
+        displayOrderPreviewDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(.easeOut(duration: 0.18)) {
+                self.isShowingDisplayOrderPreview = false
+            }
+            self.displayOrderPreviewDismissTask = nil
+        }
     }
 
     private func ensureSelectedDisplayGroupMatchesSpaceBarQuery() {

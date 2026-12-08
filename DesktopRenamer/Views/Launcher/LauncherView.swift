@@ -270,6 +270,12 @@ struct LauncherView: View {
             }
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
+
+            if viewModel.isShowingDisplayOrderPreview {
+                LauncherDisplayOrderPreview(viewModel: viewModel, spaceManager: spaceManager)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .zIndex(2)
+            }
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)
