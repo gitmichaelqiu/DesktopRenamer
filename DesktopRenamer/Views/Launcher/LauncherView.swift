@@ -243,6 +243,12 @@ struct LauncherView: View {
                             }
                             .frame(maxHeight: .infinity)
                             .frame(maxWidth: .infinity)
+                        } else if viewModel.isShowingDisplayOrderPreview,
+                                  viewModel.activeCommand == nil {
+                            LauncherDisplayOrderPreview(viewModel: viewModel, spaceManager: spaceManager)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
                         } else {
                             ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
                                 .frame(maxHeight: .infinity)
@@ -270,12 +276,6 @@ struct LauncherView: View {
             }
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
-
-            if viewModel.isShowingDisplayOrderPreview {
-                LauncherDisplayOrderPreview(viewModel: viewModel, spaceManager: spaceManager)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .zIndex(2)
-            }
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)

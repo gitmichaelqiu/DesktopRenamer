@@ -4,6 +4,7 @@ struct LauncherDisplayOrderPreview: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -17,86 +18,36 @@ struct LauncherDisplayOrderPreview: View {
         viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
     }
 
+    private var selectedDisplayIndex: Int {
+        groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
+    }
+
     var body: some View {
-        let panelShape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "rectangle.3.group")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(colors.textSecondary)
-                    .frame(width: 24)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: String(localized: "Reorder Displays"))
-                        .font(.headline)
-                        .foregroundStyle(colors.textPrimary)
-                    Text(verbatim: String(localized: "Custom"))
-                        .font(.caption)
-                        .foregroundStyle(colors.textTertiary)
+        ScrollView {
+            LazyVStack(spacing: 3) {
+                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                    displayRow(group, index: index)
                 }
-
-                Spacer()
-                Text(verbatim: "\(groups.count)")
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(colors.textSecondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(colors.controlSurface))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            Rectangle()
-                .fill(colors.separator)
-                .frame(height: 1)
-
-            ScrollView {
-                LazyVStack(spacing: 5) {
-                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                        displayRow(group, index: index)
-                    }
-                }
-                .padding(8)
-                .animation(.spring(response: 0.34, dampingFraction: 0.88), value: groups.map(\.displayID))
-            }
-            .frame(maxHeight: 306)
-            .scrollIndicators(.hidden)
-
-            Rectangle()
-                .fill(colors.separator)
-                .frame(height: 1)
-
-            HStack(spacing: 8) {
-                Text(verbatim: String(localized: "Move selected display"))
-                    .font(.caption)
-                    .foregroundStyle(colors.textSecondary)
-
-                Spacer(minLength: 8)
-
-                KeycapView(text: "⌘⇧", isSelected: false, verticalPadding: 0, horizontalPadding: 3)
-                KeycapView(text: "↑", isSelected: false, verticalPadding: 0, horizontalPadding: 3)
-                Text(verbatim: "/")
-                    .font(.caption)
-                    .foregroundStyle(colors.textTertiary)
-                KeycapView(text: "↓", isSelected: false, verticalPadding: 0, horizontalPadding: 3)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, LauncherLayout.listHorizontalPadding)
+            .padding(.top, LauncherLayout.listTopPaddingWithSearchOverlay)
+            .padding(.bottom, LauncherLayout.listBottomFadeHeight)
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88),
+                value: groups.map(\.displayID)
+            )
         }
-        .frame(width: 620)
-        .background(colors.bottomBarBg, in: panelShape)
-        .launcherFrosted(in: panelShape)
-        .overlay {
-            panelShape.stroke(colors.border, lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.12), radius: 24, y: 12)
-        .padding(20)
-        .transition(.opacity.combined(with: .scale(scale: 0.975)))
+        .scrollIndicators(.hidden)
+        .launcherEdgeFade(
+            topFadeEnd: LauncherLayout.listTopPaddingWithSearchOverlay,
+            bottom: LauncherLayout.listBottomFadeHeight
+        )
     }
 
     private func displayRow(_ group: LauncherDisplaySpaceGroup, index: Int) -> some View {
         let isSelected = group.displayID == selectedDisplayID
+        let focusDistance = min(abs(index - selectedDisplayIndex), 3)
+        let rowOpacity = 1 - Double(focusDistance) * 0.12
         let rowShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
         return HStack(alignment: .top, spacing: 10) {
@@ -107,10 +58,12 @@ struct LauncherDisplayOrderPreview: View {
                 .background(Circle().fill(isSelected ? colors.rowSelection : colors.controlSurface))
 
             VStack(alignment: .leading, spacing: 7) {
-                Text(verbatim: viewModel.getDisplayName(for: group.displayID))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? colors.textPrimary : colors.textSecondary)
-                    .lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(verbatim: viewModel.getDisplayName(for: group.displayID))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isSelected ? colors.textPrimary : colors.textSecondary)
+                        .lineLimit(1)
+                }
 
                 LauncherDisplayOrderSpaceFlow(horizontalSpacing: 5, verticalSpacing: 5) {
                     ForEach(group.spaces) { space in
@@ -133,16 +86,22 @@ struct LauncherDisplayOrderPreview: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             rowShape.fill(isSelected ? colors.rowSelection : .clear)
         }
         .overlay {
             if isSelected {
-                rowShape.stroke(Color.accentColor.opacity(0.45), lineWidth: 1)
+                rowShape.stroke(Color.accentColor.opacity(0.32), lineWidth: 1)
             }
         }
+        .opacity(rowOpacity)
+        .blur(radius: CGFloat(focusDistance) * 0.32)
+        .animation(
+            reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88),
+            value: index
+        )
     }
 }
 
