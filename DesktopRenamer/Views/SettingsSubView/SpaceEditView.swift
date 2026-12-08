@@ -11,19 +11,15 @@ struct SpaceEditView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     SettingsSection("Display Arrangement") {
                         SettingsRow("Display order", helperText: displayOrderHelperText) {
-                            Picker(
-                                "Display order",
+                            SettingsTabPicker(
                                 selection: Binding(
                                     get: { spaceManager.displayOrderMode },
                                     set: { spaceManager.setDisplayOrderMode($0) }
-                                )
-                            ) {
-                                Text("Automatic").tag(DisplayOrderMode.automatic)
-                                Text("Custom").tag(DisplayOrderMode.custom)
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .frame(width: 140)
+                                ),
+                                options: DisplayOrderMode.allCases,
+                                title: { $0.localizedTitle },
+                                accessibilityLabel: "Display order"
+                            )
                         }
                     }
 

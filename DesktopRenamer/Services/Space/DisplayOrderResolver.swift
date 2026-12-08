@@ -5,6 +5,13 @@ enum DisplayOrderMode: String, CaseIterable, Identifiable {
     case custom
 
     var id: String { rawValue }
+
+    var localizedTitle: String {
+        switch self {
+        case .automatic: String(localized: "Automatic")
+        case .custom: String(localized: "Custom")
+        }
+    }
 }
 
 enum DisplayOrderResolver {

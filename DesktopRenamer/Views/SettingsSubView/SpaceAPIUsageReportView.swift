@@ -8,13 +8,6 @@ enum SpaceAPIUsageRange: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: LocalizedStringKey {
-        switch self {
-        case .last24Hours: "Last 24 hours"
-        case .last7Days: "Last 7 days"
-        }
-    }
-
     var localizedTitle: String {
         switch self {
         case .last24Hours: String(localized: "Last 24 hours")
@@ -41,77 +34,12 @@ struct SpaceAPIUsageRangePicker: View {
     @Binding var selection: SpaceAPIUsageRange
 
     var body: some View {
-        if #available(macOS 26.0, *) {
-            SpaceAPIUsageRangeNativeControl(selection: $selection)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Activity period")
-        } else {
-            picker.pickerStyle(.segmented)
-        }
-    }
-
-    private var picker: some View {
-        Picker("Activity Period", selection: $selection) {
-            ForEach(SpaceAPIUsageRange.allCases) { range in
-                Text(range.title).tag(range)
-            }
-        }
-        .labelsHidden()
-    }
-}
-
-@available(macOS 26.0, *)
-private struct SpaceAPIUsageRangeNativeControl: NSViewRepresentable {
-    @Binding var selection: SpaceAPIUsageRange
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(selection: $selection)
-    }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl()
-        control.segmentCount = SpaceAPIUsageRange.allCases.count
-        control.trackingMode = .selectOne
-        control.segmentStyle = .automatic
-        control.controlSize = .regular
-        control.borderShape = .capsule
-        control.segmentDistribution = .fit
-
-        if #available(macOS 27.0, *) {
-            control.role = .tabs
-        }
-
-        for (index, range) in SpaceAPIUsageRange.allCases.enumerated() {
-            control.setLabel(range.localizedTitle, forSegment: index)
-            control.setTag(index, forSegment: index)
-        }
-
-        control.target = context.coordinator
-        control.action = #selector(Coordinator.selectionChanged(_:))
-        control.selectedSegment = selectedIndex
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.selection = $selection
-        control.selectedSegment = selectedIndex
-    }
-
-    private var selectedIndex: Int {
-        SpaceAPIUsageRange.allCases.firstIndex(of: selection) ?? 0
-    }
-
-    final class Coordinator: NSObject {
-        var selection: Binding<SpaceAPIUsageRange>
-
-        init(selection: Binding<SpaceAPIUsageRange>) {
-            self.selection = selection
-        }
-
-        @objc func selectionChanged(_ sender: NSSegmentedControl) {
-            guard SpaceAPIUsageRange.allCases.indices.contains(sender.selectedSegment) else { return }
-            selection.wrappedValue = SpaceAPIUsageRange.allCases[sender.selectedSegment]
-        }
+        SettingsTabPicker(
+            selection: $selection,
+            options: SpaceAPIUsageRange.allCases,
+            title: { $0.localizedTitle },
+            accessibilityLabel: "Activity period"
+        )
     }
 }
 
