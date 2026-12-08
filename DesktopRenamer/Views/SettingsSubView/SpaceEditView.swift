@@ -10,9 +10,9 @@ struct SpaceEditView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     SettingsSection("Display Arrangement") {
-                        SettingsRow("Display order") {
+                        SettingsRow("Display order", helperText: displayOrderHelperText) {
                             Picker(
-                                "",
+                                "Display order",
                                 selection: Binding(
                                     get: { spaceManager.displayOrderMode },
                                     set: { spaceManager.setDisplayOrderMode($0) }
@@ -22,28 +22,41 @@ struct SpaceEditView: View {
                                 Text("Custom").tag(DisplayOrderMode.custom)
                             }
                             .labelsHidden()
-                            .pickerStyle(.segmented)
-                            .frame(width: 190)
+                            .pickerStyle(.menu)
+                            .frame(width: 140)
                         }
+                    }
 
-                        Text(displayOrderDescription)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 10)
-                            .padding(.bottom, 8)
+                    if spaceManager.displayOrderMode == .custom {
+                        SettingsSection(nil) {
+                            VStack(spacing: 0) {
+                                HStack(spacing: 10) {
+                                    Color.clear.frame(width: 16)
+                                    Text("#").frame(width: 30, alignment: .leading)
+                                    Color.clear.frame(width: 20)
+                                    Text("Display")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
 
-                        if spaceManager.displayOrderMode == .custom {
-                            Divider().padding(.horizontal, 10)
-                            if customDisplayRows.isEmpty {
-                                Text("No displays connected")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(10)
-                            } else {
-                                displayOrderRows(customDisplayRows)
+                                Divider()
+
+                                if customDisplayRows.isEmpty {
+                                    Text("No displays connected")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(10)
+                                } else {
+                                    displayOrderRows(customDisplayRows)
+                                }
                             }
+                            .settingsVisibilityTransition()
                         }
+                        .settingsVisibilityTransition()
                     }
 
                     SettingsSection("Space Arrangement") {
@@ -111,13 +124,8 @@ struct SpaceEditView: View {
         }
     }
 
-    private var displayOrderDescription: LocalizedStringKey {
-        switch spaceManager.displayOrderMode {
-        case .automatic:
-            return "Displays are grouped by screen row, ordered top to bottom, then left to right."
-        case .custom:
-            return "Drag to reorder displays. New displays are added to the end; disconnected displays keep their saved position."
-        }
+    private var displayOrderHelperText: LocalizedStringKey {
+        "Automatic sorts by screen position. In Custom mode, drag connected displays to reorder them. New displays go to the end; disconnected displays keep their saved place."
     }
 
     private func displayOrderRows(_ displays: [DisplayArrangementItem]) -> some View {
@@ -152,8 +160,13 @@ struct SpaceEditView: View {
                     .accessibilityLabel("Drag to rearrange")
                 Text("\(index + 1)")
                     .font(.system(.body, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .frame(width: 30, alignment: .leading)
+                Image(systemName: "display")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.primary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
                 Text(display.name)
                     .font(.body)
                     .fontWeight(.medium)
@@ -162,6 +175,7 @@ struct SpaceEditView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
+            .frame(minHeight: 36)
 
             if !isLast {
                 Divider().padding(.leading, 12)
@@ -175,6 +189,11 @@ struct SpaceEditView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .frame(width: 16)
+            Image(systemName: "display")
+                .font(.system(size: 14))
+                .foregroundStyle(.primary)
+                .frame(width: 20)
+                .accessibilityHidden(true)
             Text(display.name)
                 .font(.body)
                 .fontWeight(.medium)
@@ -183,7 +202,7 @@ struct SpaceEditView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .frame(minWidth: 320, alignment: .leading)
+        .frame(minWidth: 320, minHeight: 36, alignment: .leading)
         .contentShape(.dragPreview, Rectangle())
     }
     
