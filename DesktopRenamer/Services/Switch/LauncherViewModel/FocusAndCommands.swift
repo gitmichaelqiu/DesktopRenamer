@@ -290,6 +290,32 @@ extension LauncherViewModel {
 
         executeSwitchToSpaceID(space.id)
     }
+
+    func executeSpaceBarNumberShortcut(_ number: Int, movesWindow: Bool) {
+        guard !isLauncherBusy,
+              isBottomBarFocused,
+              !isSubmenuOpen,
+              (1...9).contains(number) else {
+            return
+        }
+
+        let spaces = filteredDisplaySpaces
+        let index = number - 1
+        guard spaces.indices.contains(index) else { return }
+        let space = spaces[index]
+
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(space) else { return }
+        #endif
+
+        if movesWindow {
+            if !movePreviouslyActiveWindow(toSpaceID: space.id) {
+                closeLauncher()
+            }
+        } else {
+            executeSwitchToSpaceID(space.id)
+        }
+    }
     
     func closeLauncher() {
         cancelPendingFocusRequest()

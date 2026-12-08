@@ -369,19 +369,30 @@ struct SpacesBottomBar: View {
                                                 viewModel.executeSwitchToSpaceID(space.id)
                                             }
                                         }) {
-                                            LauncherSpaceName(name: name, isLocked: isLocked)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                                .modifier(
-                                                    BottomBarCapsule(
-                                                        isSelected: isSpaceSelected,
-                                                        isActive: isCurrent,
-                                                        colorScheme: colorScheme,
-                                                        isHoverEnabled: !viewModel.isKeyboardSelection,
-                                                        isPrimaryAction: isWindowManagementMode
-                                                    )
+                                            HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
+                                                LauncherSpaceName(name: name, isLocked: isLocked)
+
+                                                if viewModel.shouldShowCommandNumbersInSpaceBar && i < 9 {
+                                                    LauncherCommandNumberIndicator(number: i + 1)
+                                                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                                                }
+                                            }
+                                            .fixedSize(horizontal: true, vertical: false)
+                                            .animation(
+                                                reduceMotion ? nil : .easeOut(duration: 0.16),
+                                                value: viewModel.shouldShowCommandNumbersInSpaceBar
+                                            )
+                                            .modifier(
+                                                BottomBarCapsule(
+                                                    isSelected: isSpaceSelected,
+                                                    isActive: isCurrent,
+                                                    colorScheme: colorScheme,
+                                                    isHoverEnabled: !viewModel.isKeyboardSelection,
+                                                    isPrimaryAction: isWindowManagementMode
                                                 )
-                                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
-                                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                            )
+                                            .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                            .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                                         }
                                         .buttonStyle(PlainButtonStyle())
                                         .focusable(false)
