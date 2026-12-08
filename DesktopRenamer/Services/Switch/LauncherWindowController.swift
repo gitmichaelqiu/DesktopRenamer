@@ -236,6 +236,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
         viewModel.dismissDisplayOrderPreview()
+        LauncherDisplayOrderOverlayController.shared.dismiss()
         window?.orderOut(nil)
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
