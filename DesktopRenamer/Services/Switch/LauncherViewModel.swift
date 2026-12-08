@@ -318,6 +318,10 @@ enum LauncherOptionItem: String, Identifiable {
         showCommandNumbers && isSubmenuOpen
     }
 
+    var shouldShowCommandNumbersInSpaceBar: Bool {
+        showCommandNumbers && isBottomBarFocused && !isSubmenuOpen
+    }
+
     var shouldIgnoreMainListHover: Bool {
         isKeyboardSelection || isSubmenuOpen
     }

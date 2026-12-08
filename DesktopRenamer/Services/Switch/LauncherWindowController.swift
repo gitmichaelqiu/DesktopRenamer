@@ -31,7 +31,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         126, // Up arrow
     ]
 
-    private static let launcherRowNumberKeyCodes: Set<UInt16> = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+    private static let launcherNumberByKeyCode: [UInt16: Int] = [
+        18: 1, 19: 2, 20: 3, 21: 4, 23: 5,
+        22: 6, 26: 7, 28: 8, 25: 9,
+    ]
+    private static let launcherRowNumberKeyCodes: Set<UInt16> = Set(launcherNumberByKeyCode.keys)
     
     let viewModel = LauncherViewModel()
     
@@ -263,6 +267,18 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let isCommandOnlyShortcut = modifiers.contains(.command) &&
             modifiers.subtracting([.command, .numericPad, .function]).isEmpty
 
+        if isSpaceBarFocused,
+           !viewModel.isSubmenuOpen,
+           modifiers.contains(.command),
+           modifiers.subtracting([.command, .option, .numericPad, .function]).isEmpty,
+           let number = Self.launcherShortcutNumber(for: event) {
+            viewModel.executeSpaceBarNumberShortcut(
+                number,
+                movesWindow: modifiers.contains(.option)
+            )
+            return true
+        }
+
         if isSpaceBarFocused, isCommandOnlyShortcut, isCommandKShortcut {
             if viewModel.isCommandKPanelOpen {
                 viewModel.commandKTargetWindow = nil
@@ -351,12 +367,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
 
-        let numberByKeyCode: [UInt16: Int] = [
-            18: 1, 19: 2, 20: 3, 21: 4, 23: 5,
-            22: 6, 26: 7, 28: 8, 25: 9,
-        ]
-        guard let number = numberByKeyCode[event.keyCode]
-                ?? (characters.count == 1 ? Int(characters) : nil),
+        guard let number = Self.launcherShortcutNumber(for: event),
               (1...9).contains(number) else {
             return false
         }
@@ -380,6 +391,20 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeNthRowAction(number - 1)
         }
         return true
+    }
+
+    private static func launcherShortcutNumber(for event: NSEvent) -> Int? {
+        if let number = launcherNumberByKeyCode[event.keyCode] {
+            return number
+        }
+
+        guard let characters = event.charactersIgnoringModifiers,
+              characters.count == 1,
+              let number = Int(characters),
+              (1...9).contains(number) else {
+            return nil
+        }
+        return number
     }
 
     private var isSpaceBarTextFieldFirstResponder: Bool {
