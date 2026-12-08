@@ -335,7 +335,7 @@ struct SpacesBottomBar: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(displayGroups) { group in
+                        ForEach(Array(displayGroups.enumerated()), id: \.element.id) { groupIndex, group in
                             let isFocusedDisplayGroup = group.displayID == selectedDisplayID
 
                             HStack(spacing: 8) {
@@ -370,13 +370,6 @@ struct SpacesBottomBar: View {
                                             }
                                         }) {
                                             LauncherSpaceName(name: name, isLocked: isLocked)
-                                                .modifier(
-                                                    LauncherSpaceBarTextEdgeFade(
-                                                        coordinateSpace: LauncherLayout.displayGroupScrollCoordinateSpace,
-                                                        viewportHeight: LauncherLayout.bottomBarControlHeight,
-                                                        fadeDistance: LauncherLayout.displayGroupTextFadeDistance
-                                                    )
-                                                )
                                                 .fixedSize(horizontal: true, vertical: false)
                                                 .modifier(
                                                     BottomBarCapsule(
@@ -411,6 +404,15 @@ struct SpacesBottomBar: View {
                                 !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
                                 value: isFocusedDisplayGroup
                             )
+                            .modifier(
+                                LauncherSpaceBarEdgeFade(
+                                    groupIndex: groupIndex,
+                                    selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
+                                    rowHeight: LauncherLayout.bottomBarControlHeight,
+                                    viewportHeight: LauncherLayout.bottomBarControlHeight,
+                                    fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance
+                                )
+                            )
                         }
                     }
                     .offset(y: displayGroupOffset)
@@ -420,7 +422,6 @@ struct SpacesBottomBar: View {
                     )
                 }
                 .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
-                .coordinateSpace(name: LauncherLayout.displayGroupScrollCoordinateSpace)
                 .clipped()
                 .mask(
                     HStack(spacing: 0) {

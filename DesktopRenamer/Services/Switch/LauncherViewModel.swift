@@ -130,6 +130,7 @@ enum LauncherOptionItem: String, Identifiable {
         didSet {
             selectedSpaceIndex = 0
             isKeyboardSelection = true
+            ensureSelectedDisplayGroupMatchesSpaceBarQuery()
             if isBottomBarFocused {
                 spaceSelectionScrollRequest += 1
             }
@@ -332,11 +333,12 @@ enum LauncherOptionItem: String, Identifiable {
         guard let manager = AppDelegate.shared.spaceManager else { return [] }
         let query = spaceBarQuery
 
-        return launcherDisplayGroupIDs(using: manager).map { displayID in
+        return launcherDisplayGroupIDs(using: manager).compactMap { displayID in
             let spaces = launcherDisplaySpaces(using: manager, displayID: displayID)
             let filteredSpaces = query.isEmpty
                 ? spaces
                 : spaces.filter { spaceBarDisplayName(for: $0, using: manager).localizedCaseInsensitiveContains(query) }
+            guard !filteredSpaces.isEmpty else { return nil }
             return LauncherDisplaySpaceGroup(displayID: displayID, spaces: filteredSpaces)
         }
     }
@@ -378,6 +380,7 @@ enum LauncherOptionItem: String, Identifiable {
             selectLauncherDisplayGroup(targetDisplayID)
         }
 
+        ensureSelectedDisplayGroupMatchesSpaceBarQuery()
         objectWillChange.send()
     }
     #endif
@@ -403,6 +406,7 @@ enum LauncherOptionItem: String, Identifiable {
             launcherDisplayID = manager.currentDisplayID
         }
         refreshLauncherCurrentSpace()
+        ensureSelectedDisplayGroupMatchesSpaceBarQuery()
     }
 
     func refreshLauncherCurrentSpace() {
@@ -436,7 +440,7 @@ enum LauncherOptionItem: String, Identifiable {
             return
         }
 
-        let displayIDs = launcherDisplayGroupIDs(using: manager)
+        let displayIDs = launcherDisplayGroups.map(\.displayID)
         guard displayIDs.count > 1 else { return }
 
         let currentDisplayID = launcherDisplayID ?? manager.currentDisplayID
@@ -448,6 +452,17 @@ enum LauncherOptionItem: String, Identifiable {
             isKeyboardSelection = true
         }
         selectLauncherDisplayGroup(displayIDs[destinationIndex])
+    }
+
+    private func ensureSelectedDisplayGroupMatchesSpaceBarQuery() {
+        guard let manager = AppDelegate.shared.spaceManager,
+              let firstGroup = launcherDisplayGroups.first else {
+            return
+        }
+
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        guard !launcherDisplayGroups.contains(where: { $0.displayID == selectedDisplayID }) else { return }
+        selectLauncherDisplayGroup(firstGroup.displayID)
     }
 
     private func launcherDisplayGroupIDs(using manager: SpaceManager) -> [String] {
