@@ -478,12 +478,60 @@ enum LauncherOptionItem: String, Identifiable {
             }
             return space.displayID
         }
+        displayIDs = launcherDisplayIDsWithDisplaysAboveMainFirst(displayIDs)
         #if DEBUG
         if isSimulatedExternalDisplayEnabled {
             displayIDs.append(LauncherDisplaySimulation.displayID)
         }
         #endif
         return displayIDs
+    }
+
+    private func launcherDisplayIDsWithDisplaysAboveMainFirst(_ displayIDs: [String]) -> [String] {
+        guard displayIDs.count > 1,
+              let mainDisplayID = SpaceHelper.getMainDisplayUUID() else {
+            return displayIDs
+        }
+
+        let isMainDisplay: (String) -> Bool = { displayID in
+            displayID.caseInsensitiveCompare(mainDisplayID) == .orderedSame
+                || displayID.caseInsensitiveCompare("Main") == .orderedSame
+        }
+        guard displayIDs.contains(where: isMainDisplay) else { return displayIDs }
+
+        var screenFramesByDisplayID: [String: CGRect] = [:]
+        for screen in NSScreen.screens {
+            guard let screenNumber = screen.deviceDescription[
+                NSDeviceDescriptionKey("NSScreenNumber")
+            ] as? NSNumber,
+                  let displayID = SpaceHelper.displayUUID(for: screenNumber.uint32Value) else {
+                continue
+            }
+            screenFramesByDisplayID[displayID] = screen.frame
+        }
+
+        guard let mainFrame = screenFramesByDisplayID[mainDisplayID] else { return displayIDs }
+
+        // AppKit screen coordinates increase upward, so a higher midpoint means a display is above the main display.
+        let displaysAboveMain = displayIDs.enumerated().compactMap {
+            index, displayID -> (index: Int, id: String, midY: CGFloat)? in
+            guard !isMainDisplay(displayID),
+                  let frame = screenFramesByDisplayID[displayID.uppercased()],
+                  frame.midY > mainFrame.midY else {
+                return nil
+            }
+            return (index, displayID, frame.midY)
+        }.sorted { lhs, rhs in
+            lhs.midY == rhs.midY ? lhs.index < rhs.index : lhs.midY > rhs.midY
+        }
+
+        guard !displaysAboveMain.isEmpty else { return displayIDs }
+
+        let displayIDsAboveMain = Set(displaysAboveMain.map(\.id))
+        var orderedDisplayIDs = displayIDs.filter { !displayIDsAboveMain.contains($0) }
+        guard let mainIndex = orderedDisplayIDs.firstIndex(where: isMainDisplay) else { return displayIDs }
+        orderedDisplayIDs.insert(contentsOf: displaysAboveMain.map(\.id), at: mainIndex)
+        return orderedDisplayIDs
     }
 
     private func selectLauncherDisplayGroup(_ displayID: String) {
