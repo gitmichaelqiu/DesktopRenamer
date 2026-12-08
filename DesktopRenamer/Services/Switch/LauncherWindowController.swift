@@ -31,14 +31,16 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         126, // Up arrow
     ]
 
-    private static let launcherRowNumberKeyCodes: Set<UInt16> = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+    private static let launcherNumberByKeyCode: [UInt16: Int] = [
+        18: 1, 19: 2, 20: 3, 21: 4, 23: 5,
+        22: 6, 26: 7, 28: 8, 25: 9,
+    ]
+    private static let launcherRowNumberKeyCodes: Set<UInt16> = Set(launcherNumberByKeyCode.keys)
     
     let viewModel = LauncherViewModel()
     
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
-    private var mouseMovedMonitor: Any?
-    private var lastMouseLocation: NSPoint?
     private var isHiding = false
     
     init() {
@@ -153,23 +155,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
             return focusedTextField.handleKeyEquivalent(event) ? nil : event
         }
-
-        mouseMovedMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
-            guard let self,
-                  let panel = self.window as? LauncherNSPanel,
-                  panel.isKeyWindow else {
-                return event
-            }
-
-            let mouseLocation = NSEvent.mouseLocation
-            guard self.lastMouseLocation != mouseLocation else {
-                return event
-            }
-
-            self.lastMouseLocation = mouseLocation
-            self.viewModel.handlePointerMovement()
-            return event
-        }
     }
 
     private func preferredTextField(for panel: LauncherNSPanel) -> FocusTextField? {
@@ -197,9 +182,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         if let monitor = keyDownMonitor {
             NSEvent.removeMonitor(monitor)
         }
-        if let monitor = mouseMovedMonitor {
-            NSEvent.removeMonitor(monitor)
-        }
     }
     
     func show() {
@@ -215,8 +197,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         
         // Center on screen with cursor
         centerOnActiveScreen()
-        lastMouseLocation = NSEvent.mouseLocation
-        
         // Reset state
         viewModel.resetForPresentation()
         viewModel.prepareDisplayContextForPresentation(cursorDisplayID: SpaceHelper.getCursorDisplayID())
@@ -256,7 +236,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
         window?.orderOut(nil)
-        lastMouseLocation = nil
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
         viewModel.previouslyActiveWindow = nil
@@ -287,6 +266,18 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
         let isCommandOnlyShortcut = modifiers.contains(.command) &&
             modifiers.subtracting([.command, .numericPad, .function]).isEmpty
+
+        if isSpaceBarFocused,
+           !viewModel.isSubmenuOpen,
+           modifiers.contains(.command),
+           modifiers.subtracting([.command, .option, .numericPad, .function]).isEmpty,
+           let number = Self.launcherShortcutNumber(for: event) {
+            viewModel.executeSpaceBarNumberShortcut(
+                number,
+                movesWindow: modifiers.contains(.option)
+            )
+            return true
+        }
 
         if isSpaceBarFocused, isCommandOnlyShortcut, isCommandKShortcut {
             if viewModel.isCommandKPanelOpen {
@@ -376,12 +367,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
 
-        let numberByKeyCode: [UInt16: Int] = [
-            18: 1, 19: 2, 20: 3, 21: 4, 23: 5,
-            22: 6, 26: 7, 28: 8, 25: 9,
-        ]
-        guard let number = numberByKeyCode[event.keyCode]
-                ?? (characters.count == 1 ? Int(characters) : nil),
+        guard let number = Self.launcherShortcutNumber(for: event),
               (1...9).contains(number) else {
             return false
         }
@@ -405,6 +391,20 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeNthRowAction(number - 1)
         }
         return true
+    }
+
+    private static func launcherShortcutNumber(for event: NSEvent) -> Int? {
+        if let number = launcherNumberByKeyCode[event.keyCode] {
+            return number
+        }
+
+        guard let characters = event.charactersIgnoringModifiers,
+              characters.count == 1,
+              let number = Int(characters),
+              (1...9).contains(number) else {
+            return nil
+        }
+        return number
     }
 
     private var isSpaceBarTextFieldFirstResponder: Bool {

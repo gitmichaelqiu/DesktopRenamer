@@ -58,6 +58,13 @@ struct LauncherSpaceDisplaySection: Identifiable {
     var id: String { displayID }
 }
 
+struct LauncherDisplaySpaceGroup: Identifiable {
+    let displayID: String
+    let spaces: [DesktopSpace]
+
+    var id: String { displayID }
+}
+
 struct WindowEntry: Identifiable, Equatable {
     let id: Int // WindowID
     let pid: Int32
@@ -218,11 +225,12 @@ struct BatchMoveSection: Identifiable {
 struct ListWindowsItem: Identifiable, Equatable {
     let window: WindowEntry
     let index: Int
+    let sectionID: String
 
-    var id: String { "list_window_\(window.id)" }
+    var id: String { "\(sectionID)-list_window_\(window.id)" }
 
     static func == (lhs: ListWindowsItem, rhs: ListWindowsItem) -> Bool {
-        lhs.window.id == rhs.window.id && lhs.index == rhs.index
+        lhs.id == rhs.id && lhs.index == rhs.index
     }
 }
 

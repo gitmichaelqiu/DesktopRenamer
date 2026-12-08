@@ -213,6 +213,9 @@ class SpaceManager: ObservableObject {
         
         refreshConnectedDisplays()
         startPeriodicSpaceLayoutCheck()
+        // Publish the initial widget snapshot after the first live-space scan.
+        // The widget can be requested before any user-driven space change.
+        refreshSpaceState()
     }
     
     @discardableResult

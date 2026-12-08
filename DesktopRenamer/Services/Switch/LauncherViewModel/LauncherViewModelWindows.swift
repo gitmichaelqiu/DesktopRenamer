@@ -49,13 +49,21 @@ extension LauncherViewModel {
             }
         }
 
+        // A CGWindowID identifies one window, even if the system snapshot
+        // reports it more than once. Keep row IDs and their global indices
+        // one-to-one so selection and shortcut hints cannot alias later rows.
+        var seenWindowIDs = Set<Int>()
+        let uniqueMatchingWindows = matchingWindows.filter { window in
+            seenWindowIDs.insert(window.id).inserted
+        }
+
         // Keep this order aligned with listWindowsSections, which renders one
-        // section per space. selectedRowIndex and the row highlight both use
-        // this flattened order, even when display names are hidden.
+        // section per space. Keyboard navigation and row actions use these
+        // flattened indices, while the visual selection follows each window ID.
         let spaceOrder = Dictionary(uniqueKeysWithValues: spacesGroupedByDisplay.enumerated().map {
             ($0.element.id, $0.offset)
         })
-        let displayOrderedWindows = matchingWindows.enumerated()
+        let displayOrderedWindows = uniqueMatchingWindows.enumerated()
             .sorted { left, right in
                 let leftSpaceOrder = spaceOrder[left.element.space.id] ?? Int.max
                 let rightSpaceOrder = spaceOrder[right.element.space.id] ?? Int.max
@@ -81,6 +89,11 @@ extension LauncherViewModel {
     
     var selectedWindowForListWindows: WindowEntry? {
         let windows = filteredWindows
+        if let selectedListWindowID,
+           let window = windows.first(where: { $0.id == selectedListWindowID }) {
+            return window
+        }
+
         let index = selectedRowIndex
         guard index >= 0 && index < windows.count else { return nil }
         return windows[index]
@@ -118,6 +131,7 @@ extension LauncherViewModel {
     /// Keeps the list's visual selection attached to the selected window as
     /// filtering and WindowServer refreshes change the array's indices.
     func synchronizeSelectedListWindowID() {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return
@@ -130,6 +144,7 @@ extension LauncherViewModel {
     }
 
     func reconcileListWindowsSelection(preferredIndex: Int? = nil) {
+        guard stagingWindow == nil else { return }
         guard activeCommand?.type == .listWindows else {
             selectedListWindowID = nil
             return
@@ -159,41 +174,48 @@ extension LauncherViewModel {
     
     var listWindowsSections: [ListWindowsSection] {
         var sections: [ListWindowsSection] = []
-        let windows = filteredWindows
-        
-        var windowToGlobalIndex: [Int: Int] = [:]
-        for (idx, w) in windows.enumerated() {
-            windowToGlobalIndex[w.id] = idx
+        let indexedWindows = filteredWindows.enumerated().map { index, window in
+            (index: index, window: window)
         }
 
         let stagedWindows = showWindowsWhenLauncherOpens
-            ? windows.filter { stagedMoves[$0.id] != nil }
+            ? indexedWindows.filter { stagedMoves[$0.window.id] != nil }
             : []
         if !stagedWindows.isEmpty {
+            let items = stagedWindows.map {
+                ListWindowsItem(window: $0.window, index: $0.index, sectionID: "staged-actions")
+            }
             sections.append(ListWindowsSection(
                 id: "staged-actions",
                 title: String(localized: "Staged Actions"),
                 subtitle: String(format: String(localized: "%lld items"), stagedWindows.count),
-                items: stagedWindows.map { window in
-                    ListWindowsItem(window: window, index: windowToGlobalIndex[window.id] ?? 0)
-                }
+                items: items
             ))
         }
 
         let windowsToGroupBySpace = showWindowsWhenLauncherOpens
-            ? windows.filter { stagedMoves[$0.id] == nil }
-            : windows
-        
-        for space in spacesGroupedByDisplay {
-            let windowsInSpace = windowsToGroupBySpace.filter { $0.space.id == space.id }
+            ? indexedWindows.filter { stagedMoves[$0.window.id] == nil }
+            : indexedWindows
+
+        var includedSpaceIDs = Set<String>()
+        var sectionSpaces = spacesGroupedByDisplay.filter {
+            includedSpaceIDs.insert($0.id).inserted
+        }
+        for item in indexedWindows where includedSpaceIDs.insert(item.window.space.id).inserted {
+            sectionSpaces.append(item.window.space)
+        }
+
+        for space in sectionSpaces {
+            let windowsInSpace = windowsToGroupBySpace.filter { $0.window.space.id == space.id }
             if windowsInSpace.isEmpty { continue }
-            
-            let items = windowsInSpace.map { w in
-                ListWindowsItem(window: w, index: windowToGlobalIndex[w.id] ?? 0)
+
+            let sectionID = "space-\(space.id)"
+            let items = windowsInSpace.map {
+                ListWindowsItem(window: $0.window, index: $0.index, sectionID: sectionID)
             }
             
             sections.append(ListWindowsSection(
-                id: "space-\(space.id)",
+                id: sectionID,
                 title: shouldShowDisplayNameForSpaces
                     ? "\(space.displayName) · \(space.name)"
                     : space.name,
@@ -260,7 +282,13 @@ extension LauncherViewModel {
     }
     
     func loadData() {
-        guard let manager = AppDelegate.shared.spaceManager else { return }
+        dataLoadGeneration &+= 1
+        let loadGeneration = dataLoadGeneration
+
+        guard let manager = AppDelegate.shared.spaceManager else {
+            isLoadingData = false
+            return
+        }
         isLoadingData = true
         
         let spaces = manager.spaceNameDict
@@ -270,7 +298,7 @@ extension LauncherViewModel {
         }
         
         var displaySpaceNumbers: [String: Int] = [:]
-        self.currentSpaces = spaces.map { space in
+        let loadedSpaces = spaces.map { space in
             let number: Int
             if space.isFullscreen {
                 number = space.num
@@ -291,10 +319,11 @@ extension LauncherViewModel {
             )
         }
 
-        let spaceGroupsByID = Dictionary(uniqueKeysWithValues: currentSpaces.map { ($0.id, $0) })
+        let spaceGroupsByID = Dictionary(uniqueKeysWithValues: loadedSpaces.map { ($0.id, $0) })
         
         // If we are renaming space, pre-fill text
         if activeCommand?.type == .renameCurrentSpace {
+            currentSpaces = loadedSpaces
             renameInputText = manager.getSpaceName(manager.currentSpaceUUID)
             isLoadingData = false
             return
@@ -308,8 +337,12 @@ extension LauncherViewModel {
             let windows = Self.makeWindowEntries(records, spacesByID: spaceGroupsByID)
             
             DispatchQueue.main.async {
+                guard self.dataLoadGeneration == loadGeneration else { return }
+
                 let terminatingPIDs = self.terminatingApplicationPIDs
+                self.currentSpaces = loadedSpaces
                 self.currentWindows = windows.filter { !terminatingPIDs.contains($0.pid) }
+                self.listWindowsSnapshotRevision &+= 1
                 if self.activeCommand?.type == .listWindows {
                     // A close or quit can remove the selected window while a
                     // refresh is in flight. Keeping the old index naturally
@@ -325,6 +358,31 @@ extension LauncherViewModel {
                 }
                 self.isLoadingData = false
             }
+        }
+    }
+
+    /// SpaceManager reconciles active-space changes asynchronously. If the
+    /// launcher opens during that transition, reload its window snapshot after
+    /// the related Space publications settle.
+    func scheduleWindowListRefreshForSpaceContextChange() {
+        guard activeCommand?.type == .listWindows else { return }
+
+        pendingLauncherSpaceRefresh?.cancel()
+        pendingLauncherSpaceRefresh = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: 200_000_000)
+            } catch {
+                return
+            }
+
+            guard let self,
+                  !Task.isCancelled,
+                  self.activeCommand?.type == .listWindows else {
+                return
+            }
+
+            self.pendingLauncherSpaceRefresh = nil
+            self.loadData()
         }
     }
 

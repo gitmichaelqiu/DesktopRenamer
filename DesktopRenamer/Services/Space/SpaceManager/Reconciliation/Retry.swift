@@ -253,10 +253,26 @@ extension SpaceManager {
         let name: String
         let num: Int
         let displayID: String
+        let persistentID: String?
+    }
+
+    struct WidgetSnapshot: Codable {
+        let spaceName: String
+        let spaceNumber: Int
+        let isDesktop: Bool
+        let spaces: [WidgetSpace]
+        let currentUUID: String
     }
 
     private func performWidgetUpdate() {
-        guard let defaults = UserDefaults(suiteName: SpaceManager.appGroupId) else { return }
+        guard !currentSpaceUUID.isEmpty, !spaceNameDict.isEmpty else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "info",
+                "Skipped widget update because the live space snapshot is not ready"
+            )
+            return
+        }
         
         let name = getSpaceName(currentSpaceUUID)
         let num = getSpaceNum(currentSpaceUUID)
@@ -277,25 +293,51 @@ extension SpaceManager {
                 id: space.id,
                 name: space.customName.isEmpty ? defaultName : space.customName,
                 num: space.num,
-                displayID: space.displayID
+                displayID: space.displayID,
+                persistentID: space.persistentID
             )
         }
-        
-        if let data = try? JSONEncoder().encode(widgetSpaces) {
-            defaults.set(data, forKey: "widget_spacesData")
+
+        guard !widgetSpaces.isEmpty else { return }
+
+        let snapshot = WidgetSnapshot(
+            spaceName: name,
+            spaceNumber: num,
+            isDesktop: isDesktop,
+            spaces: widgetSpaces,
+            currentUUID: currentSpaceUUID
+        )
+        guard let snapshotData = try? JSONEncoder().encode(snapshot) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not encode the shared space snapshot"
+            )
+            return
         }
-        
-        // Some simple fields for basic widgets to use
-        let allSpaceNames = sortedSpaces.map { space in
-            if !space.customName.isEmpty { return space.customName }
-            return space.isFullscreen ? (space.appName ?? "Fullscreen") : "\(space.num)"
+
+        guard let containerURL = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: SpaceManager.appGroupId
+        ) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not open the App Group container"
+            )
+            return
         }
-        defaults.set(allSpaceNames, forKey: "widget_allSpaces")
-        
-        defaults.set(name, forKey: "widget_spaceName")
-        defaults.set(num, forKey: "widget_spaceNum")
-        defaults.set(isDesktop, forKey: "widget_isDesktop")
-        defaults.set(currentSpaceUUID, forKey: "widget_currentSpaceUUID")
+
+        let snapshotURL = containerURL.appendingPathComponent("widget_snapshot.json", isDirectory: false)
+        do {
+            try snapshotData.write(to: snapshotURL, options: .atomic)
+        } catch {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "error",
+                "Widget update could not write the shared snapshot: \(error.localizedDescription)"
+            )
+            return
+        }
 
         WidgetCenter.shared.reloadAllTimelines()
     }

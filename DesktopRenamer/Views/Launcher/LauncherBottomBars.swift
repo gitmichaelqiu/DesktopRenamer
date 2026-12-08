@@ -202,6 +202,7 @@ struct SpacesBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindowManagementMode: Bool = false
 
     private let labelWidth: CGFloat = 56
@@ -276,8 +277,12 @@ struct SpacesBottomBar: View {
                         SearchTextField(
                             text: $viewModel.spaceBarQuery,
                             isDark: colors.isDark,
-                            onUpArrow: {},
-                            onDownArrow: {},
+                            onUpArrow: {
+                                viewModel.moveLauncherDisplayGroup(by: -1)
+                            },
+                            onDownArrow: {
+                                viewModel.moveLauncherDisplayGroup(by: 1)
+                            },
                             onLeftArrow: {
                                 viewModel.moveSpaceSelection(by: -1)
                                 return true
@@ -321,48 +326,114 @@ struct SpacesBottomBar: View {
             
             // Scrollable spaces list
             ScrollViewReader { scrollProxy in
+                let displayGroups = viewModel.launcherDisplayGroups
+                let selectedDisplayID = viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
+                let selectedDisplayGroupIndex = displayGroups.firstIndex {
+                    $0.displayID == selectedDisplayID
+                } ?? 0
+                let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        let spaces = viewModel.filteredDisplaySpaces
-                        ForEach(Array(spaces.enumerated()), id: \.element.id) { i, space in
-                            let isCurrent = space.id == viewModel.launcherCurrentSpaceID
-                            let isSpaceSelected = viewModel.isBottomBarFocused && i == viewModel.selectedSpaceIndex
-                            let name = spaceManager.getSpaceName(space.id)
-                            let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
-                            
-                            Button(action: {
-                                let isOptionPressed = NSEvent.modifierFlags.contains(.option)
-                                if isOptionPressed {
-                                    let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
-                                    if !handled {
-                                        viewModel.closeLauncher()
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(displayGroups.enumerated()), id: \.element.id) { groupIndex, group in
+                            let isFocusedDisplayGroup = group.displayID == selectedDisplayID
+
+                            HStack(spacing: 8) {
+                                ForEach(Array(group.spaces.enumerated()), id: \.element.id) { i, space in
+                                    let isCurrent = space.id == viewModel.launcherCurrentSpaceID
+                                    let isSpaceSelected = viewModel.isBottomBarFocused &&
+                                        isFocusedDisplayGroup &&
+                                        i == viewModel.selectedSpaceIndex
+                                    let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
+                                    #if DEBUG
+                                    let isSimulatedSpace = viewModel.isSimulatedExternalDisplaySpace(space)
+                                    #else
+                                    let isSimulatedSpace = false
+                                    #endif
+                                    let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
+
+                                    LauncherRightClickContainer(onRightClick: {
+                                        guard !isSimulatedSpace else { return }
+                                        viewModel.selectedSpaceIndex = i
+                                        viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
+                                    }) {
+                                        Button(action: {
+                                            guard !isSimulatedSpace else { return }
+                                            let isOptionPressed = NSEvent.modifierFlags.contains(.option)
+                                            if isOptionPressed {
+                                                let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
+                                                if !handled {
+                                                    viewModel.closeLauncher()
+                                                }
+                                            } else {
+                                                viewModel.executeSwitchToSpaceID(space.id)
+                                            }
+                                        }) {
+                                            HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
+                                                LauncherSpaceName(name: name, isLocked: isLocked)
+
+                                                if viewModel.shouldShowCommandNumbersInSpaceBar && i < 9 {
+                                                    LauncherCommandNumberIndicator(number: i + 1)
+                                                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                                                }
+                                            }
+                                            .fixedSize(horizontal: true, vertical: false)
+                                            .animation(
+                                                reduceMotion ? nil : .easeOut(duration: 0.16),
+                                                value: viewModel.shouldShowCommandNumbersInSpaceBar
+                                            )
+                                            .modifier(
+                                                BottomBarCapsule(
+                                                    isSelected: isSpaceSelected,
+                                                    isActive: isCurrent,
+                                                    colorScheme: colorScheme,
+                                                    isHoverEnabled: !viewModel.isKeyboardSelection,
+                                                    isPrimaryAction: isWindowManagementMode
+                                                )
+                                            )
+                                            .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                            .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                        }
+                                        .buttonStyle(PlainButtonStyle())
+                                        .focusable(false)
+                                        .help(
+                                            isSimulatedSpace
+                                                ? "Simulated display space for preview only."
+                                                : String(localized: "Click to switch, Option+Click to move active window.")
+                                        )
+                                        .id(space.id)
                                     }
-                                } else {
-                                    viewModel.executeSwitchToSpaceID(space.id)
                                 }
-                            }) {
-                                LauncherSpaceName(name: name, isLocked: isLocked)
-                                .modifier(
-                                    BottomBarCapsule(
-                                        isSelected: isSpaceSelected,
-                                        isActive: isCurrent,
-                                        colorScheme: colorScheme,
-                                        isHoverEnabled: !viewModel.isKeyboardSelection,
-                                        isPrimaryAction: isWindowManagementMode
-                                    )
-                                )
-                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
-                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                             }
-                            .buttonStyle(PlainButtonStyle())
-                            .focusable(false)
-                            .help(String(localized: "Click to switch, Option+Click to move active window."))
-                            .id(space.id)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.leading, LauncherLayout.spaceBarFadeWidth)
+                            .padding(.trailing, 6)
+                            .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
+                            .opacity(isFocusedDisplayGroup ? 1 : 0.68)
+                            .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
+                            .animation(
+                                !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
+                                value: isFocusedDisplayGroup
+                            )
+                            .modifier(
+                                LauncherSpaceBarEdgeFade(
+                                    groupIndex: groupIndex,
+                                    selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
+                                    rowHeight: LauncherLayout.bottomBarControlHeight,
+                                    viewportHeight: LauncherLayout.bottomBarControlHeight,
+                                    fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance
+                                )
+                            )
                         }
                     }
-                    .padding(.leading, LauncherLayout.spaceBarFadeWidth)
-                    .padding(.trailing, 6)
+                    .offset(y: displayGroupOffset)
+                    .animation(
+                        !reduceMotion ? LauncherAnimation.displayGroup : nil,
+                        value: selectedDisplayGroupIndex
+                    )
                 }
+                .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
+                .clipped()
                 .mask(
                     HStack(spacing: 0) {
                         // Keep the leading fade, but place the first Space
@@ -386,22 +457,33 @@ struct SpacesBottomBar: View {
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
                     }
                 )
+                .background {
+                    LauncherSpaceListScrollWheelHandler { direction in
+                        viewModel.moveLauncherDisplayGroup(by: direction, isKeyboardInitiated: false)
+                    }
+                    .allowsHitTesting(false)
+                }
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                    let spaces = viewModel.filteredDisplaySpaces
+                    let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
+                        ? spaces[viewModel.selectedSpaceIndex].id
+                        : viewModel.launcherCurrentSpaceID
+                    if let selectedSpaceID {
+                        let anchor: UnitPoint = viewModel.isBottomBarFocused ? .center : .leading
+                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                            scrollProxy.scrollTo(selectedSpaceID, anchor: anchor)
                         }
                     }
                 }
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        withAnimation(.easeInOut(duration: 0.15)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                             scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                         }
                     }
@@ -412,7 +494,7 @@ struct SpacesBottomBar: View {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
-                            withAnimation(.easeInOut(duration: 0.15)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                                 scrollProxy.scrollTo(spaceID, anchor: .center)
                             }
                         }

@@ -248,6 +248,34 @@ extension LauncherViewModel {
         }
     }
 
+    func showCommandKPanel(for space: SpaceGroup, isKeyboardInitiated: Bool = false) {
+        submenuSearchQuery = ""
+        isKeyboardSelection = isKeyboardInitiated
+        renameTargetSpace = nil
+        commandKTargetWindow = nil
+        commandKTargetSpace = space
+        commandKSelectedIndex = 0
+    }
+
+    func showCommandKPanel(for desktopSpace: DesktopSpace, isKeyboardInitiated: Bool = false) {
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(desktopSpace) else { return }
+        #endif
+
+        let space = currentSpaces.first(where: {
+            $0.id == desktopSpace.id && $0.displayID == desktopSpace.displayID
+        }) ?? SpaceGroup(
+            id: desktopSpace.id,
+            name: AppDelegate.shared.spaceManager?.getSpaceName(desktopSpace.id) ?? desktopSpace.customName,
+            displayName: getDisplayName(for: desktopSpace.displayID),
+            num: desktopSpace.num,
+            isFullscreen: desktopSpace.isFullscreen,
+            appPath: desktopSpace.appPath,
+            displayID: desktopSpace.displayID
+        )
+        showCommandKPanel(for: space, isKeyboardInitiated: isKeyboardInitiated)
+    }
+
     func showSelectedSpaceBarActions() {
         guard isBottomBarFocused,
               !isLauncherBusy,
@@ -603,7 +631,7 @@ extension LauncherViewModel {
             let windowSpaceID = window.space.id
             let isFullscreenWindow = window.space.isFullscreen
             var moveSucceeded = true
-            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .unminimize || actionType == .enterFullScreen || actionType == .exitFullScreen || (actionType == .hide && isFullscreenWindow))
+            let requiresAX = (actionType == .close || actionType == .minimize || actionType == .unminimize || actionType == .unhide || actionType == .enterFullScreen || actionType == .exitFullScreen || (actionType == .hide && isFullscreenWindow))
             DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeActionImmediately: Task started. requiresAX=\(requiresAX), isFullscreenWindow=\(isFullscreenWindow)")
             
             // If the target window is on a different space, switch to its space first so AX APIs can access it.
@@ -688,18 +716,19 @@ extension LauncherViewModel {
                     app.terminate()
                 }
             case .unminimize:
-                let axWindow = SpaceHelper.getAXWindow(id: window.id, pid: window.pid)
-                if let axWindow {
-                    moveSucceeded = await setWindowMinimized(false, for: axWindow)
-                } else {
-                    moveSucceeded = false
-                }
+                moveSucceeded = await WindowActionCoordinator.restoreAndFocusWindow(
+                    windowID: window.id,
+                    pid: window.pid,
+                    spaceID: windowSpaceID,
+                    wasMinimized: window.isMinimized
+                )
             case .unhide:
-                if let app = NSRunningApplication(processIdentifier: window.pid) {
-                    moveSucceeded = await setApplicationHidden(false, for: app)
-                } else {
-                    moveSucceeded = false
-                }
+                moveSucceeded = await WindowActionCoordinator.restoreAndFocusWindow(
+                    windowID: window.id,
+                    pid: window.pid,
+                    spaceID: windowSpaceID,
+                    wasMinimized: window.isMinimized
+                )
             case .restoreTo(let space):
                 moveSucceeded = await WindowActionCoordinator.moveWindow(
                     windowID: window.id,
@@ -754,6 +783,8 @@ extension LauncherViewModel {
             // Quitting an app does not require visiting its space, so preserve the
             // user's current space for quit actions.
             if actionType != .quit,
+               actionType != .unminimize,
+               actionType != .unhide,
                let manager = AppDelegate.shared.spaceManager,
                manager.returnToOriginalAfterBatchMove {
                 if !originalSpacesByDisplay.isEmpty {

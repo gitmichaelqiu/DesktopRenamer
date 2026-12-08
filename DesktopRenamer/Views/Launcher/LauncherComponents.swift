@@ -48,6 +48,7 @@ enum LauncherLayout {
     static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
+    static let displayGroupEdgeFadeDistance: CGFloat = 5
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
@@ -166,19 +167,28 @@ struct LauncherStatusLabel: View {
     }
 }
 
-/// A shared selection/hover surface for the primary launcher lists.
-struct LauncherRowSurface: ViewModifier {
+/// A shared selection/hover background for launcher rows.
+struct LauncherRowSurfaceBackground: View {
     let isSelected: Bool
     let isHovered: Bool
     @Environment(\.colorScheme) private var colorScheme
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let colors = ThemeColors(isDark: colorScheme == .dark)
-        content
-            .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? colors.rowSelection : (isHovered ? colors.rowHover : .clear))
-            }
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(isSelected ? colors.rowSelection : (isHovered ? colors.rowHover : .clear))
+    }
+}
+
+/// A shared selection/hover surface for the primary launcher lists.
+struct LauncherRowSurface: ViewModifier {
+    let isSelected: Bool
+    let isHovered: Bool
+
+    func body(content: Content) -> some View {
+        content.background {
+            LauncherRowSurfaceBackground(isSelected: isSelected, isHovered: isHovered)
+        }
     }
 }
 
@@ -327,6 +337,7 @@ struct LauncherRightClickContainer<Content: View>: NSViewRepresentable {
     func updateNSView(_ nsView: LauncherRightClickHostingView, context: Context) {
         nsView.onRightClick = onRightClick
         nsView.rootView = AnyView(content)
+        nsView.configureTransparency()
     }
 }
 
@@ -336,11 +347,13 @@ final class LauncherRightClickHostingView: NSHostingView<AnyView> {
     required init(rootView: AnyView) {
         onRightClick = {}
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     init(rootView: AnyView, onRightClick: @escaping () -> Void) {
         self.onRightClick = onRightClick
         super.init(rootView: rootView)
+        configureTransparency()
     }
 
     required init?(coder: NSCoder) {
@@ -349,6 +362,14 @@ final class LauncherRightClickHostingView: NSHostingView<AnyView> {
 
     override func rightMouseDown(with event: NSEvent) {
         onRightClick()
+    }
+
+    override var isOpaque: Bool { false }
+
+    func configureTransparency() {
+        wantsLayer = true
+        layer?.isOpaque = false
+        layer?.backgroundColor = NSColor.clear.cgColor
     }
 }
 
@@ -444,6 +465,81 @@ struct LauncherSpaceName: View {
             }
             .padding(.trailing, isLocked ? 6 : 0)
     }
+}
+
+struct LauncherSpaceBarEdgeFade: AnimatableModifier {
+    let groupIndex: Int
+    var selectedDisplayGroupIndex: CGFloat
+    let rowHeight: CGFloat
+    let viewportHeight: CGFloat
+    let fadeDistance: CGFloat
+
+    var animatableData: CGFloat {
+        get { selectedDisplayGroupIndex }
+        set { selectedDisplayGroupIndex = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let rowOrigin = (CGFloat(groupIndex) - selectedDisplayGroupIndex) * rowHeight
+
+        content
+            .mask {
+                LinearGradient(
+                    gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+    }
+
+    private func edgeFadeStops(rowOrigin: CGFloat) -> [Gradient.Stop] {
+        guard rowHeight > 0, viewportHeight > 0, fadeDistance > 0 else {
+            return opaqueStops
+        }
+
+        let fadeProgress = min(max(abs(rowOrigin) / fadeDistance, 0), 1)
+        guard fadeProgress > 0 else { return opaqueStops }
+
+        let isLeavingThroughTop = rowOrigin < 0
+        let edgePositions = isLeavingThroughTop
+            ? [CGFloat.zero, fadeDistance]
+            : [viewportHeight - fadeDistance, viewportHeight]
+        var localPositions = [CGFloat.zero, rowHeight]
+        localPositions.append(contentsOf: edgePositions.compactMap { edgePosition in
+            let localPosition = edgePosition - rowOrigin
+            return localPosition > 0 && localPosition < rowHeight ? localPosition : nil
+        })
+        localPositions.sort()
+
+        var uniquePositions: [CGFloat] = []
+        for position in localPositions {
+            if uniquePositions.last.map({ abs($0 - position) < 0.0001 }) != true {
+                uniquePositions.append(position)
+            }
+        }
+
+        return uniquePositions.map { localPosition in
+            let viewportPosition = rowOrigin + localPosition
+            let visibility = isLeavingThroughTop
+                ? min(max(viewportPosition / fadeDistance, 0), 1)
+                : min(max((viewportHeight - viewportPosition) / fadeDistance, 0), 1)
+            let easedVisibility = visibility * visibility * (3 - 2 * visibility)
+            let blendedVisibility = 1 - fadeProgress * (1 - easedVisibility)
+
+            return .init(
+                color: .black.opacity(Double(blendedVisibility)),
+                location: localPosition / rowHeight
+            )
+        }
+    }
+
+    private var opaqueStops: [Gradient.Stop] {
+        [
+            .init(color: .black, location: 0),
+            .init(color: .black, location: 1)
+        ]
+    }
+
 }
 
 /// A separator with explicit clearance so the first selected row cannot touch the line.

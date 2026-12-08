@@ -51,6 +51,52 @@ enum WindowActionCoordinator {
         return true
     }
 
+    /// Restores the owning app and window before focusing it.
+    static func restoreAndFocusWindow(
+        windowID: Int,
+        pid: Int32,
+        spaceID: String,
+        wasMinimized: Bool? = nil
+    ) async -> Bool {
+        guard let manager = AppDelegate.shared.spaceManager,
+              let space = manager.spaceNameDict.first(where: { $0.id == spaceID }),
+              let app = NSRunningApplication(processIdentifier: pid) else {
+            return false
+        }
+
+        // Restore on the window's own Space so macOS does not attach a newly
+        // unhidden window to whichever Space happened to be active.
+        if SpaceHelper.getCurrentSpaceID(for: space.displayID) != space.id {
+            manager.switchToSpace(space, forceInstant: true, isManual: false)
+            guard await waitForSpace(space.id, on: space.displayID) else {
+                return false
+            }
+        }
+
+        let wasHidden = app.isHidden
+        if wasHidden {
+            app.unhide()
+            guard await waitForAppHidden(pid, isHidden: false) else {
+                return false
+            }
+        }
+
+        var axWindow = SpaceHelper.getAXWindow(id: windowID, pid: pid)
+        if axWindow == nil && (wasHidden || wasMinimized == true) {
+            axWindow = await waitForAXWindow(windowID: windowID, pid: pid)
+        }
+
+        // Accessibility can fail to expose AXMinimized for a known minimized window.
+        let minimizedState = axWindow.flatMap { readWindowMinimizedState(of: $0) } ?? wasMinimized
+        if minimizedState == true {
+            guard await setWindowMinimized(windowID: windowID, pid: pid, minimized: false) else {
+                return false
+            }
+        }
+
+        return await focusWindow(windowID: windowID, pid: pid, spaceID: spaceID)
+    }
+
     @discardableResult
     static func moveWindow(
         windowID: Int,
@@ -604,13 +650,17 @@ enum WindowActionCoordinator {
             return false
         }
 
-        guard AXUIElementSetAttributeValue(
+        if readWindowMinimizedState(of: axWindow) == minimized {
+            return true
+        }
+
+        // AX may report an error even when the window server applies the
+        // change, so verify the resulting state instead of trusting the setter.
+        _ = AXUIElementSetAttributeValue(
             axWindow,
             kAXMinimizedAttribute as CFString,
             minimized as CFTypeRef
-        ) == .success else {
-            return false
-        }
+        )
 
         // Keep polling the same AX element that received the request. A
         // minimized window can temporarily disappear from AXWindows while it

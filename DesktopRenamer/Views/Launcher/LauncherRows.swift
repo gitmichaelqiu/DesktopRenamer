@@ -194,10 +194,7 @@ struct WindowRowView: View {
     let window: WindowEntry
     let isSelected: Bool
     var shortcutNumber: Int? = nil
-    var ignoresHover: Bool = false
-    var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
-    @State private var isHovered = false
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -243,14 +240,7 @@ struct WindowRowView: View {
         }
         .padding(.horizontal, LauncherLayout.rowHorizontalPadding)
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
-        .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
         .launcherCommandNumberOverlay(shortcutNumber)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-        .onChange(of: hoverResetKey) { _ in
-            isHovered = false
-        }
     }
 }
 
@@ -301,10 +291,16 @@ struct WindowBatchRowView: View {
     let isStaged: Bool
     let stagedActionText: String
     var shortcutNumber: Int? = nil
+    var externalHoverState: Bool? = nil
+    var showsRowSurface: Bool = true
     var ignoresHover: Bool = false
     var hoverResetKey: Int = 0
     @Environment(\.colorScheme) var colorScheme
-    @State private var isHovered = false
+    @State private var localIsHovered = false
+
+    private var isHovered: Bool {
+        externalHoverState ?? localIsHovered
+    }
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -360,13 +356,17 @@ struct WindowBatchRowView: View {
         }
         .padding(.horizontal, LauncherLayout.rowHorizontalPadding)
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
-        .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
+        .launcherRowSurface(
+            isSelected: showsRowSurface && isSelected,
+            isHovered: showsRowSurface && isHovered && !ignoresHover
+        )
         .launcherCommandNumberOverlay(shortcutNumber)
         .onHover { hovering in
-            isHovered = hovering
+            guard externalHoverState == nil else { return }
+            localIsHovered = hovering
         }
         .onChange(of: hoverResetKey) { _ in
-            isHovered = false
+            localIsHovered = false
         }
     }
 }

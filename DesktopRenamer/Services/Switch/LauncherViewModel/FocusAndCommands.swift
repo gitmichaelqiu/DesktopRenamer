@@ -11,8 +11,19 @@ enum LauncherSearchFieldKind {
 @MainActor
 extension LauncherViewModel {
 
-    func handlePointerMovement() {
-        isKeyboardSelection = false
+    func updateListWindowHover(for windowID: Int, isHovered: Bool) {
+        guard activeCommand?.type == .listWindows else { return }
+
+        if isHovered {
+            isKeyboardSelection = false
+            hoveredListWindowID = windowID
+        } else if hoveredListWindowID == windowID {
+            hoveredListWindowID = nil
+        }
+    }
+
+    func clearListWindowHover() {
+        hoveredListWindowID = nil
     }
 
     func finishPointerAction() {
@@ -273,7 +284,37 @@ extension LauncherViewModel {
         guard selectedSpaceIndex >= 0 && selectedSpaceIndex < spaces.count else { return }
         let space = spaces[selectedSpaceIndex]
 
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(space) else { return }
+        #endif
+
         executeSwitchToSpaceID(space.id)
+    }
+
+    func executeSpaceBarNumberShortcut(_ number: Int, movesWindow: Bool) {
+        guard !isLauncherBusy,
+              isBottomBarFocused,
+              !isSubmenuOpen,
+              (1...9).contains(number) else {
+            return
+        }
+
+        let spaces = filteredDisplaySpaces
+        let index = number - 1
+        guard spaces.indices.contains(index) else { return }
+        let space = spaces[index]
+
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(space) else { return }
+        #endif
+
+        if movesWindow {
+            if !movePreviouslyActiveWindow(toSpaceID: space.id) {
+                closeLauncher()
+            }
+        } else {
+            executeSwitchToSpaceID(space.id)
+        }
     }
     
     func closeLauncher() {
@@ -300,6 +341,7 @@ extension LauncherViewModel {
 
     func resetForPresentation() {
         cancelPendingFocusRequest()
+        hoveredListWindowID = nil
         searchQuery = ""
         submenuSearchQuery = ""
         spaceBarQuery = ""
