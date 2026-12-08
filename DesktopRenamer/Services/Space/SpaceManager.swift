@@ -20,6 +20,8 @@ class SpaceManager: ObservableObject {
     static let returnToOriginalAfterBatchMoveKey = "com.michaelqiu.desktoprenamer.returnToOriginalAfterBatchMove"
     static let appGrabExceptionsKey = "com.michaelqiu.desktoprenamer.appGrabExceptions"
     static let autoRearrangeFullscreenSpacesKey = "com.michaelqiu.desktoprenamer.autoRearrangeFullscreenSpaces"
+    static let displayOrderModeKey = "com.michaelqiu.desktoprenamer.displayOrderMode"
+    static let customDisplayOrderKey = "com.michaelqiu.desktoprenamer.customDisplayOrder"
     
     @Published var currentSpaceUUID: String = ""
     @Published var currentRawSpaceUUID: String = ""
@@ -78,7 +80,7 @@ class SpaceManager: ObservableObject {
     var screenParameterRefreshPendingAfterSettings = false
     
     // Display Cache
-    var connectedDisplayUUIDs: Set<String> = []
+    @Published var connectedDisplayUUIDs: Set<String> = []
 
     // Periodic space layout check to detect new spaces created in Mission Control
     // without an explicit space switch event.
@@ -93,6 +95,16 @@ class SpaceManager: ObservableObject {
 
     @Published var lockedSpaceIDs: Set<String> = []
     @Published var movedWindowsOriginalSpaces: [Int: (originalSpaceUUID: String, currentSpaceUUID: String, pid: Int32)] = [:]
+    @Published var displayOrderMode: DisplayOrderMode {
+        didSet {
+            UserDefaults.standard.set(displayOrderMode.rawValue, forKey: SpaceManager.displayOrderModeKey)
+        }
+    }
+    @Published var customDisplayOrder: [String] {
+        didSet {
+            UserDefaults.standard.set(customDisplayOrder, forKey: SpaceManager.customDisplayOrderKey)
+        }
+    }
     var movedWindowRestoreQueue = MovedWindowRestoreQueueCoordinator()
     var movedWindowRestoreInitialSpaceUUID: String?
     var lastManualSwitchTime: TimeInterval = 0
@@ -153,6 +165,10 @@ class SpaceManager: ObservableObject {
     public var spaceAPI: SpaceAPI?
     
     init() {
+        let savedDisplayOrderMode = UserDefaults.standard.string(forKey: SpaceManager.displayOrderModeKey)
+            .flatMap(DisplayOrderMode.init(rawValue:))
+        self.displayOrderMode = savedDisplayOrderMode ?? .automatic
+        self.customDisplayOrder = UserDefaults.standard.stringArray(forKey: SpaceManager.customDisplayOrderKey) ?? []
         self.returnToOriginalAfterBatchMove = UserDefaults.standard.object(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey) == nil ? true : UserDefaults.standard.bool(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey)
         self.autoRearrangeFullscreenSpaces = UserDefaults.standard.bool(forKey: SpaceManager.autoRearrangeFullscreenSpacesKey)
         self.autoRestoreWindowsOnUnlock = UserDefaults.standard.bool(forKey: SpaceManager.autoRestoreWindowsOnUnlockKey)

@@ -165,7 +165,9 @@ extension SpaceManager {
     }
 
     func refreshConnectedDisplays() {
-        self.connectedDisplayUUIDs = Set(SpaceHelper.getAllDisplayUUIDs().map { $0.uppercased() })
+        let displayIDs = SpaceHelper.getAllDisplayUUIDs().map { $0.uppercased() }
+        self.connectedDisplayUUIDs = Set(displayIDs)
+        self.reconcileCustomDisplayOrder(with: displayIDs)
         // print("SpaceManager: Refreshed connected displays: \(connectedDisplayUUIDs)")
     }
     
