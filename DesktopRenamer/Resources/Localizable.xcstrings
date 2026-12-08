@@ -342,16 +342,6 @@
         }
       }
     },
-    "Activity Period" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动时间范围"
-          }
-        }
-      }
-    },
     "Add an app" : {
       "localizations" : {
         "zh-Hans" : {
@@ -468,6 +458,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空所有的桌面和设置。App会立即退出。"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
+    },
+    "Automatic sorts by screen position. In Custom mode, drag connected displays to reorder them. New displays go to the end; disconnected displays keep their saved place." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动模式按屏幕位置排序。在自定义模式下，可拖动已连接的显示器进行排序。新显示器会添加到末尾；断开连接的显示器会保留其保存的位置。"
           }
         }
       }
@@ -1054,6 +1064,16 @@
         }
       }
     },
+    "Custom" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
+          }
+        }
+      }
+    },
     "Customize HUD messages" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1226,6 +1246,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器"
+          }
+        }
+      }
+    },
+    "Display Arrangement" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器排列"
+          }
+        }
+      }
+    },
+    "Display order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器顺序"
           }
         }
       }
@@ -2486,6 +2536,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有指令符合搜索。"
+          }
+        }
+      }
+    },
+    "No displays connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接显示器"
           }
         }
       }

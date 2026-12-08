@@ -9,6 +9,51 @@ struct SpaceEditView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    SettingsSection("Display Arrangement") {
+                        SettingsRow("Display order", helperText: displayOrderHelperText) {
+                            SettingsTabPicker(
+                                selection: Binding(
+                                    get: { spaceManager.displayOrderMode },
+                                    set: { spaceManager.setDisplayOrderMode($0) }
+                                ),
+                                options: DisplayOrderMode.allCases,
+                                title: { $0.localizedTitle },
+                                accessibilityLabel: "Display order"
+                            )
+                        }
+                    }
+
+                    if spaceManager.displayOrderMode == .custom {
+                        SettingsSection(nil) {
+                            VStack(spacing: 0) {
+                                HStack(spacing: 10) {
+                                    Color.clear.frame(width: 16)
+                                    Text("#").frame(width: 30, alignment: .leading)
+                                    Text("Display")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+
+                                Divider()
+
+                                if customDisplayRows.isEmpty {
+                                    Text("No displays connected")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(10)
+                                } else {
+                                    displayOrderRows(customDisplayRows)
+                                }
+                            }
+                            .settingsVisibilityTransition()
+                        }
+                        .settingsVisibilityTransition()
+                    }
+
                     SettingsSection("Space Arrangement") {
                         SettingsRow(
                             "Keep full-screen spaces next to source desktop"
@@ -41,6 +86,9 @@ struct SpaceEditView: View {
             }
         }
         .settingsVisibilityAnimation(for: spaceManager.spaceNameDict)
+        .settingsVisibilityAnimation(for: spaceManager.displayOrderMode)
+        .settingsVisibilityAnimation(for: spaceManager.customDisplayOrder)
+        .settingsVisibilityAnimation(for: spaceManager.connectedDisplayUUIDs)
         .onAppear {
             navigationState.register(title: "Settings.Spaces.Edit.Name", tab: .space, keywords: ["rename", "name", "title", "label", "custom", "edit"])
             navigationState.register(title: "Settings.Spaces.Edit.Actions", tab: .space, keywords: ["reorder", "arrange", "display", "monitor", "position"])
@@ -56,13 +104,92 @@ struct SpaceEditView: View {
     
     private var groupedDisplayIDs: [String] {
         let ids = Array(Set(spaceManager.spaceNameDict.map { $0.displayID }))
-        return ids.sorted { id1, id2 in
-            if id1 == "Main" { return true }
-            if id2 == "Main" { return false }
-            let name1 = resolveDisplayName(for: id1)
-            let name2 = resolveDisplayName(for: id2)
-            return name1 < name2
+        return spaceManager.displayIDsInPreferredOrder(ids)
+    }
+
+    private var customDisplayRows: [DisplayArrangementItem] {
+        let connectedIDs = spaceManager.connectedDisplayUUIDs
+        return spaceManager.customDisplayOrder.compactMap { displayID in
+            guard connectedIDs.contains(
+                DisplayOrderResolver.canonicalDisplayID(displayID)
+            ) else {
+                return nil
+            }
+            return DisplayArrangementItem(id: displayID, name: resolveDisplayName(for: displayID))
         }
+    }
+
+    private var displayOrderHelperText: LocalizedStringKey {
+        "Automatic sorts by screen position. In Custom mode, drag connected displays to reorder them. New displays go to the end; disconnected displays keep their saved place."
+    }
+
+    private func displayOrderRows(_ displays: [DisplayArrangementItem]) -> some View {
+        ReorderableSettingsList(
+            items: displays,
+            rowContent: { display, context in
+                displayOrderRow(for: display, index: context.index, isLast: context.isLast)
+            },
+            dragPreview: { display in
+                displayOrderDragPreview(for: display)
+            },
+            moveBefore: { sourceID, targetID in
+                spaceManager.moveCustomDisplay(sourceID, before: targetID)
+            },
+            moveToEnd: { sourceID in
+                spaceManager.moveCustomDisplayToEnd(sourceID)
+            }
+        )
+    }
+
+    private func displayOrderRow(
+        for display: DisplayArrangementItem,
+        index: Int,
+        isLast: Bool
+    ) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 16)
+                    .accessibilityLabel("Drag to rearrange")
+                Text("\(index + 1)")
+                    .font(.system(.body, design: .monospaced))
+                    .foregroundStyle(.primary)
+                    .frame(width: 30, alignment: .leading)
+                Text(display.name)
+                    .font(.body)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minHeight: 36)
+
+            if !isLast {
+                Divider().padding(.leading, 12)
+            }
+        }
+    }
+
+    private func displayOrderDragPreview(for display: DisplayArrangementItem) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .frame(width: 16)
+            Color.clear.frame(width: 30)
+            Text(display.name)
+                .font(.body)
+                .fontWeight(.medium)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minWidth: 320, minHeight: 36, alignment: .leading)
+        .contentShape(.dragPreview, Rectangle())
     }
     
     private func resolveDisplayName(for displayID: String) -> String {
@@ -295,4 +422,9 @@ struct SpaceEditView: View {
             }
         }
     }
+}
+
+private struct DisplayArrangementItem: Identifiable {
+    let id: String
+    let name: String
 }

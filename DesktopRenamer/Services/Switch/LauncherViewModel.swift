@@ -478,6 +478,7 @@ enum LauncherOptionItem: String, Identifiable {
             }
             return space.displayID
         }
+        displayIDs = manager.displayIDsInPreferredOrder(displayIDs)
         #if DEBUG
         if isSimulatedExternalDisplayEnabled {
             displayIDs.append(LauncherDisplaySimulation.displayID)
