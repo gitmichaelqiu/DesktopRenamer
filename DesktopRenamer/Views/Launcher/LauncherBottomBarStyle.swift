@@ -2,6 +2,12 @@ import SwiftUI
 
 enum LauncherAnimation {
     static let capsule = Animation.spring(response: 0.28, dampingFraction: 0.85)
+    static let displayGroup = Animation.interactiveSpring(
+        response: 0.15,
+        dampingFraction: 1,
+        blendDuration: 0.06
+    )
+    static let displayGroupFocus = Animation.easeOut(duration: 0.18)
     static let submenu = Animation.easeOut(duration: 0.10)
     static let submenuExit = Animation.easeIn(duration: 0.10)
     static let submenuSwap = Animation.spring(response: 0.14, dampingFraction: 0.80, blendDuration: 0.01)

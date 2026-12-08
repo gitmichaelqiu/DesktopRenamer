@@ -252,8 +252,17 @@ extension StatusBarController {
         menu.addItem(settingsItem)
 
         #if DEBUG
-        let debugHUDItem = NSMenuItem(title: "Debug HUD", action: nil, keyEquivalent: "")
+        let debugHUDItem = NSMenuItem(title: "Debug", action: nil, keyEquivalent: "")
         let debugHUDMenu = NSMenu()
+        let simulatedDisplayItem = NSMenuItem(
+            title: "Simulate External Display",
+            action: #selector(toggleSimulatedExternalDisplay(_:)),
+            keyEquivalent: ""
+        )
+        simulatedDisplayItem.target = self
+        simulatedDisplayItem.state = LauncherDisplaySimulation.isEnabled ? .on : .off
+        debugHUDMenu.addItem(simulatedDisplayItem)
+        debugHUDMenu.addItem(NSMenuItem.separator())
         let previewItem = NSMenuItem(title: "Show HUD preview", action: #selector(showHUDPreview), keyEquivalent: "")
         previewItem.target = self
         debugHUDMenu.addItem(previewItem)
@@ -307,6 +316,12 @@ extension StatusBarController {
 
     @objc private func hideHUDPreview() {
         HUDWindowController.shared.hideDebugPreview()
+    }
+
+    @objc private func toggleSimulatedExternalDisplay(_ sender: NSMenuItem) {
+        let isEnabled = !LauncherDisplaySimulation.isEnabled
+        LauncherWindowController.shared.viewModel.setSimulatedExternalDisplayEnabled(isEnabled)
+        sender.state = isEnabled ? .on : .off
     }
     #endif
     

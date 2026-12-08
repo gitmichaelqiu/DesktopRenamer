@@ -48,6 +48,7 @@ enum LauncherLayout {
     static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
+    static let displayGroupEdgeFadeDistance: CGFloat = 5
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
@@ -464,6 +465,81 @@ struct LauncherSpaceName: View {
             }
             .padding(.trailing, isLocked ? 6 : 0)
     }
+}
+
+struct LauncherSpaceBarEdgeFade: AnimatableModifier {
+    let groupIndex: Int
+    var selectedDisplayGroupIndex: CGFloat
+    let rowHeight: CGFloat
+    let viewportHeight: CGFloat
+    let fadeDistance: CGFloat
+
+    var animatableData: CGFloat {
+        get { selectedDisplayGroupIndex }
+        set { selectedDisplayGroupIndex = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let rowOrigin = (CGFloat(groupIndex) - selectedDisplayGroupIndex) * rowHeight
+
+        content
+            .mask {
+                LinearGradient(
+                    gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+    }
+
+    private func edgeFadeStops(rowOrigin: CGFloat) -> [Gradient.Stop] {
+        guard rowHeight > 0, viewportHeight > 0, fadeDistance > 0 else {
+            return opaqueStops
+        }
+
+        let fadeProgress = min(max(abs(rowOrigin) / fadeDistance, 0), 1)
+        guard fadeProgress > 0 else { return opaqueStops }
+
+        let isLeavingThroughTop = rowOrigin < 0
+        let edgePositions = isLeavingThroughTop
+            ? [CGFloat.zero, fadeDistance]
+            : [viewportHeight - fadeDistance, viewportHeight]
+        var localPositions = [CGFloat.zero, rowHeight]
+        localPositions.append(contentsOf: edgePositions.compactMap { edgePosition in
+            let localPosition = edgePosition - rowOrigin
+            return localPosition > 0 && localPosition < rowHeight ? localPosition : nil
+        })
+        localPositions.sort()
+
+        var uniquePositions: [CGFloat] = []
+        for position in localPositions {
+            if uniquePositions.last.map({ abs($0 - position) < 0.0001 }) != true {
+                uniquePositions.append(position)
+            }
+        }
+
+        return uniquePositions.map { localPosition in
+            let viewportPosition = rowOrigin + localPosition
+            let visibility = isLeavingThroughTop
+                ? min(max(viewportPosition / fadeDistance, 0), 1)
+                : min(max((viewportHeight - viewportPosition) / fadeDistance, 0), 1)
+            let easedVisibility = visibility * visibility * (3 - 2 * visibility)
+            let blendedVisibility = 1 - fadeProgress * (1 - easedVisibility)
+
+            return .init(
+                color: .black.opacity(Double(blendedVisibility)),
+                location: localPosition / rowHeight
+            )
+        }
+    }
+
+    private var opaqueStops: [Gradient.Stop] {
+        [
+            .init(color: .black, location: 0),
+            .init(color: .black, location: 1)
+        ]
+    }
+
 }
 
 /// A separator with explicit clearance so the first selected row cannot touch the line.

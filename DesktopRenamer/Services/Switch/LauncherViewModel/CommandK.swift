@@ -258,6 +258,10 @@ extension LauncherViewModel {
     }
 
     func showCommandKPanel(for desktopSpace: DesktopSpace, isKeyboardInitiated: Bool = false) {
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(desktopSpace) else { return }
+        #endif
+
         let space = currentSpaces.first(where: {
             $0.id == desktopSpace.id && $0.displayID == desktopSpace.displayID
         }) ?? SpaceGroup(

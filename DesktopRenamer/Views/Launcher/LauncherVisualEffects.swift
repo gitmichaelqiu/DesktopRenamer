@@ -86,6 +86,165 @@ struct LauncherScrollViewAccessor: NSViewRepresentable {
     }
 }
 
+struct LauncherSpaceListScrollWheelHandler: NSViewRepresentable {
+    let onVerticalScroll: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onVerticalScroll: onVerticalScroll)
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        context.coordinator.attach(to: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.onVerticalScroll = onVerticalScroll
+        context.coordinator.attach(to: nsView)
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+
+    final class Coordinator {
+        private static let preciseScrollThreshold: CGFloat = 4
+        private static let minimumPreciseScroll: CGFloat = 1
+        private static let phaseLessGestureTimeout: TimeInterval = 0.18
+
+        var onVerticalScroll: (Int) -> Void
+        private weak var view: NSView?
+        private var monitor: Any?
+        private var preciseScrollTotal: CGFloat = 0
+        private var handledPreciseGesture = false
+        private var resetGestureWorkItem: DispatchWorkItem?
+
+        init(onVerticalScroll: @escaping (Int) -> Void) {
+            self.onVerticalScroll = onVerticalScroll
+        }
+
+        func attach(to view: NSView) {
+            self.view = view
+            guard monitor == nil else { return }
+
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self,
+                      self.isInsideScrollRegion(event),
+                      self.isVerticalScroll(event) else {
+                    return event
+                }
+
+                return self.handleVerticalScroll(event)
+            }
+        }
+
+        func stop() {
+            resetGestureWorkItem?.cancel()
+            resetGestureWorkItem = nil
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
+            }
+            view = nil
+        }
+
+        private func isInsideScrollRegion(_ event: NSEvent) -> Bool {
+            guard let view,
+                  let window = view.window,
+                  event.window === window else {
+                return false
+            }
+
+            return view.bounds.contains(view.convert(event.locationInWindow, from: nil))
+        }
+
+        private func isVerticalScroll(_ event: NSEvent) -> Bool {
+            let deltaX = event.hasPreciseScrollingDeltas ? event.scrollingDeltaX : event.deltaX
+            let deltaY = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.deltaY
+            if abs(deltaY) > 0 {
+                return abs(deltaY) >= abs(deltaX)
+            }
+
+            return event.hasPreciseScrollingDeltas && preciseScrollTotal != 0 &&
+                (event.phase.contains(.ended) || event.phase.contains(.cancelled))
+        }
+
+        private func handleVerticalScroll(_ event: NSEvent) -> NSEvent? {
+            let deltaY = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.deltaY
+
+            guard event.hasPreciseScrollingDeltas else {
+                onVerticalScroll(deltaY > 0 ? -1 : 1)
+                return nil
+            }
+
+            if event.phase.contains(.began) {
+                preciseScrollTotal = 0
+                handledPreciseGesture = false
+                resetGestureWorkItem?.cancel()
+                resetGestureWorkItem = nil
+            }
+
+            guard event.momentumPhase.isEmpty else {
+                return nil
+            }
+
+            if event.phase.contains(.cancelled) {
+                resetPreciseGesture()
+                return nil
+            }
+
+            preciseScrollTotal += deltaY
+            if !handledPreciseGesture,
+               abs(preciseScrollTotal) >= Self.preciseScrollThreshold {
+                emitPreciseScrollStep()
+            }
+
+            if event.phase.contains(.ended) {
+                if !handledPreciseGesture,
+                   abs(preciseScrollTotal) >= Self.minimumPreciseScroll {
+                    emitPreciseScrollStep()
+                }
+                resetPreciseGesture()
+            } else if event.phase.isEmpty {
+                schedulePhaseLessGestureReset()
+            }
+
+            return nil
+        }
+
+        private func emitPreciseScrollStep() {
+            guard !handledPreciseGesture, preciseScrollTotal != 0 else { return }
+            handledPreciseGesture = true
+            onVerticalScroll(preciseScrollTotal > 0 ? -1 : 1)
+        }
+
+        private func schedulePhaseLessGestureReset() {
+            resetGestureWorkItem?.cancel()
+            let workItem = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                if !self.handledPreciseGesture,
+                   abs(self.preciseScrollTotal) >= Self.minimumPreciseScroll {
+                    self.emitPreciseScrollStep()
+                }
+                self.resetPreciseGesture()
+            }
+            resetGestureWorkItem = workItem
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + Self.phaseLessGestureTimeout,
+                execute: workItem
+            )
+        }
+
+        private func resetPreciseGesture() {
+            resetGestureWorkItem?.cancel()
+            resetGestureWorkItem = nil
+            preciseScrollTotal = 0
+            handledPreciseGesture = false
+        }
+    }
+}
+
 @MainActor
 final class LauncherListScrollState {
     private static let keyboardRepeatInterval: TimeInterval = 0.18

@@ -284,6 +284,10 @@ extension LauncherViewModel {
         guard selectedSpaceIndex >= 0 && selectedSpaceIndex < spaces.count else { return }
         let space = spaces[selectedSpaceIndex]
 
+        #if DEBUG
+        guard !isSimulatedExternalDisplaySpace(space) else { return }
+        #endif
+
         executeSwitchToSpaceID(space.id)
     }
     
