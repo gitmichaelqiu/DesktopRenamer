@@ -2288,16 +2288,6 @@
         }
       }
     },
-    "Move selected display" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移动所选显示器"
-          }
-        }
-      }
-    },
     "Move the active window to a selected space" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3023,16 +3013,6 @@
     },
     "Renamer" : {
       "shouldTranslate" : false
-    },
-    "Reorder Displays" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新排列显示器"
-          }
-        }
-      }
     },
     "Report an issue" : {
       "localizations" : {
