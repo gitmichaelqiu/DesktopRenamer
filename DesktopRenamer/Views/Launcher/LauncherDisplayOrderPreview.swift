@@ -7,6 +7,7 @@ enum LauncherDisplayOrderPreviewLayout {
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
     static let bottomExtensionPadding: CGFloat = 10
+    static let bottomPreviewTopPadding: CGFloat = 14
     static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding +
         LauncherLayout.bottomBarLabelWidth +
         LauncherLayout.bottomBarLabelTrailingPadding +
@@ -22,7 +23,9 @@ enum LauncherDisplayOrderPreviewLayout {
 
     static func bottomExtensionHeight(for groupCount: Int) -> CGFloat {
         guard groupCount > 0 else { return 0 }
-        return extensionHeight(for: groupCount) + bottomExtensionPadding
+        return extensionHeight(for: groupCount) +
+            (bottomPreviewTopPadding - rowSpacing) +
+            bottomExtensionPadding
     }
 }
 
@@ -111,7 +114,7 @@ struct LauncherDisplayOrderPreviewView: View {
                     namespace: displayPreviewNamespace,
                     insertionEdge: .top
                 )
-                .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                .padding(.top, LauncherDisplayOrderPreviewLayout.bottomPreviewTopPadding)
                 .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
                 .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
                 .offset(y: LauncherLayout.launcherHeight)
@@ -120,9 +123,8 @@ struct LauncherDisplayOrderPreviewView: View {
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
         .overlay {
-            // These edge shadows belong to the preview host, not the fixed
-            // space-bar host. Animating their own scalar keeps a newly
-            // occupied edge from appearing at full strength on reorder.
+            // Let each shadow fade away from the fixed bar edge. Centering the
+            // gradient there made the material seam read like a divider.
             LauncherDisplayOrderPreviewEdgeShadows(
                 aboveCount: CGFloat(groupsAbove.count),
                 belowCount: CGFloat(groupsBelow.count)
@@ -162,7 +164,7 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
     var body: some View {
         GeometryReader { _ in
             ZStack {
-                edgeShadow(for: aboveCount)
+                edgeShadow(for: aboveCount, boundary: .bottom)
                     .frame(
                         width: LauncherDisplayOrderPreviewLayout.rowWidth,
                         height: Self.shadowHeight
@@ -170,10 +172,11 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
                     .position(
                         x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
                             LauncherDisplayOrderPreviewLayout.rowWidth / 2,
-                        y: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight
+                        y: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight -
+                            Self.shadowHeight / 2
                     )
 
-                edgeShadow(for: belowCount)
+                edgeShadow(for: belowCount, boundary: .top)
                     .frame(
                         width: LauncherDisplayOrderPreviewLayout.rowWidth,
                         height: Self.shadowHeight
@@ -181,34 +184,46 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
                     .position(
                         x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
                             LauncherDisplayOrderPreviewLayout.rowWidth / 2,
-                        y: LauncherLayout.launcherHeight
+                        y: LauncherLayout.launcherHeight + Self.shadowHeight / 2
                     )
             }
         }
         .allowsHitTesting(false)
     }
 
-    private func edgeShadow(for displayCount: CGFloat) -> some View {
+    private func edgeShadow(for displayCount: CGFloat, boundary: Edge) -> some View {
         let maximumOpacity: CGFloat = colorScheme == .dark ? 0.06 : 0.12
         let opacity = Double(min(max(displayCount, 0) / 2, 1) * maximumOpacity)
-        let shadowColor = Color.black
+        let edgeColor = Color.black.opacity(opacity)
+        let stops: [Gradient.Stop]
+
+        switch boundary {
+        case .top:
+            stops = [
+                .init(color: edgeColor, location: 0),
+                .init(color: edgeColor.opacity(0.62), location: 0.3),
+                .init(color: edgeColor.opacity(0.22), location: 0.68),
+                .init(color: .clear, location: 1),
+            ]
+        case .bottom:
+            stops = [
+                .init(color: .clear, location: 0),
+                .init(color: edgeColor.opacity(0.22), location: 0.32),
+                .init(color: edgeColor.opacity(0.62), location: 0.7),
+                .init(color: edgeColor, location: 1),
+            ]
+        default:
+            stops = [.init(color: .clear, location: 0), .init(color: .clear, location: 1)]
+        }
 
         return LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: shadowColor.opacity(opacity * 0.38), location: 0.25),
-                .init(color: shadowColor.opacity(opacity * 0.82), location: 0.42),
-                .init(color: shadowColor.opacity(opacity), location: 0.5),
-                .init(color: shadowColor.opacity(opacity * 0.82), location: 0.58),
-                .init(color: shadowColor.opacity(opacity * 0.38), location: 0.75),
-                .init(color: .clear, location: 1),
-            ],
+            stops: stops,
             startPoint: .top,
             endPoint: .bottom
         )
     }
 
-    private static let shadowHeight: CGFloat = 12
+    private static let shadowHeight: CGFloat = 16
 }
 
 private struct LauncherDisplayOrderPreviewGroupRow: View {
@@ -237,29 +252,41 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
                     alignment: .leading
                 )
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
-                    ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
-                        spaceCapsule(space)
+            ScrollViewReader { scrollProxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                        ForEach(group.spaces) { space in
+                            spaceCapsule(space)
+                                .id(space.id)
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .frame(
+                    width: LauncherDisplayOrderPreviewLayout.rowWidth,
+                    height: LauncherDisplayOrderPreviewLayout.rowHeight,
+                    alignment: .leading
+                )
+                .mask {
+                    HStack(spacing: 0) {
+                        Rectangle().fill(Color.black)
+
+                        LinearGradient(
+                            gradient: Gradient(colors: [.black, .clear]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
                     }
                 }
-                .fixedSize(horizontal: true, vertical: false)
-            }
-            .frame(
-                width: LauncherDisplayOrderPreviewLayout.rowWidth,
-                height: LauncherDisplayOrderPreviewLayout.rowHeight,
-                alignment: .leading
-            )
-            .mask {
-                HStack(spacing: 0) {
-                    Rectangle().fill(Color.black)
-
-                    LinearGradient(
-                        gradient: Gradient(colors: [.black, .clear]),
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
+                .onAppear {
+                    scrollCurrentSpaceIntoView(using: scrollProxy)
+                }
+                .onChange(of: currentSpaceID) { _ in
+                    scrollCurrentSpaceIntoView(using: scrollProxy)
+                }
+                .onChange(of: group.spaces.map(\.id)) { _ in
+                    scrollCurrentSpaceIntoView(using: scrollProxy)
                 }
             }
         }
@@ -268,6 +295,23 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
             height: LauncherDisplayOrderPreviewLayout.rowContentHeight,
             alignment: .topLeading
         )
+    }
+
+    private var currentSpaceID: String? {
+        guard let currentSpaceID = spaceManager.currentSpaceByDisplay[group.displayID],
+              group.spaces.contains(where: { $0.id == currentSpaceID }) else {
+            return nil
+        }
+        return currentSpaceID
+    }
+
+    private func scrollCurrentSpaceIntoView(using proxy: ScrollViewProxy) {
+        guard let currentSpaceID else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            proxy.scrollTo(currentSpaceID, anchor: .center)
+        }
     }
 
     private func spaceCapsule(_ space: DesktopSpace) -> some View {
