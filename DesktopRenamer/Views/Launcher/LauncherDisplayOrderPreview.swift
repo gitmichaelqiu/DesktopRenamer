@@ -45,7 +45,6 @@ struct LauncherDisplayOrderPreviewRows: View {
     }
 
     private var rowTransition: AnyTransition {
-        guard !viewModel.isReorderingLauncherDisplayGroup else { return .identity }
         return .offset(CGSize(width: 0, height: insertionOffset))
             .combined(with: .opacity)
     }
