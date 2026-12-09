@@ -6,6 +6,7 @@ struct LauncherView: View {
     @ObservedObject var spaceManager = AppDelegate.shared.spaceManager!
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var displayPreviewNamespace
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -267,16 +268,22 @@ struct LauncherView: View {
                                     LauncherDisplayOrderPreviewRows(
                                         groups: previewGroupsAbove,
                                         viewModel: viewModel,
-                                        spaceManager: spaceManager
+                                        spaceManager: spaceManager,
+                                        namespace: displayPreviewNamespace
                                     )
                                     .transition(.opacity)
                                     .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
                                 }
                             }
                             .animation(
-                                reduceMotion ? nil : .easeInOut(duration: 0.18),
+                                reduceMotion ? nil : .easeInOut(duration: 0.22),
                                 value: previewGroupsAbove.map(\.displayID)
                             )
+                            .transaction { transaction in
+                                if reduceMotion {
+                                    transaction.animation = nil
+                                }
+                            }
 
                             if viewModel.activeCommand == nil {
                                 SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
@@ -304,7 +311,8 @@ struct LauncherView: View {
                         LauncherDisplayOrderPreviewRows(
                             groups: previewGroupsBelow,
                             viewModel: viewModel,
-                            spaceManager: spaceManager
+                            spaceManager: spaceManager,
+                            namespace: displayPreviewNamespace
                         )
                         .transition(.opacity)
                         .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
@@ -312,9 +320,14 @@ struct LauncherView: View {
                     }
                 }
                 .animation(
-                    reduceMotion ? nil : .easeInOut(duration: 0.18),
+                    reduceMotion ? nil : .easeInOut(duration: 0.22),
                     value: previewGroupsBelow.map(\.displayID)
                 )
+                .transaction { transaction in
+                    if reduceMotion {
+                        transaction.animation = nil
+                    }
+                }
             }
             .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
             .animation(nil, value: previewHeightBelow)

@@ -21,6 +21,7 @@ struct LauncherDisplayOrderPreviewRows: View {
     let groups: [LauncherDisplaySpaceGroup]
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
+    let namespace: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -31,6 +32,7 @@ struct LauncherDisplayOrderPreviewRows: View {
                     viewModel: viewModel,
                     spaceManager: spaceManager
                 )
+                .matchedGeometryEffect(id: group.displayID, in: namespace)
                 .transition(.opacity)
             }
         }
@@ -38,7 +40,7 @@ struct LauncherDisplayOrderPreviewRows: View {
         .padding(.trailing, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(
-            reduceMotion ? nil : .easeInOut(duration: 0.18),
+            reduceMotion ? nil : LauncherAnimation.displayGroup,
             value: groups.map(\.displayID)
         )
         .allowsHitTesting(false)
