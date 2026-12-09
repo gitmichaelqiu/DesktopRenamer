@@ -34,6 +34,17 @@ struct LauncherDisplayOrderPreviewRows: View {
     let insertionEdge: Edge
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var insertionOffset: CGFloat {
+        switch insertionEdge {
+        case .top:
+            return -8
+        case .bottom:
+            return 8
+        default:
+            return 0
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
             ForEach(groups) { group in
@@ -44,7 +55,7 @@ struct LauncherDisplayOrderPreviewRows: View {
                 )
                 .matchedGeometryEffect(id: group.displayID, in: namespace)
                 .transition(
-                    .offset(CGSize(width: 0, height: insertionEdge == .top ? -8 : 8))
+                    .offset(CGSize(width: 0, height: insertionOffset))
                         .combined(with: .opacity)
                 )
             }

@@ -276,6 +276,10 @@ struct LauncherView: View {
                                     .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
                                 }
                             }
+                            .animation(
+                                reduceMotion ? nil : LauncherAnimation.displayGroup,
+                                value: previewGroupsAbove.map(\.displayID)
+                            )
                             .transaction { transaction in
                                 if reduceMotion {
                                     transaction.animation = nil
@@ -308,6 +312,11 @@ struct LauncherView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight)
+                .transaction { transaction in
+                    if viewModel.shouldKeepLauncherDisplayGroupStationary {
+                        transaction.animation = nil
+                    }
+                }
 
             }
             .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
@@ -355,7 +364,7 @@ struct LauncherDisplayOrderExtensionView: View {
         .opacity(isVisible ? 1 : 0)
         .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
         .animation(
-            reduceMotion ? nil : .easeInOut(duration: 0.18),
+            reduceMotion ? nil : LauncherAnimation.displayGroup,
             value: isVisible
         )
         .transaction { transaction in

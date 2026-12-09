@@ -94,9 +94,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
     private var isHiding = false
-    private var launcherHostingView: NSHostingView<LauncherView>?
     private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderExtensionView>?
-    private var launcherPanelContentView: LauncherPanelContentView?
     private var displayPreviewResizeTimer: Timer?
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
@@ -162,7 +160,9 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             width: LauncherLayout.launcherWidth,
             height: LauncherLayout.launcherHeight
         )
-        hostingView.autoresizingMask = [.width]
+        // Keep the original launcher at a fixed origin and size while the
+        // panel grows below it to reveal the display preview.
+        hostingView.autoresizingMask = []
         hostingView.wantsLayer = true
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         hostingView.sizingOptions = []
@@ -178,7 +178,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             width: LauncherLayout.launcherWidth,
             height: 0
         )
-        previewHostingView.autoresizingMask = [.width]
+        previewHostingView.autoresizingMask = []
         previewHostingView.wantsLayer = true
         previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
         previewHostingView.layer?.masksToBounds = true
@@ -187,9 +187,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         contentView.addSubview(hostingView, positioned: .above, relativeTo: nil)
         contentView.addSubview(previewHostingView, positioned: .above, relativeTo: hostingView)
         panel.contentView = contentView
-        launcherHostingView = hostingView
         displayPreviewHostingView = previewHostingView
-        launcherPanelContentView = contentView
 
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
@@ -660,13 +658,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         // animation. This keeps the top edge fixed while the bottom extension
         // and its background grow or shrink together.
         panel.setFrame(frame, display: true, animate: false)
-        launcherPanelContentView?.frame = NSRect(origin: .zero, size: frame.size)
-        launcherHostingView?.frame = NSRect(
-            x: 0,
-            y: 0,
-            width: frame.width,
-            height: LauncherLayout.launcherHeight
-        )
         displayPreviewHostingView?.frame = NSRect(
             x: 0,
             y: LauncherLayout.launcherHeight,

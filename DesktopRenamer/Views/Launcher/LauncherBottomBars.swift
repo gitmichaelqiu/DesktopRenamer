@@ -262,6 +262,15 @@ struct SpacesBottomBar: View {
         .padding(.trailing, 8)
         .transition(.launcherCapsule)
     }
+
+    private var spaceBarScrollTargetID: String? {
+        let spaces = viewModel.filteredDisplaySpaces
+        if viewModel.isBottomBarFocused,
+           spaces.indices.contains(viewModel.selectedSpaceIndex) {
+            return spaces[viewModel.selectedSpaceIndex].id
+        }
+        return viewModel.launcherCurrentSpaceID
+    }
     
     var body: some View {
         HStack(spacing: 0) {
@@ -407,7 +416,12 @@ struct SpacesBottomBar: View {
                             }
                             .fixedSize(horizontal: true, vertical: false)
                             .padding(.leading, LauncherLayout.spaceBarFadeWidth)
-                            .padding(.trailing, 6)
+                            .padding(
+                                .trailing,
+                                viewModel.shouldShowCommandNumbersInSpaceBar
+                                    ? LauncherLayout.spaceBarFadeWidth + 8
+                                    : 6
+                            )
                             .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
                             .opacity(isFocusedDisplayGroup ? 1 : 0.68)
                             .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
@@ -477,13 +491,30 @@ struct SpacesBottomBar: View {
                         scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
                     }
                 }
+                .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
+                    guard isShowing else { return }
+
+                    // Number badges widen the row. Scroll after the new widths
+                    // are laid out so the selected capsule clears the trailing fade.
+                    let delay = reduceMotion ? 0 : 0.18
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        guard viewModel.shouldShowCommandNumbersInSpaceBar,
+                              let selectedSpaceID = spaceBarScrollTargetID else { return }
+
+                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                            scrollProxy.scrollTo(selectedSpaceID, anchor: .center)
+                        }
+                    }
+                }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
                     let spaces = viewModel.filteredDisplaySpaces
                     let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
                     if let selectedSpaceID {
-                        let anchor: UnitPoint = viewModel.isBottomBarFocused ? .center : .leading
+                        let anchor: UnitPoint = viewModel.isBottomBarFocused || viewModel.shouldShowCommandNumbersInSpaceBar
+                            ? .center
+                            : .leading
                         withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
                             scrollProxy.scrollTo(selectedSpaceID, anchor: anchor)
                         }
@@ -492,8 +523,9 @@ struct SpacesBottomBar: View {
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                        let anchor: UnitPoint = viewModel.shouldShowCommandNumbersInSpaceBar ? .center : .leading
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                            scrollProxy.scrollTo(currentSpaceID, anchor: anchor)
                         }
                     }
                 }
