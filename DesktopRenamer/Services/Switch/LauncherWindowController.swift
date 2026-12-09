@@ -611,6 +611,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         displayPreviewResizeTimer?.invalidate()
         displayPreviewResizeTimer = nil
 
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            return
+        }
+
         let startingHeight = appliedDisplayPreviewExtensionHeight
         guard abs(targetHeight - startingHeight) > 0.25 else { return }
 
