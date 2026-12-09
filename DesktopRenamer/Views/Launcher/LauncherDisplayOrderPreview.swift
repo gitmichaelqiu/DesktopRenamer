@@ -41,22 +41,32 @@ struct LauncherDisplayOrderPreviewRows: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mask {
-            HStack(spacing: 0) {
-                LinearGradient(
-                    gradient: Gradient(colors: [.clear, .black]),
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
+            VStack(spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
+                ForEach(groups) { _ in
+                    VStack(spacing: LauncherDisplayOrderPreviewLayout.rowHeaderSpacing) {
+                        Rectangle().fill(Color.black)
+                            .frame(height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight)
 
-                Rectangle().fill(Color.black)
+                        HStack(spacing: 0) {
+                            LinearGradient(
+                                gradient: Gradient(colors: [.clear, .black]),
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                            .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
 
-                LinearGradient(
-                    gradient: Gradient(colors: [.black, .clear]),
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
+                            Rectangle().fill(Color.black)
+
+                            LinearGradient(
+                                gradient: Gradient(colors: [.black, .clear]),
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                            .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
+                        }
+                        .frame(height: LauncherDisplayOrderPreviewLayout.rowHeight)
+                    }
+                }
             }
         }
         .padding(.leading, LauncherLayout.bottomBarHorizontalPadding + 64)
@@ -78,7 +88,7 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowHeaderSpacing) {
             Text(verbatim: viewModel.getDisplayName(for: group.displayID))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(colors.textPrimary.opacity(0.72))
+                .foregroundStyle(colors.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight, alignment: .leading)
@@ -116,6 +126,6 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
             )
         )
         .font(LauncherTypography.bar)
-        .foregroundStyle(colors.textPrimary.opacity(isCurrent ? 1 : 0.84))
+        .foregroundStyle(colors.textPrimary)
     }
 }

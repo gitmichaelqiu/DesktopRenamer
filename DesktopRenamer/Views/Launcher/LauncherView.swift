@@ -305,6 +305,10 @@ struct LauncherView: View {
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         }
         .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
+        .transaction { transaction in
+            // Keep the launcher stationary while AppKit extends or contracts its bottom edge.
+            transaction.animation = nil
+        }
         .launcherBackground(cornerRadius: 26)
         .onChange(of: spaceManager.currentSpaceUUID) { _ in
             viewModel.scheduleWindowListRefreshForSpaceContextChange()
