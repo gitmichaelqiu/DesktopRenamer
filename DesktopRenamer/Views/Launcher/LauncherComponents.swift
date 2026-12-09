@@ -472,38 +472,55 @@ struct LauncherSpaceName: View {
     }
 }
 
-struct LauncherSpaceBarEdgeFade: AnimatableModifier {
+struct LauncherSpaceBarEdgeFade: ViewModifier {
     let groupIndex: Int
-    var selectedDisplayGroupIndex: CGFloat
+    let selectedDisplayGroupIndex: CGFloat
     let rowHeight: CGFloat
     let viewportHeight: CGFloat
     let fadeDistance: CGFloat
     let fadeAnimation: Animation?
 
-    var animatableData: CGFloat {
-        get { selectedDisplayGroupIndex }
-        set { selectedDisplayGroupIndex = newValue }
-    }
-
     func body(content: Content) -> some View {
         let rowOrigin = (CGFloat(groupIndex) - selectedDisplayGroupIndex) * rowHeight
-        let edgeMask = LinearGradient(
-            gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
-            startPoint: .top,
-            endPoint: .bottom
-        )
 
         content
             .mask {
+                let edgeMask = LauncherSpaceBarEdgeFadeMask(
+                    rowOrigin: rowOrigin,
+                    rowHeight: rowHeight,
+                    viewportHeight: viewportHeight,
+                    fadeDistance: fadeDistance
+                )
+
                 if let fadeAnimation {
-                    edgeMask.animation(fadeAnimation, value: selectedDisplayGroupIndex)
+                    edgeMask.animation(fadeAnimation, value: rowOrigin)
                 } else {
                     edgeMask
                 }
             }
     }
+}
 
-    private func edgeFadeStops(rowOrigin: CGFloat) -> [Gradient.Stop] {
+private struct LauncherSpaceBarEdgeFadeMask: View, Animatable {
+    var rowOrigin: CGFloat
+    let rowHeight: CGFloat
+    let viewportHeight: CGFloat
+    let fadeDistance: CGFloat
+
+    var animatableData: CGFloat {
+        get { rowOrigin }
+        set { rowOrigin = newValue }
+    }
+
+    var body: some View {
+        LinearGradient(
+            gradient: Gradient(stops: edgeFadeStops()),
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private func edgeFadeStops() -> [Gradient.Stop] {
         guard rowHeight > 0, viewportHeight > 0, fadeDistance > 0 else {
             return opaqueStops
         }
