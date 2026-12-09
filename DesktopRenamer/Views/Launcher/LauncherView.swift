@@ -270,10 +270,6 @@ struct LauncherView: View {
             }
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
-
-            LauncherDisplayOrderOverlayHost(viewModel: viewModel, spaceManager: spaceManager)
-                .frame(width: 1, height: 1)
-                .allowsHitTesting(false)
         }
         .frame(width: 750, height: 475)
         .launcherBackground(cornerRadius: 26)

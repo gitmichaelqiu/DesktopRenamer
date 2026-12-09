@@ -463,6 +463,13 @@ struct SpacesBottomBar: View {
                     }
                     .allowsHitTesting(false)
                 }
+                .background {
+                    GeometryReader { geometry in
+                        LauncherDisplayOrderOverlayHost(viewModel: viewModel, spaceManager: spaceManager)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                    }
+                    .allowsHitTesting(false)
+                }
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
