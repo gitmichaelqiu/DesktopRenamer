@@ -12,7 +12,8 @@ private enum LauncherDisplayOrderOverlayLayout {
     static let rowContentHeight = rowHeaderHeight + rowHeaderSpacing + rowHeight
 
     static func contentHeight(for groupCount: Int) -> CGFloat {
-        CGFloat(groupCount) * rowContentHeight + CGFloat(max(groupCount - 1, 0)) * rowSpacing
+        let slotCount = max(groupCount * 2 - 1, 1)
+        return CGFloat(slotCount) * rowContentHeight + CGFloat(max(slotCount - 1, 0)) * rowSpacing
     }
 
     static func size(for groupCount: Int, launcherWidth: CGFloat) -> CGSize {
@@ -20,6 +21,13 @@ private enum LauncherDisplayOrderOverlayLayout {
             width: launcherWidth,
             height: contentHeight(for: groupCount) + verticalPadding * 2
         )
+    }
+
+    static func anchorSpaceListTop(for groupCount: Int) -> CGFloat {
+        verticalPadding +
+            CGFloat(max(groupCount - 1, 0)) * rowStep +
+            rowHeaderHeight +
+            rowHeaderSpacing
     }
 }
 
@@ -30,23 +38,43 @@ struct LauncherDisplayOrderPreview: View {
     let panelSize: CGSize
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var groups: [LauncherDisplaySpaceGroup] {
-        viewModel.launcherDisplayOrderPreviewGroups
+        viewModel.launcherDisplayOrderPreviewGroups.map { group in
+            guard group.displayID == selectedDisplayID else { return group }
+            return LauncherDisplaySpaceGroup(
+                displayID: group.displayID,
+                spaces: viewModel.filteredDisplaySpaces
+            )
+        }
     }
 
     private var selectedDisplayID: String {
         viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
     }
 
-    private var groupStackHeight: CGFloat {
-        LauncherDisplayOrderOverlayLayout.contentHeight(for: groups.count)
+    private var selectedDisplayIndex: Int {
+        groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
     }
 
-    private var groupStackTop: CGFloat {
-        LauncherDisplayOrderOverlayLayout.verticalPadding
+    private var anchorSpaceListTop: CGFloat {
+        LauncherDisplayOrderOverlayLayout.anchorSpaceListTop(for: groups.count)
+    }
+
+    private var backdropTop: CGFloat {
+        anchorSpaceListTop -
+            CGFloat(selectedDisplayIndex) * LauncherDisplayOrderOverlayLayout.rowStep -
+            LauncherDisplayOrderOverlayLayout.rowHeaderHeight -
+            LauncherDisplayOrderOverlayLayout.rowHeaderSpacing -
+            LauncherDisplayOrderOverlayLayout.verticalPadding
+    }
+
+    private var backdropBottom: CGFloat {
+        anchorSpaceListTop +
+            CGFloat(groups.count - selectedDisplayIndex - 1) * LauncherDisplayOrderOverlayLayout.rowStep +
+            LauncherDisplayOrderOverlayLayout.rowHeight +
+            LauncherDisplayOrderOverlayLayout.verticalPadding
     }
 
     private var groupStackLeading: CGFloat {
@@ -57,7 +85,7 @@ struct LauncherDisplayOrderPreview: View {
         ZStack(alignment: .topLeading) {
             ScrollViewReader { scrollProxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: LauncherDisplayOrderOverlayLayout.rowSpacing) {
+                    ZStack(alignment: .topLeading) {
                         ForEach(groups) { group in
                             LauncherDisplayOrderPreviewGroupRow(
                                 group: group,
@@ -65,12 +93,18 @@ struct LauncherDisplayOrderPreview: View {
                                 viewModel: viewModel,
                                 spaceManager: spaceManager
                             )
+                            .offset(y: rowTop(for: group))
                         }
                     }
                     .fixedSize(horizontal: true, vertical: false)
+                    .frame(height: panelSize.height, alignment: .topLeading)
                     .padding(.trailing, 6)
+                    .animation(
+                        reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88),
+                        value: groups.map(\.displayID)
+                    )
                 }
-                .frame(width: anchorRect.width, height: groupStackHeight, alignment: .topLeading)
+                .frame(width: anchorRect.width, height: panelSize.height, alignment: .topLeading)
                 .mask {
                     HStack(spacing: 0) {
                         LinearGradient(
@@ -103,24 +137,40 @@ struct LauncherDisplayOrderPreview: View {
                 .onChange(of: groups.map(\.displayID)) { _ in
                     scrollToRelevantSpace(using: scrollProxy, animated: true)
                 }
-                .offset(x: groupStackLeading, y: groupStackTop)
+                .offset(x: groupStackLeading)
+            }
+        }
+        .frame(width: panelSize.width, height: panelSize.height)
+        .background {
+            Rectangle()
+                .launcherBackground(cornerRadius: 26)
+                .mask {
+                    LauncherDisplayOrderPreviewBackdropMask(
+                        surfaceTop: backdropTop,
+                        surfaceBottom: backdropBottom,
+                        anchorSpaceListTop: anchorSpaceListTop,
+                        anchorHeight: anchorRect.height,
+                        cornerRadius: 26
+                    )
+                    .fill(Color.white, style: FillStyle(eoFill: true))
+                }
                 .animation(
                     reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88),
                     value: groups.map(\.displayID)
                 )
-            }
         }
-        .frame(width: panelSize.width, height: panelSize.height)
-        .launcherBackground(cornerRadius: 26)
-        .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.16 : 0.10),
-            radius: 12,
-            x: 0,
-            y: 4
-        )
         .opacity(isVisible ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isVisible)
         .allowsHitTesting(false)
+    }
+
+    private func rowTop(for group: LauncherDisplaySpaceGroup) -> CGFloat {
+        let groupIndex = groups.firstIndex { $0.displayID == group.displayID } ?? 0
+        let relativeIndex = groupIndex - selectedDisplayIndex
+        return anchorSpaceListTop -
+            LauncherDisplayOrderOverlayLayout.rowHeaderHeight -
+            LauncherDisplayOrderOverlayLayout.rowHeaderSpacing +
+            CGFloat(relativeIndex) * LauncherDisplayOrderOverlayLayout.rowStep
     }
 
     private func scrollToRelevantSpace(using proxy: ScrollViewProxy, animated: Bool) {
@@ -138,6 +188,41 @@ struct LauncherDisplayOrderPreview: View {
         } else {
             proxy.scrollTo(selectedSpaceID, anchor: anchor)
         }
+    }
+}
+
+private struct LauncherDisplayOrderPreviewBackdropMask: Shape {
+    var surfaceTop: CGFloat
+    var surfaceBottom: CGFloat
+    let anchorSpaceListTop: CGFloat
+    let anchorHeight: CGFloat
+    let cornerRadius: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(surfaceTop, surfaceBottom) }
+        set {
+            surfaceTop = newValue.first
+            surfaceBottom = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let surfaceRect = CGRect(
+            x: 0,
+            y: surfaceTop,
+            width: rect.width,
+            height: max(0, surfaceBottom - surfaceTop)
+        )
+        path.addRoundedRect(
+            in: surfaceRect,
+            cornerSize: CGSize(width: cornerRadius, height: cornerRadius),
+            style: .continuous
+        )
+        path.addRect(
+            CGRect(x: 0, y: anchorSpaceListTop, width: rect.width, height: anchorHeight)
+        )
+        return path
     }
 }
 
@@ -162,16 +247,30 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
                 .padding(.leading, LauncherDisplayOrderOverlayLayout.horizontalFadeWidth)
                 .frame(height: LauncherDisplayOrderOverlayLayout.rowHeaderHeight, alignment: .leading)
 
-            HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
-                ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
-                    spaceCapsule(space, at: spaceIndex)
-                        .id(space.id)
+            if isSelectedDisplay {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                    ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
+                        spaceCapsule(space, at: spaceIndex)
+                            .hidden()
+                            .id(space.id)
+                    }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.leading, LauncherDisplayOrderOverlayLayout.horizontalFadeWidth)
+                .frame(height: LauncherDisplayOrderOverlayLayout.rowHeight, alignment: .leading)
+            } else {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                    ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
+                        spaceCapsule(space, at: spaceIndex)
+                            .id(space.id)
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.leading, LauncherDisplayOrderOverlayLayout.horizontalFadeWidth)
+                .frame(height: LauncherDisplayOrderOverlayLayout.rowHeight, alignment: .leading)
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.leading, LauncherDisplayOrderOverlayLayout.horizontalFadeWidth)
-            .frame(height: LauncherDisplayOrderOverlayLayout.rowHeight, alignment: .leading)
         }
+        .frame(height: LauncherDisplayOrderOverlayLayout.rowContentHeight, alignment: .topLeading)
     }
 
     private func spaceCapsule(_ space: DesktopSpace, at spaceIndex: Int) -> some View {
@@ -283,14 +382,8 @@ final class LauncherDisplayOrderOverlayController {
             launcherWidth: sourceWindow.frame.width
         )
         let panel = ensurePanel(initialSize: size)
-        let groups = viewModel.launcherDisplayGroups
-        let selectedDisplayID = viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
-        let selectedDisplayIndex = groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
-        let selectedSpaceListTop = LauncherDisplayOrderOverlayLayout.verticalPadding +
-            CGFloat(selectedDisplayIndex) * LauncherDisplayOrderOverlayLayout.rowStep +
-            LauncherDisplayOrderOverlayLayout.rowHeaderHeight +
-            LauncherDisplayOrderOverlayLayout.rowHeaderSpacing
-        let panelMaxY = anchorRect.maxY + selectedSpaceListTop
+        let anchorSpaceListTop = LauncherDisplayOrderOverlayLayout.anchorSpaceListTop(for: groupCount)
+        let panelMaxY = anchorRect.maxY + anchorSpaceListTop
 
         let frame = NSRect(
             x: sourceWindow.frame.minX,

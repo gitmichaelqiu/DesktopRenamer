@@ -412,7 +412,9 @@ struct SpacesBottomBar: View {
                             .opacity(isFocusedDisplayGroup ? 1 : 0.68)
                             .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
                             .animation(
-                                !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
+                                !reduceMotion && !viewModel.shouldKeepLauncherDisplayGroupStationary
+                                    ? LauncherAnimation.displayGroupFocus
+                                    : nil,
                                 value: isFocusedDisplayGroup
                             )
                             .modifier(
@@ -428,9 +430,16 @@ struct SpacesBottomBar: View {
                     }
                     .offset(y: displayGroupOffset)
                     .animation(
-                        !reduceMotion ? LauncherAnimation.displayGroup : nil,
+                        !reduceMotion && !viewModel.shouldKeepLauncherDisplayGroupStationary
+                            ? LauncherAnimation.displayGroup
+                            : nil,
                         value: selectedDisplayGroupIndex
                     )
+                    .transaction { transaction in
+                        if viewModel.isReorderingLauncherDisplayGroup {
+                            transaction.animation = nil
+                        }
+                    }
                 }
                 .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
                 .clipped()
@@ -456,11 +465,6 @@ struct SpacesBottomBar: View {
                         )
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
                     }
-                )
-                .opacity(viewModel.shouldShowDisplayOrderPreview ? 0 : 1)
-                .animation(
-                    reduceMotion ? nil : .easeInOut(duration: 0.18),
-                    value: viewModel.shouldShowDisplayOrderPreview
                 )
                 .background {
                     LauncherSpaceListScrollWheelHandler { direction in

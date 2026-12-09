@@ -210,7 +210,9 @@ enum LauncherOptionItem: String, Identifiable {
     @Published private(set) var launcherCurrentSpaceID: String?
     @Published private(set) var isShowingDisplayOrderPreview = false
     @Published private(set) var isShowingCommandDisplayOrderPreview = false
+    @Published private(set) var isReorderingLauncherDisplayGroup = false
     private var displayOrderPreviewDismissTask: Task<Void, Never>?
+    private var displayOrderReorderTask: Task<Void, Never>?
     private var commandNumberRevealTask: Task<Void, Never>?
     private var commandModifierIsPressed = false
     var focusRequestWorkItem: DispatchWorkItem?
@@ -218,6 +220,10 @@ enum LauncherOptionItem: String, Identifiable {
 
     var shouldShowDisplayOrderPreview: Bool {
         isShowingDisplayOrderPreview || isShowingCommandDisplayOrderPreview
+    }
+
+    var shouldKeepLauncherDisplayGroupStationary: Bool {
+        shouldShowDisplayOrderPreview || isReorderingLauncherDisplayGroup
     }
 
     private static let commandNumberRevealDelay: UInt64 = 400_000_000
@@ -507,11 +513,22 @@ enum LauncherOptionItem: String, Identifiable {
         }
 
         let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        displayOrderReorderTask?.cancel()
+        isReorderingLauncherDisplayGroup = true
         let didMove = withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
             manager.moveCustomDisplay(selectedDisplayID, by: offset)
         }
-        guard didMove else { return }
+        guard didMove else {
+            isReorderingLauncherDisplayGroup = false
+            return
+        }
         showDisplayOrderPreview()
+        displayOrderReorderTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.isReorderingLauncherDisplayGroup = false
+            self.displayOrderReorderTask = nil
+        }
     }
 
     func dismissDisplayOrderPreview() {
