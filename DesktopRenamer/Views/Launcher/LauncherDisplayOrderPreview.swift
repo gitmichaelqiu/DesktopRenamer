@@ -31,6 +31,7 @@ struct LauncherDisplayOrderPreviewRows: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
     let namespace: Namespace.ID
+    let insertionEdge: Edge
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -42,7 +43,10 @@ struct LauncherDisplayOrderPreviewRows: View {
                     spaceManager: spaceManager
                 )
                 .matchedGeometryEffect(id: group.displayID, in: namespace)
-                .transition(.opacity)
+                .transition(
+                    .offset(CGSize(width: 0, height: insertionEdge == .top ? -8 : 8))
+                        .combined(with: .opacity)
+                )
             }
         }
         .padding(.leading, LauncherDisplayOrderPreviewLayout.spaceListLeadingInset)

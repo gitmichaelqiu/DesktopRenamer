@@ -181,6 +181,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         previewHostingView.autoresizingMask = [.width]
         previewHostingView.wantsLayer = true
         previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        previewHostingView.layer?.masksToBounds = true
         previewHostingView.sizingOptions = []
 
         contentView.addSubview(hostingView, positioned: .above, relativeTo: nil)
@@ -587,7 +588,9 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         
         let x = screenFrame.origin.x + (screenFrame.width - windowFrame.width) / 2
         // Spotlight placement: 65% up the screen height
-        let y = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
+        let proposedY = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
+        let displayScale = max(screen.backingScaleFactor, 1)
+        let y = (proposedY * displayScale).rounded() / displayScale
         
         panel.setFrameOrigin(NSPoint(x: x, y: y))
         launcherTopEdge = panel.frame.maxY
@@ -609,7 +612,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         displayPreviewResizeTimer = nil
 
         let startingHeight = appliedDisplayPreviewExtensionHeight
-        guard abs(targetHeight - startingHeight) > 0.5 else { return }
+        guard abs(targetHeight - startingHeight) > 0.25 else { return }
 
         guard window?.isVisible == true, launcherTopEdge != nil else {
             setDisplayPreviewExtensionHeightImmediately(targetHeight)
@@ -625,9 +628,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
             let elapsed = ProcessInfo.processInfo.systemUptime - startTime
             let progress = min(max(elapsed / Self.displayPreviewResizeDuration, 0), 1)
-            let easedProgress = targetHeight > startingHeight
-                ? 1 - pow(1 - progress, 3)
-                : progress * progress * (3 - (2 * progress))
+            let easedProgress = progress * progress * (3 - (2 * progress))
             let interpolatedHeight = startingHeight +
                 CGFloat(easedProgress) * (targetHeight - startingHeight)
 
@@ -646,10 +647,14 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private func setDisplayPreviewExtensionHeightImmediately(_ height: CGFloat) {
         guard let panel = window else { return }
         let targetHeight = max(0, height)
-        guard abs(targetHeight - appliedDisplayPreviewExtensionHeight) > 0.5 else { return }
+        let displayScale = max(panel.backingScaleFactor, 1)
+        let alignedExtensionHeight = (targetHeight * displayScale).rounded() / displayScale
+        guard abs(alignedExtensionHeight - appliedDisplayPreviewExtensionHeight) > 0.25 / displayScale else {
+            return
+        }
 
         var frame = panel.frame
-        frame.size.height = LauncherLayout.launcherHeight + targetHeight
+        frame.size.height = LauncherLayout.launcherHeight + alignedExtensionHeight
         frame.origin.y = (launcherTopEdge ?? panel.frame.maxY) - frame.size.height
         // Update the panel in small steps instead of using AppKit's whole-window
         // animation. This keeps the top edge fixed while the bottom extension
@@ -666,9 +671,9 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             x: 0,
             y: LauncherLayout.launcherHeight,
             width: frame.width,
-            height: targetHeight
+            height: alignedExtensionHeight
         )
-        appliedDisplayPreviewExtensionHeight = targetHeight
+        appliedDisplayPreviewExtensionHeight = alignedExtensionHeight
     }
     
     // NSWindowDelegate method: Auto-hide when focus is lost

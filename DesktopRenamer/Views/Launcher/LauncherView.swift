@@ -269,47 +269,45 @@ struct LauncherView: View {
                                         groups: previewGroupsAbove,
                                         viewModel: viewModel,
                                         spaceManager: spaceManager,
-                                        namespace: displayPreviewNamespace
+                                        namespace: displayPreviewNamespace,
+                                        insertionEdge: .bottom
                                     )
                                     .transition(.opacity)
                                     .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
                                 }
                             }
-                            .animation(
-                                reduceMotion ? nil : .easeInOut(duration: 0.22),
-                                value: previewGroupsAbove.map(\.displayID)
-                            )
                             .transaction { transaction in
                                 if reduceMotion {
                                     transaction.animation = nil
                                 }
                             }
 
-                            if viewModel.activeCommand == nil {
-                                SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
-                            } else if viewModel.showWindowsWhenLauncherOpens,
-                                      viewModel.activeCommand?.type == .listWindows {
-                                SpacesBottomBar(
-                                    viewModel: viewModel,
-                                    spaceManager: spaceManager,
-                                    isWindowManagementMode: true
-                                )
-                            } else if viewModel.activeCommand?.type == .batchMoveWindows {
-                                BatchMoveBottomBar(viewModel: viewModel)
-                            } else {
-                                CommandBottomBar(viewModel: viewModel)
+                            Group {
+                                if viewModel.activeCommand == nil {
+                                    SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
+                                } else if viewModel.showWindowsWhenLauncherOpens,
+                                          viewModel.activeCommand?.type == .listWindows {
+                                    SpacesBottomBar(
+                                        viewModel: viewModel,
+                                        spaceManager: spaceManager,
+                                        isWindowManagementMode: true
+                                    )
+                                } else if viewModel.activeCommand?.type == .batchMoveWindows {
+                                    BatchMoveBottomBar(viewModel: viewModel)
+                                } else {
+                                    CommandBottomBar(viewModel: viewModel)
+                                }
+                            }
+                            .transaction { transaction in
+                                if viewModel.shouldKeepLauncherDisplayGroupStationary {
+                                    transaction.animation = nil
+                                }
                             }
                         }
-                        .animation(nil, value: previewHeightAbove)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight)
-                .transaction { transaction in
-                    if viewModel.shouldKeepLauncherDisplayGroupStationary {
-                        transaction.animation = nil
-                    }
-                }
 
             }
             .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
@@ -343,24 +341,22 @@ struct LauncherDisplayOrderExtensionView: View {
 
     var body: some View {
         let groups = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
+        let isVisible = !groups.isEmpty
 
-        Group {
-            if !groups.isEmpty {
-                LauncherDisplayOrderPreviewRows(
-                    groups: groups,
-                    viewModel: viewModel,
-                    spaceManager: spaceManager,
-                    namespace: displayPreviewNamespace
-                )
-                .transition(.opacity)
-                .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
-                .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
-            }
-        }
+        LauncherDisplayOrderPreviewRows(
+            groups: groups,
+            viewModel: viewModel,
+            spaceManager: spaceManager,
+            namespace: displayPreviewNamespace,
+            insertionEdge: .top
+        )
+        .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+        .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
+        .opacity(isVisible ? 1 : 0)
         .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
         .animation(
-            reduceMotion ? nil : .easeInOut(duration: 0.22),
-            value: groups.map(\.displayID)
+            reduceMotion ? nil : .easeInOut(duration: 0.18),
+            value: isVisible
         )
         .transaction { transaction in
             if reduceMotion {
