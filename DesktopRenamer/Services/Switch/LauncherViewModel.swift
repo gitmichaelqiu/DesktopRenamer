@@ -209,19 +209,31 @@ enum LauncherOptionItem: String, Identifiable {
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
     @Published private(set) var isShowingDisplayOrderPreview = false
+    @Published private(set) var isShowingCommandDisplayOrderPreview = false
     private var displayOrderPreviewDismissTask: Task<Void, Never>?
     private var commandNumberRevealTask: Task<Void, Never>?
+    private var commandModifierIsPressed = false
     var focusRequestWorkItem: DispatchWorkItem?
     var focusRequestID = 0
+
+    var shouldShowDisplayOrderPreview: Bool {
+        isShowingDisplayOrderPreview || isShowingCommandDisplayOrderPreview
+    }
 
     private static let commandNumberRevealDelay: UInt64 = 400_000_000
 
     func updateCommandModifier(isPressed: Bool) {
+        guard commandModifierIsPressed != isPressed else { return }
+        commandModifierIsPressed = isPressed
+
         commandNumberRevealTask?.cancel()
         commandNumberRevealTask = nil
 
         guard isPressed else {
             showCommandNumbers = false
+            withAnimation(.easeOut(duration: 0.16)) {
+                isShowingCommandDisplayOrderPreview = false
+            }
             return
         }
 
@@ -229,9 +241,13 @@ enum LauncherOptionItem: String, Identifiable {
 
         commandNumberRevealTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: Self.commandNumberRevealDelay)
-            guard !Task.isCancelled else { return }
-            self?.showCommandNumbers = true
-            self?.commandNumberRevealTask = nil
+            guard !Task.isCancelled, let self else { return }
+            self.showCommandNumbers = true
+            withAnimation(.easeOut(duration: 0.18)) {
+                self.isShowingCommandDisplayOrderPreview =
+                    self.launcherDisplayOrderPreviewGroups.count > 1
+            }
+            self.commandNumberRevealTask = nil
         }
     }
     

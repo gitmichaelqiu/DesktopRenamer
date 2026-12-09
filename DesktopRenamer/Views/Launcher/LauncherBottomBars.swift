@@ -457,6 +457,11 @@ struct SpacesBottomBar: View {
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
                     }
                 )
+                .opacity(viewModel.shouldShowDisplayOrderPreview ? 0 : 1)
+                .animation(
+                    reduceMotion ? nil : .easeInOut(duration: 0.18),
+                    value: viewModel.shouldShowDisplayOrderPreview
+                )
                 .background {
                     LauncherSpaceListScrollWheelHandler { direction in
                         viewModel.moveLauncherDisplayGroup(by: direction, isKeyboardInitiated: false)

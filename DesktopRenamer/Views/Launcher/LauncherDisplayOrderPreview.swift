@@ -34,7 +34,7 @@ struct LauncherDisplayOrderPreview: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var groups: [LauncherDisplaySpaceGroup] {
-        viewModel.launcherDisplayGroups
+        viewModel.launcherDisplayOrderPreviewGroups
     }
 
     private var selectedDisplayID: String {
@@ -58,10 +58,9 @@ struct LauncherDisplayOrderPreview: View {
             ScrollViewReader { scrollProxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LauncherDisplayOrderOverlayLayout.rowSpacing) {
-                        ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                        ForEach(groups) { group in
                             LauncherDisplayOrderPreviewGroupRow(
                                 group: group,
-                                index: index,
                                 isSelectedDisplay: group.displayID == selectedDisplayID,
                                 viewModel: viewModel,
                                 spaceManager: spaceManager
@@ -114,10 +113,10 @@ struct LauncherDisplayOrderPreview: View {
         .frame(width: panelSize.width, height: panelSize.height)
         .launcherBackground(cornerRadius: 26)
         .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.12),
-            radius: 18,
+            color: Color.black.opacity(colorScheme == .dark ? 0.16 : 0.10),
+            radius: 12,
             x: 0,
-            y: 7
+            y: 4
         )
         .opacity(isVisible ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isVisible)
@@ -144,7 +143,6 @@ struct LauncherDisplayOrderPreview: View {
 
 private struct LauncherDisplayOrderPreviewGroupRow: View {
     let group: LauncherDisplaySpaceGroup
-    let index: Int
     let isSelectedDisplay: Bool
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
@@ -156,9 +154,9 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderOverlayLayout.rowHeaderSpacing) {
-            Text(verbatim: "\(index + 1) · \(viewModel.getDisplayName(for: group.displayID))")
+            Text(verbatim: viewModel.getDisplayName(for: group.displayID))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(colors.textPrimary.opacity(0.78))
+                .foregroundStyle(colors.textPrimary.opacity(isSelectedDisplay ? 0.86 : 0.66))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.leading, LauncherDisplayOrderOverlayLayout.horizontalFadeWidth)
@@ -223,7 +221,7 @@ struct LauncherDisplayOrderOverlayHost: NSViewRepresentable {
             let anchorRect = window.convertToScreen(windowRect)
 
             LauncherDisplayOrderOverlayController.shared.update(
-                isVisible: viewModel.isShowingDisplayOrderPreview,
+                isVisible: viewModel.shouldShowDisplayOrderPreview,
                 anchorRect: anchorRect,
                 viewModel: viewModel,
                 spaceManager: spaceManager,
