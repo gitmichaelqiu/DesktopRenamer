@@ -6,7 +6,6 @@ struct LauncherView: View {
     @ObservedObject var spaceManager = AppDelegate.shared.spaceManager!
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var displayPreviewNamespace
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -14,9 +13,8 @@ struct LauncherView: View {
 
     var body: some View {
         let previewGroupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
-        let previewGroupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
         let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
-        let previewHeightBelow = LauncherDisplayOrderPreviewLayout.bottomExtensionHeight(for: previewGroupsBelow.count)
+        let previewHeightBelow = viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay
         let baseLauncherHeight = LauncherLayout.launcherHeight
 
         ZStack(alignment: .top) {
@@ -264,29 +262,6 @@ struct LauncherView: View {
 
                         VStack(spacing: 0) {
                             Group {
-                                if !previewGroupsAbove.isEmpty {
-                                    LauncherDisplayOrderPreviewRows(
-                                        groups: previewGroupsAbove,
-                                        viewModel: viewModel,
-                                        spaceManager: spaceManager,
-                                        namespace: displayPreviewNamespace,
-                                        insertionEdge: .bottom
-                                    )
-                                    .transition(.opacity)
-                                    .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
-                                }
-                            }
-                            .animation(
-                                reduceMotion ? nil : LauncherAnimation.displayGroup,
-                                value: previewGroupsAbove.map(\.displayID)
-                            )
-                            .transaction { transaction in
-                                if reduceMotion {
-                                    transaction.animation = nil
-                                }
-                            }
-
-                            Group {
                                 if viewModel.activeCommand == nil {
                                     SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
                                 } else if viewModel.showWindowsWhenLauncherOpens,
@@ -337,39 +312,6 @@ struct LauncherView: View {
         .onHover { isInside in
             if !isInside {
                 viewModel.clearListWindowHover()
-            }
-        }
-    }
-}
-
-struct LauncherDisplayOrderExtensionView: View {
-    @ObservedObject var viewModel: LauncherViewModel
-    @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var displayPreviewNamespace
-
-    var body: some View {
-        let groups = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
-        let isVisible = !groups.isEmpty
-
-        LauncherDisplayOrderPreviewRows(
-            groups: groups,
-            viewModel: viewModel,
-            spaceManager: spaceManager,
-            namespace: displayPreviewNamespace,
-            insertionEdge: .top
-        )
-        .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
-        .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
-        .opacity(isVisible ? 1 : 0)
-        .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
-        .animation(
-            reduceMotion ? nil : LauncherAnimation.displayGroup,
-            value: isVisible
-        )
-        .transaction { transaction in
-            if reduceMotion {
-                transaction.animation = nil
             }
         }
     }

@@ -94,7 +94,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
     private var isHiding = false
-    private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderExtensionView>?
+    private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderPreviewView>?
     private var displayPreviewResizeTimer: Timer?
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
@@ -167,16 +167,16 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         hostingView.sizingOptions = []
 
-        let previewView = LauncherDisplayOrderExtensionView(
+        let previewView = LauncherDisplayOrderPreviewView(
             viewModel: self.viewModel,
             spaceManager: spaceManager
         )
         let previewHostingView = NSHostingView(rootView: previewView)
         previewHostingView.frame = NSRect(
             x: 0,
-            y: LauncherLayout.launcherHeight,
+            y: 0,
             width: LauncherLayout.launcherWidth,
-            height: 0
+            height: LauncherLayout.launcherHeight
         )
         previewHostingView.autoresizingMask = []
         previewHostingView.wantsLayer = true
@@ -184,8 +184,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         previewHostingView.layer?.masksToBounds = true
         previewHostingView.sizingOptions = []
 
-        contentView.addSubview(hostingView, positioned: .above, relativeTo: nil)
-        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: hostingView)
+        // Keep both preview bands in one SwiftUI tree so matched display rows
+        // retain their identity while crossing the fixed space bar.
+        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: nil)
+        contentView.addSubview(hostingView, positioned: .above, relativeTo: previewHostingView)
         panel.contentView = contentView
         displayPreviewHostingView = previewHostingView
 
@@ -660,9 +662,9 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         panel.setFrame(frame, display: true, animate: false)
         displayPreviewHostingView?.frame = NSRect(
             x: 0,
-            y: LauncherLayout.launcherHeight,
+            y: 0,
             width: frame.width,
-            height: alignedExtensionHeight
+            height: LauncherLayout.launcherHeight + alignedExtensionHeight
         )
         appliedDisplayPreviewExtensionHeight = alignedExtensionHeight
     }

@@ -548,7 +548,7 @@ enum LauncherOptionItem: String, Identifiable {
         displayOrderReorderTask?.cancel()
         isReorderingLauncherDisplayGroup = true
         var didMove = false
-        withAnimation(LauncherAnimation.displayGroup) {
+        withAnimation(LauncherAnimation.displayReorder) {
             didMove = manager.moveCustomDisplay(selectedDisplayID, by: offset)
             if didMove {
                 isShowingDisplayOrderPreview = true

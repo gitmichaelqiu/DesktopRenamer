@@ -32,7 +32,6 @@ struct LauncherDisplayOrderPreviewRows: View {
     @ObservedObject var spaceManager: SpaceManager
     let namespace: Namespace.ID
     let insertionEdge: Edge
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var insertionOffset: CGFloat {
         switch insertionEdge {
@@ -45,6 +44,12 @@ struct LauncherDisplayOrderPreviewRows: View {
         }
     }
 
+    private var rowTransition: AnyTransition {
+        guard !viewModel.isReorderingLauncherDisplayGroup else { return .identity }
+        return .offset(CGSize(width: 0, height: insertionOffset))
+            .combined(with: .opacity)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
             ForEach(groups) { group in
@@ -54,19 +59,72 @@ struct LauncherDisplayOrderPreviewRows: View {
                     spaceManager: spaceManager
                 )
                 .matchedGeometryEffect(id: group.displayID, in: namespace)
-                .transition(
-                    .offset(CGSize(width: 0, height: insertionOffset))
-                        .combined(with: .opacity)
-                )
+                .transition(rowTransition)
             }
         }
         .padding(.leading, LauncherDisplayOrderPreviewLayout.spaceListLeadingInset)
         .padding(.trailing, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .allowsHitTesting(false)
+    }
+}
+
+struct LauncherDisplayOrderPreviewView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @ObservedObject var spaceManager: SpaceManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var displayPreviewNamespace
+
+    var body: some View {
+        let groupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
+        let groupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
+        let selectedDisplayID = viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
+        let animationKey = groupsAbove.map(\.displayID) +
+            [selectedDisplayID] +
+            groupsBelow.map(\.displayID)
+
+        ZStack(alignment: .topLeading) {
+            if !groupsAbove.isEmpty {
+                LauncherDisplayOrderPreviewRows(
+                    groups: groupsAbove,
+                    viewModel: viewModel,
+                    spaceManager: spaceManager,
+                    namespace: displayPreviewNamespace,
+                    insertionEdge: .bottom
+                )
+                .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                .frame(
+                    width: LauncherLayout.launcherWidth,
+                    height: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight,
+                    alignment: .bottomLeading
+                )
+            }
+
+            if !groupsBelow.isEmpty {
+                LauncherDisplayOrderPreviewRows(
+                    groups: groupsBelow,
+                    viewModel: viewModel,
+                    spaceManager: spaceManager,
+                    namespace: displayPreviewNamespace,
+                    insertionEdge: .top
+                )
+                .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
+                .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
+                .offset(y: LauncherLayout.launcherHeight)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
         .animation(
-            reduceMotion ? nil : LauncherAnimation.displayGroup,
-            value: groups.map(\.displayID)
+            reduceMotion ? nil : LauncherAnimation.displayReorder,
+            value: animationKey
         )
+        .transaction { transaction in
+            if reduceMotion {
+                transaction.animation = nil
+            }
+        }
         .allowsHitTesting(false)
     }
 }
