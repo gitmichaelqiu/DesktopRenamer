@@ -251,10 +251,12 @@ struct LauncherView: View {
                                 .frame(maxHeight: .infinity)
                                 .frame(maxWidth: .infinity)
                             } else {
-                                ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
-                                    .padding(.bottom, previewHeightAbove)
+                                ListAreaView(
+                                    viewModel: viewModel,
+                                    spaceManager: spaceManager,
+                                    previewOcclusionHeight: previewHeightAbove
+                                )
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .animation(nil, value: previewHeightAbove)
                                     .allowsHitTesting(!viewModel.isRearrangingSpace)
                             }
                         }
@@ -320,6 +322,7 @@ struct LauncherView: View {
 struct ListAreaView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
+    let previewOcclusionHeight: CGFloat
     @Environment(\.colorScheme) var colorScheme
     @State private var scrollOffset: CGFloat = 0
     @State private var listScrollState = LauncherListScrollState()
@@ -411,7 +414,10 @@ struct ListAreaView: View {
 
         let clipView = scrollView.contentView
         let safeTop = min(max(topVisibleY, 0), clipView.bounds.height)
-        let safeBottom = max(safeTop, clipView.bounds.height - LauncherLayout.listBottomFadeHeight)
+        let safeBottom = max(
+            safeTop,
+            clipView.bounds.height - LauncherLayout.listBottomFadeHeight - previewOcclusionHeight
+        )
 
         let viewportDelta: CGFloat
         if rowFrame.minY < safeTop {
@@ -911,6 +917,20 @@ struct ListAreaView: View {
                 }
             }
         }
-        .launcherEdgeFade(topFadeEnd: topFadeEnd, bottom: LauncherLayout.listBottomFadeHeight)
+        .launcherEdgeFade(
+            topFadeEnd: topFadeEnd,
+            bottom: LauncherLayout.listBottomFadeHeight,
+            occlusionHeight: previewOcclusionHeight
+        )
+        .contentShape(LauncherListHitRegion(bottomOcclusionHeight: previewOcclusionHeight))
+    }
+}
+
+private struct LauncherListHitRegion: Shape {
+    var bottomOcclusionHeight: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let visibleHeight = max(rect.height - max(bottomOcclusionHeight, 0), 0)
+        return Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: visibleHeight))
     }
 }
