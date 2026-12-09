@@ -16,7 +16,7 @@ struct LauncherView: View {
         let previewGroupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
         let previewGroupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
         let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
-        let previewHeightBelow = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsBelow.count)
+        let previewHeightBelow = LauncherDisplayOrderPreviewLayout.bottomExtensionHeight(for: previewGroupsBelow.count)
         let baseLauncherHeight = LauncherLayout.launcherHeight
 
         ZStack(alignment: .top) {
@@ -311,41 +311,13 @@ struct LauncherView: View {
                     }
                 }
 
-                Group {
-                    if !previewGroupsBelow.isEmpty {
-                        LauncherDisplayOrderPreviewRows(
-                            groups: previewGroupsBelow,
-                            viewModel: viewModel,
-                            spaceManager: spaceManager,
-                            namespace: displayPreviewNamespace
-                        )
-                        .transition(.opacity)
-                        .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
-                        .frame(height: previewHeightBelow)
-                    }
-                }
-                .animation(
-                    reduceMotion ? nil : .easeInOut(duration: 0.22),
-                    value: previewGroupsBelow.map(\.displayID)
-                )
-                .transaction { transaction in
-                    if reduceMotion {
-                        transaction.animation = nil
-                    }
-                }
             }
-            .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
-            .animation(nil, value: previewHeightBelow)
+            .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         }
-        // Fill the hosting view so the launcher surface follows the panel's
-        // animated bottom edge, including while the preview is collapsing.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .frame(width: LauncherLayout.launcherWidth)
-        .animation(nil, value: previewHeightBelow)
-        .launcherBackground(cornerRadius: 26)
+        .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         .onChange(of: previewHeightBelow) { height in
             LauncherWindowController.shared.updateDisplayPreviewWindowHeight(height)
         }
@@ -358,6 +330,41 @@ struct LauncherView: View {
         .onHover { isInside in
             if !isInside {
                 viewModel.clearListWindowHover()
+            }
+        }
+    }
+}
+
+struct LauncherDisplayOrderExtensionView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @ObservedObject var spaceManager: SpaceManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var displayPreviewNamespace
+
+    var body: some View {
+        let groups = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
+
+        Group {
+            if !groups.isEmpty {
+                LauncherDisplayOrderPreviewRows(
+                    groups: groups,
+                    viewModel: viewModel,
+                    spaceManager: spaceManager,
+                    namespace: displayPreviewNamespace
+                )
+                .transition(.opacity)
+                .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
+            }
+        }
+        .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.22),
+            value: groups.map(\.displayID)
+        )
+        .transaction { transaction in
+            if reduceMotion {
+                transaction.animation = nil
             }
         }
     }

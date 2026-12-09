@@ -51,6 +51,8 @@ enum LauncherLayout {
     static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
+    static let bottomBarLabelWidth: CGFloat = 56
+    static let bottomBarLabelTrailingPadding: CGFloat = 8
     static let displayGroupEdgeFadeDistance: CGFloat = 5
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6

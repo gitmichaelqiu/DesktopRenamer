@@ -205,7 +205,7 @@ struct SpacesBottomBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindowManagementMode: Bool = false
 
-    private let labelWidth: CGFloat = 56
+    private let labelWidth = LauncherLayout.bottomBarLabelWidth
 
     @ViewBuilder
     private var runBatchActionsControl: some View {
@@ -318,7 +318,7 @@ struct SpacesBottomBar: View {
                 }
                 .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
                 .frame(width: labelWidth, height: 28, alignment: .leading)
-                .padding(.trailing, 8)
+                .padding(.trailing, LauncherLayout.bottomBarLabelTrailingPadding)
                 .transition(.launcherCapsule)
             } else {
                 launcherOptionsButton

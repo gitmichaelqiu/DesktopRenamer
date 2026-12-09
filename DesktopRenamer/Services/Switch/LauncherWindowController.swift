@@ -18,6 +18,57 @@ class LauncherNSPanel: NSPanel {
 
 }
 
+private final class LauncherPanelContentView: NSView {
+    private let materialView = NSVisualEffectView()
+    private let tintView = NSView()
+
+    override var isFlipped: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        layer?.cornerRadius = 26
+        layer?.masksToBounds = true
+
+        materialView.appearance = nil
+        materialView.material = .hudWindow
+        materialView.blendingMode = .behindWindow
+        materialView.state = .active
+        materialView.autoresizingMask = [.width, .height]
+        addSubview(materialView)
+
+        tintView.wantsLayer = true
+        tintView.autoresizingMask = [.width, .height]
+        addSubview(tintView, positioned: .above, relativeTo: materialView)
+        updateTintColor()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        materialView.frame = bounds
+        tintView.frame = bounds
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateTintColor()
+    }
+
+    private func updateTintColor() {
+        let appearance = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua])
+        let tint = appearance == .darkAqua
+            ? NSColor.black.withAlphaComponent(0.64)
+            : NSColor.white.withAlphaComponent(0.78)
+        tintView.layer?.backgroundColor = tint.cgColor
+    }
+}
+
 class LauncherWindowController: NSWindowController, NSWindowDelegate {
     static let shared = LauncherWindowController()
 
@@ -44,6 +95,8 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var keyDownMonitor: Any?
     private var isHiding = false
     private var launcherHostingView: NSHostingView<LauncherView>?
+    private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderExtensionView>?
+    private var launcherPanelContentView: LauncherPanelContentView?
     private var displayPreviewResizeTimer: Timer?
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
@@ -89,6 +142,18 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             self?.hide()
         }
         
+        guard let spaceManager = AppDelegate.shared.spaceManager else {
+            fatalError("SpaceManager is not available")
+        }
+
+        let contentView = LauncherPanelContentView(frame: NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        ))
+        contentView.autoresizingMask = [.width, .height]
+
         let launcherView = LauncherView(viewModel: self.viewModel)
         let hostingView = NSHostingView(rootView: launcherView)
         hostingView.frame = NSRect(
@@ -97,17 +162,33 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             width: LauncherLayout.launcherWidth,
             height: LauncherLayout.launcherHeight
         )
-        hostingView.autoresizingMask = [.width, .height]
+        hostingView.autoresizingMask = [.width]
         hostingView.wantsLayer = true
-        hostingView.layer?.cornerRadius = 26
-        hostingView.layer?.masksToBounds = true
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         hostingView.sizingOptions = []
-        
-        panel.contentView = hostingView
+
+        let previewView = LauncherDisplayOrderExtensionView(
+            viewModel: self.viewModel,
+            spaceManager: spaceManager
+        )
+        let previewHostingView = NSHostingView(rootView: previewView)
+        previewHostingView.frame = NSRect(
+            x: 0,
+            y: LauncherLayout.launcherHeight,
+            width: LauncherLayout.launcherWidth,
+            height: 0
+        )
+        previewHostingView.autoresizingMask = [.width]
+        previewHostingView.wantsLayer = true
+        previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        previewHostingView.sizingOptions = []
+
+        contentView.addSubview(hostingView, positioned: .above, relativeTo: nil)
+        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: hostingView)
+        panel.contentView = contentView
         launcherHostingView = hostingView
-        panel.contentView?.wantsLayer = true
-        panel.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
+        displayPreviewHostingView = previewHostingView
+        launcherPanelContentView = contentView
 
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
@@ -574,7 +655,19 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         // animation. This keeps the top edge fixed while the bottom extension
         // and its background grow or shrink together.
         panel.setFrame(frame, display: true, animate: false)
-        launcherHostingView?.frame = NSRect(origin: .zero, size: frame.size)
+        launcherPanelContentView?.frame = NSRect(origin: .zero, size: frame.size)
+        launcherHostingView?.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: frame.width,
+            height: LauncherLayout.launcherHeight
+        )
+        displayPreviewHostingView?.frame = NSRect(
+            x: 0,
+            y: LauncherLayout.launcherHeight,
+            width: frame.width,
+            height: targetHeight
+        )
         appliedDisplayPreviewExtensionHeight = targetHeight
     }
     

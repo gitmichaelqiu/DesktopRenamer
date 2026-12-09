@@ -249,7 +249,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     var launcherDisplayOrderPreviewHeightBelowSelectedDisplay: CGFloat {
-        LauncherDisplayOrderPreviewLayout.extensionHeight(
+        LauncherDisplayOrderPreviewLayout.bottomExtensionHeight(
             for: launcherDisplayOrderPreviewGroupsBelowSelectedDisplay.count
         )
     }

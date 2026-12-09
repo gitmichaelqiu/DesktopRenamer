@@ -6,14 +6,23 @@ enum LauncherDisplayOrderPreviewLayout {
     static let rowSpacing: CGFloat = 6
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
-    static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding + 64 +
-        (2 * LauncherLayout.bottomBarControlHorizontalPadding)
-    static let rowWidth = LauncherLayout.launcherWidth - spaceListLeadingInset - 6
+    static let bottomExtensionPadding: CGFloat = 10
+    static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding +
+        LauncherLayout.bottomBarLabelWidth +
+        LauncherLayout.bottomBarLabelTrailingPadding +
+        LauncherLayout.spaceBarFadeWidth
+    static let rowWidth = LauncherLayout.launcherWidth -
+        spaceListLeadingInset - LauncherLayout.bottomBarHorizontalPadding
     static let rowContentHeight = rowHeaderHeight + rowHeaderSpacing + rowHeight
 
     static func extensionHeight(for groupCount: Int) -> CGFloat {
         guard groupCount > 0 else { return 0 }
         return CGFloat(groupCount) * (rowContentHeight + rowSpacing)
+    }
+
+    static func bottomExtensionHeight(for groupCount: Int) -> CGFloat {
+        guard groupCount > 0 else { return 0 }
+        return extensionHeight(for: groupCount) + bottomExtensionPadding
     }
 }
 
