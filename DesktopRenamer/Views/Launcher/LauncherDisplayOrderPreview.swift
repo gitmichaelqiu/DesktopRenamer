@@ -189,14 +189,18 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
     }
 
     private func edgeShadow(for displayCount: CGFloat) -> some View {
-        let maximumOpacity: CGFloat = colorScheme == .dark ? 0.12 : 0.24
+        let maximumOpacity: CGFloat = colorScheme == .dark ? 0.06 : 0.12
         let opacity = Double(min(max(displayCount, 0) / 2, 1) * maximumOpacity)
-        let shadowColor = colorScheme == .dark ? Color.white : Color.black
+        let shadowColor = Color.black
 
         return LinearGradient(
             stops: [
                 .init(color: .clear, location: 0),
+                .init(color: shadowColor.opacity(opacity * 0.38), location: 0.25),
+                .init(color: shadowColor.opacity(opacity * 0.82), location: 0.42),
                 .init(color: shadowColor.opacity(opacity), location: 0.5),
+                .init(color: shadowColor.opacity(opacity * 0.82), location: 0.58),
+                .init(color: shadowColor.opacity(opacity * 0.38), location: 0.75),
                 .init(color: .clear, location: 1),
             ],
             startPoint: .top,
@@ -204,7 +208,7 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
         )
     }
 
-    private static let shadowHeight: CGFloat = 16
+    private static let shadowHeight: CGFloat = 12
 }
 
 private struct LauncherDisplayOrderPreviewGroupRow: View {
