@@ -493,7 +493,12 @@ struct LauncherSpaceBarEdgeFade: ViewModifier {
                 )
 
                 if let fadeAnimation {
-                    edgeMask.animation(fadeAnimation, value: rowOrigin)
+                    edgeMask
+                        .transaction { transaction in
+                            transaction.animation = fadeAnimation
+                            transaction.disablesAnimations = false
+                        }
+                        .animation(fadeAnimation, value: rowOrigin)
                 } else {
                     edgeMask
                 }
