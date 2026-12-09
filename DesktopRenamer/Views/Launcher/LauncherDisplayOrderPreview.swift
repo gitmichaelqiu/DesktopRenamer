@@ -115,6 +115,19 @@ struct LauncherDisplayOrderPreviewView: View {
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
+        .overlay {
+            // These edge shadows belong to the preview host, not the fixed
+            // space-bar host. Animating their own scalar keeps a newly
+            // occupied edge from appearing at full strength on reorder.
+            LauncherDisplayOrderPreviewEdgeShadows(
+                aboveCount: CGFloat(groupsAbove.count),
+                belowCount: CGFloat(groupsBelow.count)
+            )
+            .animation(
+                reduceMotion ? nil : LauncherAnimation.displayReorder,
+                value: animationKey
+            )
+        }
         .animation(
             reduceMotion ? nil : LauncherAnimation.displayReorder,
             value: animationKey
@@ -126,6 +139,68 @@ struct LauncherDisplayOrderPreviewView: View {
         }
         .allowsHitTesting(false)
     }
+}
+
+private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
+    var aboveCount: CGFloat
+    var belowCount: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(aboveCount, belowCount) }
+        set {
+            aboveCount = newValue.first
+            belowCount = newValue.second
+        }
+    }
+
+    var body: some View {
+        GeometryReader { _ in
+            ZStack {
+                edgeShadow(for: aboveCount)
+                    .frame(
+                        width: LauncherDisplayOrderPreviewLayout.rowWidth,
+                        height: Self.shadowHeight
+                    )
+                    .position(
+                        x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
+                            LauncherDisplayOrderPreviewLayout.rowWidth / 2,
+                        y: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight
+                    )
+
+                edgeShadow(for: belowCount)
+                    .frame(
+                        width: LauncherDisplayOrderPreviewLayout.rowWidth,
+                        height: Self.shadowHeight
+                    )
+                    .position(
+                        x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
+                            LauncherDisplayOrderPreviewLayout.rowWidth / 2,
+                        y: LauncherLayout.launcherHeight
+                    )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func edgeShadow(for displayCount: CGFloat) -> some View {
+        let maximumOpacity: CGFloat = colorScheme == .dark ? 0.12 : 0.24
+        let opacity = Double(min(max(displayCount, 0) / 2, 1) * maximumOpacity)
+        let shadowColor = colorScheme == .dark ? Color.white : Color.black
+
+        return LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: shadowColor.opacity(opacity), location: 0.5),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private static let shadowHeight: CGFloat = 16
 }
 
 private struct LauncherDisplayOrderPreviewGroupRow: View {
