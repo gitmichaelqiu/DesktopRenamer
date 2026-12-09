@@ -16,6 +16,10 @@ class LauncherNSPanel: NSPanel {
     override var canBecomeMain: Bool {
         return true
     }
+
+    override func animationResizeTime(_ newFrame: NSRect) -> TimeInterval {
+        0.18
+    }
 }
 
 class LauncherWindowController: NSWindowController, NSWindowDelegate {
@@ -46,6 +50,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var launcherHostingView: NSHostingView<LauncherView>?
     private var displayPreviewLayoutSubscriptions = Set<AnyCancellable>()
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
+    private var launcherTopEdge: CGFloat?
     
     init() {
         let panel = LauncherNSPanel(
@@ -523,26 +528,29 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let y = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
         
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+        launcherTopEdge = panel.frame.maxY
     }
 
     private func updateDisplayPreviewWindowFrame() {
-        setDisplayPreviewExtensionHeight(viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay)
+        setDisplayPreviewExtensionHeight(
+            viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay,
+            animated: true
+        )
     }
 
     private func restoreBaseLauncherFrame() {
-        setDisplayPreviewExtensionHeight(0)
+        setDisplayPreviewExtensionHeight(0, animated: false)
     }
 
-    private func setDisplayPreviewExtensionHeight(_ height: CGFloat) {
+    private func setDisplayPreviewExtensionHeight(_ height: CGFloat, animated: Bool) {
         guard let panel = window else { return }
         let targetHeight = max(0, height)
-        let delta = targetHeight - appliedDisplayPreviewExtensionHeight
-        guard abs(delta) > 0.5 else { return }
+        guard abs(targetHeight - appliedDisplayPreviewExtensionHeight) > 0.5 else { return }
 
         var frame = panel.frame
-        frame.origin.y -= delta
-        frame.size.height += delta
-        panel.setFrame(frame, display: true, animate: false)
+        frame.size.height = LauncherLayout.launcherHeight + targetHeight
+        frame.origin.y = (launcherTopEdge ?? panel.frame.maxY) - frame.size.height
+        panel.setFrame(frame, display: true, animate: animated)
         launcherHostingView?.frame = NSRect(origin: .zero, size: frame.size)
         appliedDisplayPreviewExtensionHeight = targetHeight
     }

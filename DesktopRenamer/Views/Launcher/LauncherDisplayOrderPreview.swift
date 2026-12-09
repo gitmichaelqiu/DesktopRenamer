@@ -1,11 +1,13 @@
 import SwiftUI
 
 enum LauncherDisplayOrderPreviewLayout {
-    static let rowHeaderHeight: CGFloat = 14
+    static let rowHeaderHeight: CGFloat = 16
     static let rowHeaderSpacing: CGFloat = 3
     static let rowSpacing: CGFloat = 6
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
+    static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding + 64 +
+        (2 * LauncherLayout.bottomBarControlHorizontalPadding)
     static let rowContentHeight = rowHeaderHeight + rowHeaderSpacing + rowHeight
 
     static func extensionHeight(for groupCount: Int) -> CGFloat {
@@ -18,8 +20,6 @@ struct LauncherDisplayOrderPreviewRows: View {
     let groups: [LauncherDisplaySpaceGroup]
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
@@ -29,15 +29,10 @@ struct LauncherDisplayOrderPreviewRows: View {
                         viewModel: viewModel,
                         spaceManager: spaceManager
                     )
-                    .transition(.opacity)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.trailing, 6)
-            .animation(
-                reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88),
-                value: groups.map(\.displayID)
-            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mask {
@@ -69,7 +64,10 @@ struct LauncherDisplayOrderPreviewRows: View {
                 }
             }
         }
-        .padding(.leading, LauncherLayout.bottomBarHorizontalPadding + 64)
+        .padding(.leading, LauncherDisplayOrderPreviewLayout.spaceListLeadingInset)
+        .transaction { transaction in
+            transaction.animation = nil
+        }
         .allowsHitTesting(false)
     }
 }
@@ -87,11 +85,12 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowHeaderSpacing) {
             Text(verbatim: viewModel.getDisplayName(for: group.displayID))
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(colors.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight, alignment: .leading)
+                .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
 
             HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                 ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
@@ -122,7 +121,8 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
                 isSelected: false,
                 isActive: isCurrent,
                 colorScheme: colorScheme,
-                isHoverEnabled: false
+                isHoverEnabled: false,
+                inactiveTextColor: colors.textPrimary
             )
         )
         .font(LauncherTypography.bar)

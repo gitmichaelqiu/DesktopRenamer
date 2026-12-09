@@ -254,6 +254,7 @@ struct LauncherView: View {
                                 ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
                                     .padding(.bottom, previewHeightAbove)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .animation(nil, value: previewHeightAbove)
                                     .allowsHitTesting(!viewModel.isRearrangingSpace)
                             }
                         }
@@ -284,6 +285,7 @@ struct LauncherView: View {
                                 CommandBottomBar(viewModel: viewModel)
                             }
                         }
+                        .animation(nil, value: previewHeightAbove)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
@@ -300,15 +302,13 @@ struct LauncherView: View {
                 }
             }
             .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
+            .animation(nil, value: previewHeightBelow)
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         }
         .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
-        .transaction { transaction in
-            // Keep the launcher stationary while AppKit extends or contracts its bottom edge.
-            transaction.animation = nil
-        }
+        .animation(nil, value: previewHeightBelow)
         .launcherBackground(cornerRadius: 26)
         .onChange(of: spaceManager.currentSpaceUUID) { _ in
             viewModel.scheduleWindowListRefreshForSpaceContextChange()

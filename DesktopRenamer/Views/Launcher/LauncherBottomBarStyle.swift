@@ -31,6 +31,7 @@ struct BottomBarCapsule: ViewModifier {
     let colorScheme: ColorScheme
     var isHoverEnabled: Bool = true
     var isPrimaryAction: Bool = false
+    var inactiveTextColor: Color? = nil
 
     @State private var isHovered: Bool = false
 
@@ -40,7 +41,7 @@ struct BottomBarCapsule: ViewModifier {
         let selectionFill = isGreen
             ? greenBgColor.opacity(isSelected ? 1 : (isActive ? 0.15 : 0))
             : Color.primary.opacity(isSelected ? 0.18 : (isActive ? 0.08 : 0))
-        let neutralText = Color.primary.opacity(0.60)
+        let neutralText = inactiveTextColor ?? Color.primary.opacity(0.60)
         let showsHover = isHovered && isHoverEnabled
 
         content
