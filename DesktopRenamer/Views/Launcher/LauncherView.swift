@@ -305,6 +305,11 @@ struct LauncherView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight)
+                .transaction { transaction in
+                    if viewModel.shouldKeepLauncherDisplayGroupStationary {
+                        transaction.animation = nil
+                    }
+                }
 
                 Group {
                     if !previewGroupsBelow.isEmpty {
