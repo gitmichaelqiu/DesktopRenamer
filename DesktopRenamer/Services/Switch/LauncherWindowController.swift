@@ -99,7 +99,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
 
-    private static let displayPreviewResizeDuration: TimeInterval = 0.24
+    private static let displayPreviewResizeDuration: TimeInterval = 0.22
     
     init() {
         let panel = LauncherNSPanel(
@@ -628,7 +628,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
 
             let elapsed = ProcessInfo.processInfo.systemUptime - startTime
             let progress = min(max(elapsed / Self.displayPreviewResizeDuration, 0), 1)
-            let easedProgress = progress * progress * (3 - (2 * progress))
+            let easedProgress = 1 - ((1 - progress) * (1 - progress))
             let interpolatedHeight = startingHeight +
                 CGFloat(easedProgress) * (targetHeight - startingHeight)
 

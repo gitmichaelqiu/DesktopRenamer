@@ -12,6 +12,7 @@ enum LauncherAnimation {
         dampingFraction: 1,
         blendDuration: 0.04
     )
+    static let spaceBarNumberReveal = Animation.easeOut(duration: 0.22)
     static let displayGroupFocus = Animation.easeOut(duration: 0.18)
     static let submenu = Animation.easeOut(duration: 0.10)
     static let submenuExit = Animation.easeIn(duration: 0.10)

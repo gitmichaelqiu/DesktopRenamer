@@ -388,7 +388,7 @@ struct SpacesBottomBar: View {
                                             }
                                             .fixedSize(horizontal: true, vertical: false)
                                             .animation(
-                                                reduceMotion ? nil : .easeOut(duration: 0.16),
+                                                reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal,
                                                 value: viewModel.shouldShowCommandNumbersInSpaceBar
                                             )
                                             .modifier(
@@ -494,14 +494,13 @@ struct SpacesBottomBar: View {
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
                     guard isShowing else { return }
 
-                    // Number badges widen the row. Scroll after the new widths
-                    // are laid out so the selected capsule clears the trailing fade.
-                    let delay = reduceMotion ? 0 : 0.18
-                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    // Wait one layout turn, then animate the recentering with the
+                    // badge reveal so the selected capsule stays clear as it widens.
+                    DispatchQueue.main.async {
                         guard viewModel.shouldShowCommandNumbersInSpaceBar,
                               let selectedSpaceID = spaceBarScrollTargetID else { return }
 
-                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                        withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
                             scrollProxy.scrollTo(selectedSpaceID, anchor: .center)
                         }
                     }
