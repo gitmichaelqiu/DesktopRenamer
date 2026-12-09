@@ -411,7 +411,9 @@ struct SpacesBottomBar: View {
                                                 LauncherSpaceName(name: name, isLocked: isLocked)
                                                     .id("\(space.id)-command-number-anchor")
 
-                                                if viewModel.shouldShowCommandNumbersInSpaceBar && i < 9 {
+                                                if viewModel.shouldShowCommandNumbersInSpaceBar &&
+                                                    isFocusedDisplayGroup &&
+                                                    i < 9 {
                                                     LauncherCommandNumberIndicator(number: i + 1)
                                                         .transition(
                                                             .scale(scale: 0.88, anchor: .leading)
