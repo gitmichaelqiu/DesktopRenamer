@@ -5,6 +5,7 @@ struct LauncherView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager = AppDelegate.shared.spaceManager!
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
@@ -261,14 +262,21 @@ struct LauncherView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                         VStack(spacing: 0) {
-                            if !previewGroupsAbove.isEmpty {
-                                LauncherDisplayOrderPreviewRows(
-                                    groups: previewGroupsAbove,
-                                    viewModel: viewModel,
-                                    spaceManager: spaceManager
-                                )
-                                .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                            Group {
+                                if !previewGroupsAbove.isEmpty {
+                                    LauncherDisplayOrderPreviewRows(
+                                        groups: previewGroupsAbove,
+                                        viewModel: viewModel,
+                                        spaceManager: spaceManager
+                                    )
+                                    .transition(.opacity)
+                                    .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                                }
                             }
+                            .animation(
+                                reduceMotion ? nil : .easeInOut(duration: 0.18),
+                                value: previewGroupsAbove.map(\.displayID)
+                            )
 
                             if viewModel.activeCommand == nil {
                                 SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
@@ -291,15 +299,22 @@ struct LauncherView: View {
                 }
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight)
 
-                if !previewGroupsBelow.isEmpty {
-                    LauncherDisplayOrderPreviewRows(
-                        groups: previewGroupsBelow,
-                        viewModel: viewModel,
-                        spaceManager: spaceManager
-                    )
-                    .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
-                    .frame(height: previewHeightBelow)
+                Group {
+                    if !previewGroupsBelow.isEmpty {
+                        LauncherDisplayOrderPreviewRows(
+                            groups: previewGroupsBelow,
+                            viewModel: viewModel,
+                            spaceManager: spaceManager
+                        )
+                        .transition(.opacity)
+                        .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                        .frame(height: previewHeightBelow)
+                    }
                 }
+                .animation(
+                    reduceMotion ? nil : .easeInOut(duration: 0.18),
+                    value: previewGroupsBelow.map(\.displayID)
+                )
             }
             .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
             .animation(nil, value: previewHeightBelow)
