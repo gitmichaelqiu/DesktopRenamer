@@ -264,9 +264,7 @@ enum LauncherOptionItem: String, Identifiable {
         guard isPressed else {
             commandModifierWasPressedWithSpaceBarFocus = false
             showCommandNumbers = false
-            withAnimation(.easeOut(duration: 0.16)) {
-                isShowingCommandDisplayOrderPreview = false
-            }
+            isShowingCommandDisplayOrderPreview = false
             return
         }
 
@@ -277,13 +275,11 @@ enum LauncherOptionItem: String, Identifiable {
             try? await Task.sleep(nanoseconds: Self.commandNumberRevealDelay)
             guard !Task.isCancelled, let self else { return }
             self.showCommandNumbers = true
-            withAnimation(.easeOut(duration: 0.18)) {
-                self.isShowingCommandDisplayOrderPreview =
-                    self.commandModifierWasPressedWithSpaceBarFocus &&
-                    self.isBottomBarFocused &&
-                    !self.isSubmenuOpen &&
-                    self.launcherDisplayOrderPreviewGroups.count > 1
-            }
+            self.isShowingCommandDisplayOrderPreview =
+                self.commandModifierWasPressedWithSpaceBarFocus &&
+                self.isBottomBarFocused &&
+                !self.isSubmenuOpen &&
+                self.launcherDisplayOrderPreviewGroups.count > 1
             self.commandNumberRevealTask = nil
         }
     }
@@ -546,9 +542,7 @@ enum LauncherOptionItem: String, Identifiable {
         let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
         displayOrderReorderTask?.cancel()
         isReorderingLauncherDisplayGroup = true
-        let didMove = withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
-            manager.moveCustomDisplay(selectedDisplayID, by: offset)
-        }
+        let didMove = manager.moveCustomDisplay(selectedDisplayID, by: offset)
         guard didMove else {
             isReorderingLauncherDisplayGroup = false
             return
@@ -566,23 +560,17 @@ enum LauncherOptionItem: String, Identifiable {
         displayOrderPreviewDismissTask?.cancel()
         displayOrderPreviewDismissTask = nil
         guard isShowingDisplayOrderPreview else { return }
-        withAnimation(.easeOut(duration: 0.16)) {
-            isShowingDisplayOrderPreview = false
-        }
+        isShowingDisplayOrderPreview = false
     }
 
     private func showDisplayOrderPreview() {
         displayOrderPreviewDismissTask?.cancel()
-        withAnimation(.easeOut(duration: 0.18)) {
-            isShowingDisplayOrderPreview = true
-        }
+        isShowingDisplayOrderPreview = true
 
         displayOrderPreviewDismissTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 1_800_000_000)
             guard !Task.isCancelled, let self else { return }
-            withAnimation(.easeOut(duration: 0.18)) {
-                self.isShowingDisplayOrderPreview = false
-            }
+            self.isShowingDisplayOrderPreview = false
             self.displayOrderPreviewDismissTask = nil
         }
     }

@@ -1,7 +1,6 @@
 import Foundation
 import AppKit
 import SwiftUI
-import Combine
 
 class LauncherNSPanel: NSPanel {
     weak var focusedTextField: FocusTextField?
@@ -17,9 +16,6 @@ class LauncherNSPanel: NSPanel {
         return true
     }
 
-    override func animationResizeTime(_ newFrame: NSRect) -> TimeInterval {
-        0.18
-    }
 }
 
 class LauncherWindowController: NSWindowController, NSWindowDelegate {
@@ -48,7 +44,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var keyDownMonitor: Any?
     private var isHiding = false
     private var launcherHostingView: NSHostingView<LauncherView>?
-    private var displayPreviewLayoutSubscriptions = Set<AnyCancellable>()
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
     
@@ -111,24 +106,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         panel.contentView?.wantsLayer = true
         panel.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
 
-        viewModel.objectWillChange
-            .sink { [weak self] _ in
-                DispatchQueue.main.async {
-                    self?.updateDisplayPreviewWindowFrame()
-                }
-            }
-            .store(in: &displayPreviewLayoutSubscriptions)
-
-        if let spaceManager = AppDelegate.shared.spaceManager {
-            spaceManager.objectWillChange
-                .sink { [weak self] _ in
-                    DispatchQueue.main.async {
-                        self?.updateDisplayPreviewWindowFrame()
-                    }
-                }
-                .store(in: &displayPreviewLayoutSubscriptions)
-        }
-        
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
             let hasCommand = event.modifierFlags.contains(.command)
@@ -531,18 +508,15 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         launcherTopEdge = panel.frame.maxY
     }
 
-    private func updateDisplayPreviewWindowFrame() {
-        setDisplayPreviewExtensionHeight(
-            viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay,
-            animated: true
-        )
+    func updateDisplayPreviewWindowHeight(_ height: CGFloat) {
+        setDisplayPreviewExtensionHeight(height)
     }
 
     private func restoreBaseLauncherFrame() {
-        setDisplayPreviewExtensionHeight(0, animated: false)
+        setDisplayPreviewExtensionHeight(0)
     }
 
-    private func setDisplayPreviewExtensionHeight(_ height: CGFloat, animated: Bool) {
+    private func setDisplayPreviewExtensionHeight(_ height: CGFloat) {
         guard let panel = window else { return }
         let targetHeight = max(0, height)
         guard abs(targetHeight - appliedDisplayPreviewExtensionHeight) > 0.5 else { return }
@@ -550,7 +524,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         var frame = panel.frame
         frame.size.height = LauncherLayout.launcherHeight + targetHeight
         frame.origin.y = (launcherTopEdge ?? panel.frame.maxY) - frame.size.height
-        panel.setFrame(frame, display: true, animate: animated)
+        // Resizing the panel with AppKit animates the entire hosted view. That
+        // makes the search field and item list drift during display reordering.
+        // Keep the top edge fixed and resize synchronously so only the preview
+        // rows themselves participate in their local animation.
+        panel.setFrame(frame, display: true, animate: false)
         launcherHostingView?.frame = NSRect(origin: .zero, size: frame.size)
         appliedDisplayPreviewExtensionHeight = targetHeight
     }

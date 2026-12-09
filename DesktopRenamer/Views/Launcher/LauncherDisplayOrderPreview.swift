@@ -8,6 +8,7 @@ enum LauncherDisplayOrderPreviewLayout {
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
     static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding + 64 +
         (2 * LauncherLayout.bottomBarControlHorizontalPadding)
+    static let rowWidth = LauncherLayout.launcherWidth - spaceListLeadingInset - 6
     static let rowContentHeight = rowHeaderHeight + rowHeaderSpacing + rowHeight
 
     static func extensionHeight(for groupCount: Int) -> CGFloat {
@@ -20,54 +21,26 @@ struct LauncherDisplayOrderPreviewRows: View {
     let groups: [LauncherDisplaySpaceGroup]
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
-                ForEach(groups) { group in
-                    LauncherDisplayOrderPreviewGroupRow(
-                        group: group,
-                        viewModel: viewModel,
-                        spaceManager: spaceManager
-                    )
-                }
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.trailing, 6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mask {
-            VStack(spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
-                ForEach(groups) { _ in
-                    VStack(spacing: LauncherDisplayOrderPreviewLayout.rowHeaderSpacing) {
-                        Rectangle().fill(Color.black)
-                            .frame(height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight)
-
-                        HStack(spacing: 0) {
-                            LinearGradient(
-                                gradient: Gradient(colors: [.clear, .black]),
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
-
-                            Rectangle().fill(Color.black)
-
-                            LinearGradient(
-                                gradient: Gradient(colors: [.black, .clear]),
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
-                        }
-                        .frame(height: LauncherDisplayOrderPreviewLayout.rowHeight)
-                    }
-                }
+        VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
+            ForEach(groups) { group in
+                LauncherDisplayOrderPreviewGroupRow(
+                    group: group,
+                    viewModel: viewModel,
+                    spaceManager: spaceManager
+                )
+                .transition(.opacity)
             }
         }
         .padding(.leading, LauncherDisplayOrderPreviewLayout.spaceListLeadingInset)
-        .transaction { transaction in
-            transaction.animation = nil
-        }
+        .padding(.trailing, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.18),
+            value: groups.map(\.displayID)
+        )
         .allowsHitTesting(false)
     }
 }
@@ -84,23 +57,51 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowHeaderSpacing) {
+            // Keep the display name outside the space-list mask so its first
+            // character stays fully legible at the launcher edge.
             Text(verbatim: viewModel.getDisplayName(for: group.displayID))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(colors.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight, alignment: .leading)
                 .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
+                .frame(
+                    width: LauncherDisplayOrderPreviewLayout.rowWidth,
+                    height: LauncherDisplayOrderPreviewLayout.rowHeaderHeight,
+                    alignment: .leading
+                )
 
-            HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
-                ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
-                    spaceCapsule(space, at: spaceIndex)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
+                    ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
+                        spaceCapsule(space, at: spaceIndex)
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            .frame(
+                width: LauncherDisplayOrderPreviewLayout.rowWidth,
+                height: LauncherDisplayOrderPreviewLayout.rowHeight,
+                alignment: .leading
+            )
+            .mask {
+                HStack(spacing: 0) {
+                    Rectangle().fill(Color.black)
+
+                    LinearGradient(
+                        gradient: Gradient(colors: [.black, .clear]),
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: LauncherDisplayOrderPreviewLayout.horizontalFadeWidth)
                 }
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .frame(height: LauncherDisplayOrderPreviewLayout.rowHeight, alignment: .leading)
         }
-        .frame(height: LauncherDisplayOrderPreviewLayout.rowContentHeight, alignment: .topLeading)
+        .frame(
+            width: LauncherDisplayOrderPreviewLayout.rowWidth,
+            height: LauncherDisplayOrderPreviewLayout.rowContentHeight,
+            alignment: .topLeading
+        )
     }
 
     private func spaceCapsule(_ space: DesktopSpace, at spaceIndex: Int) -> some View {

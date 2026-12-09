@@ -310,6 +310,9 @@ struct LauncherView: View {
         .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
         .animation(nil, value: previewHeightBelow)
         .launcherBackground(cornerRadius: 26)
+        .onChange(of: previewHeightBelow) { height in
+            LauncherWindowController.shared.updateDisplayPreviewWindowHeight(height)
+        }
         .onChange(of: spaceManager.currentSpaceUUID) { _ in
             viewModel.scheduleWindowListRefreshForSpaceContextChange()
         }
