@@ -11,267 +11,300 @@ struct LauncherView: View {
     }
 
     var body: some View {
-        ZStack {
-            ZStack(alignment: .top) {
-                // Header (Typing Bar)
-                HStack(spacing: 0) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(colors.textSecondary)
-                        .font(.system(size: 18, weight: .medium))
-                        .symbolRenderingMode(.hierarchical)
-                        .frame(width: 22, height: 22)
-                        .padding(.trailing, 8)
-                    
-                    if viewModel.activeCommand?.type == .renameCurrentSpace {
-                        SearchTextField(
-                            text: $viewModel.renameInputText,
-                            isDark: colors.isDark,
-                            isTypingDisabled: viewModel.isLauncherBusy,
-                            isInteractionDisabled: viewModel.isLauncherBusy,
-                            onUpArrow: {},
-                            onDownArrow: {},
-                            onEnter: {
-                                viewModel.executeRowAction()
-                            },
-                            onEscape: {
-                                viewModel.handleEscapeKey()
-                            },
-                            onKeyEquivalent: { _ in false },
-                            placeholder: NSLocalizedString("New Space Name...", comment: ""),
-                            textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
-                            textFieldColor: .labelColor,
-                            placeholderColor: .placeholderTextColor,
-                            usesSingleLineMode: true
-                        )
-                        .frame(height: 36)
-                    } else {
-                        SearchTextField(
-                            text: $viewModel.searchQuery,
-                            isDark: colors.isDark,
-                            isTypingDisabled: viewModel.isSubmenuOpen || viewModel.isLauncherBusy,
-                            isInteractionDisabled: viewModel.isLauncherBusy,
-                            onUpArrow: {
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.selectPreviousCommandKAction()
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.isKeyboardSelection = true
-                                    viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
-                                } else {
-                                    viewModel.moveMainListSelection(by: -1)
-                                }
-                            },
-                            onDownArrow: {
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.selectNextCommandKAction()
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.isKeyboardSelection = true
-                                    viewModel.spaceMenuSelectedIndex = min(
-                                        viewModel.spaceMenuSelectedIndex + 1,
-                                        max(viewModel.spaceMenuSpaces.count - 1, 0)
-                                    )
-                                } else {
-                                    viewModel.moveMainListSelection(by: 1)
-                                }
-                            },
-                            onLeftArrow: {
-                                if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen {
-                                    return true
-                                }
-                                if viewModel.isBottomBarFocused {
-                                    viewModel.moveSpaceSelection(by: -1)
-                                    return true
-                                }
-                                if viewModel.searchQuery.isEmpty {
-                                    viewModel.focusSpaceBar(movingBy: -1)
-                                    return true
-                                }
-                                return false
-                            },
-                            onRightArrow: {
-                                if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen {
-                                    return true
-                                }
-                                if viewModel.isBottomBarFocused {
-                                    viewModel.moveSpaceSelection(by: 1)
-                                    return true
-                                }
-                                if viewModel.searchQuery.isEmpty {
-                                    viewModel.focusSpaceBar(movingBy: 1)
-                                    return true
-                                }
-                                return false
-                            },
-                            onEnter: {
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.executeCommandKAction()
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.executeSpaceMenuSelection()
-                                } else if viewModel.isBottomBarFocused {
-                                    viewModel.executeBottomBarSpaceAction()
-                                } else {
-                                    viewModel.executeRowAction()
-                                }
-                            },
-                            onCommandEnter: {
-                                if viewModel.isBottomBarFocused {
-                                    return
-                                } else if viewModel.isCommandKPanelOpen {
-                                    viewModel.executeCommandKAction()
-                                } else if viewModel.isSpaceMenuOpen {
-                                    viewModel.executeSpaceMenuSelection()
-                                } else if !viewModel.stagedMoves.isEmpty {
-                                    viewModel.executeBatchMove()
-                                } else if viewModel.activeCommand?.type == .batchMoveWindows {
-                                    viewModel.executeBatchMove()
-                                } else if viewModel.activeCommand?.type == .switchToDesktop || viewModel.activeCommand?.type == .moveWindow {
-                                    viewModel.executeRowAction()
-                                }
-                            },
-                            onOptionEnter: {
-                                if viewModel.isCommandKPanelOpen ||
-                                    viewModel.isSpaceMenuOpen ||
-                                    viewModel.isBottomBarFocused {
-                                    return
-                                }
-                            },
-                            onCommandNumber: { num in
-                                if viewModel.isCommandKPanelOpen {
-                                    let actions = viewModel.commandKActions
-                                    let index = num - 1
-                                    if index >= 0 && index < actions.count {
-                                        viewModel.commandKSelectedIndex = index
-                                        viewModel.executeCommandKAction()
-                                    }
-                                } else if viewModel.isLauncherOptionsMenuOpen {
-                                    let options = viewModel.filteredLauncherOptions
-                                    let index = num - 1
-                                    if options.indices.contains(index) {
-                                        viewModel.commandKSelectedIndex = index
-                                        viewModel.executeLauncherOptionsSelection(at: index)
-                                    }
-                                } else if viewModel.isSpaceMenuOpen {
-                                    let index = num - 1
-                                    if viewModel.spaceMenuSpaces.indices.contains(index) {
-                                        viewModel.spaceMenuSelectedIndex = index
-                                        viewModel.executeSpaceMenuSelection()
-                                    }
-                                } else {
-                                    viewModel.executeNthRowAction(num - 1)
-                                }
-                            },
-                            onTab: {
-                                if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
-                                viewModel.handleTabKey()
-                            },
-                            onEscape: { viewModel.handleSearchEscape(in: .launcher) },
-                            onCommandK: {
-                                guard !viewModel.isBottomBarFocused else { return }
-                                if viewModel.isCommandKPanelOpen {
-                                    viewModel.commandKTargetWindow = nil
-                                    viewModel.commandKTargetSpace = nil
-                                } else if (viewModel.activeCommand?.type == .batchMoveWindows ||
-                                           viewModel.activeCommand?.type == .listWindows ||
-                                           viewModel.activeCommand?.type == .switchToDesktop) &&
-                                          viewModel.stagingWindow == nil {
-                                    viewModel.showCommandKPanel()
-                                }
-                            },
-                            onKeyEquivalent: { event in
-                                return self.handleTextFieldKeyEquivalent(event)
-                            },
-                            placeholder: viewModel.activeCommand == nil
-                                ? NSLocalizedString("Search commands...", comment: "")
-                                : NSLocalizedString("Search items...", comment: ""),
-                            textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
-                            textFieldColor: .labelColor,
-                            placeholderColor: .placeholderTextColor,
-                            usesSingleLineMode: true
-                        )
-                        .frame(height: 36)
-                    }
-                    
-                    if viewModel.isLoadingData || viewModel.isRearrangingSpace {
-                        ProgressView()
-                            .scaleEffect(0.6)
-                            .frame(width: 20, height: 20)
-                            .transition(.opacity)
-                    }
-                }
-                .frame(height: LauncherLayout.searchBarHeight)
-                .padding(.horizontal, 16)
-                .padding(.top, LauncherLayout.searchBarTopPadding)
-                .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
-                .zIndex(1)
+        let previewGroupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
+        let previewGroupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
+        let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
+        let previewHeightBelow = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsBelow.count)
+        let baseLauncherHeight = LauncherLayout.launcherHeight
 
-                ZStack(alignment: .bottom) {
-                    Group {
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                ZStack(alignment: .top) {
+                    // Header (Typing Bar)
+                    HStack(spacing: 0) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(colors.textSecondary)
+                            .font(.system(size: 18, weight: .medium))
+                            .symbolRenderingMode(.hierarchical)
+                            .frame(width: 22, height: 22)
+                            .padding(.trailing, 8)
+                    
                         if viewModel.activeCommand?.type == .renameCurrentSpace {
-                            VStack(spacing: 12) {
-                                Spacer()
-                                Image(systemName: "pencil.line")
-                                    .font(.system(size: 28, weight: .light))
-                                    .foregroundColor(.secondary)
-
-                                Text(verbatim: String(localized: "Rename Current Space"))
-                                    .font(.body)
-                                    .foregroundColor(.primary)
-
-                                Text(verbatim: String(localized: "Type a new name above and press Enter to save"))
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                Spacer()
-                            }
-                            .frame(maxHeight: .infinity)
-                            .frame(maxWidth: .infinity)
-                        } else if viewModel.isExecutingBatchMove {
-                            VStack(spacing: 16) {
-                                ProgressView()
-                                    .scaleEffect(1.2)
-                                Text(verbatim: String(localized: "Executing batch window moves..."))
-                                    .font(.body)
-                                    .foregroundColor(.secondary)
-                            }
-                            .frame(maxHeight: .infinity)
-                            .frame(maxWidth: .infinity)
-                        } else if viewModel.isExecutingAction {
-                            VStack(spacing: 16) {
-                                ProgressView()
-                                    .scaleEffect(1.2)
-                                Text(verbatim: String(localized: "Executing action..."))
-                                    .font(.body)
-                                    .foregroundColor(.secondary)
-                            }
-                            .frame(maxHeight: .infinity)
-                            .frame(maxWidth: .infinity)
+                            SearchTextField(
+                                text: $viewModel.renameInputText,
+                                isDark: colors.isDark,
+                                isTypingDisabled: viewModel.isLauncherBusy,
+                                isInteractionDisabled: viewModel.isLauncherBusy,
+                                onUpArrow: {},
+                                onDownArrow: {},
+                                onEnter: {
+                                    viewModel.executeRowAction()
+                                },
+                                onEscape: {
+                                    viewModel.handleEscapeKey()
+                                },
+                                onKeyEquivalent: { _ in false },
+                                placeholder: NSLocalizedString("New Space Name...", comment: ""),
+                                textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
+                                textFieldColor: .labelColor,
+                                placeholderColor: .placeholderTextColor,
+                                usesSingleLineMode: true
+                            )
+                            .frame(height: 36)
                         } else {
-                            ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
-                                .frame(maxHeight: .infinity)
-                                .allowsHitTesting(!viewModel.isRearrangingSpace)
+                            SearchTextField(
+                                text: $viewModel.searchQuery,
+                                isDark: colors.isDark,
+                                isTypingDisabled: viewModel.isSubmenuOpen || viewModel.isLauncherBusy,
+                                isInteractionDisabled: viewModel.isLauncherBusy,
+                                onUpArrow: {
+                                    if viewModel.isCommandKPanelOpen {
+                                        viewModel.selectPreviousCommandKAction()
+                                    } else if viewModel.isSpaceMenuOpen {
+                                        viewModel.isKeyboardSelection = true
+                                        viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
+                                    } else {
+                                        viewModel.moveMainListSelection(by: -1)
+                                    }
+                                },
+                                onDownArrow: {
+                                    if viewModel.isCommandKPanelOpen {
+                                        viewModel.selectNextCommandKAction()
+                                    } else if viewModel.isSpaceMenuOpen {
+                                        viewModel.isKeyboardSelection = true
+                                        viewModel.spaceMenuSelectedIndex = min(
+                                            viewModel.spaceMenuSelectedIndex + 1,
+                                            max(viewModel.spaceMenuSpaces.count - 1, 0)
+                                        )
+                                    } else {
+                                        viewModel.moveMainListSelection(by: 1)
+                                    }
+                                },
+                                onLeftArrow: {
+                                    if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen {
+                                        return true
+                                    }
+                                    if viewModel.isBottomBarFocused {
+                                        viewModel.moveSpaceSelection(by: -1)
+                                        return true
+                                    }
+                                    if viewModel.searchQuery.isEmpty {
+                                        viewModel.focusSpaceBar(movingBy: -1)
+                                        return true
+                                    }
+                                    return false
+                                },
+                                onRightArrow: {
+                                    if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen {
+                                        return true
+                                    }
+                                    if viewModel.isBottomBarFocused {
+                                        viewModel.moveSpaceSelection(by: 1)
+                                        return true
+                                    }
+                                    if viewModel.searchQuery.isEmpty {
+                                        viewModel.focusSpaceBar(movingBy: 1)
+                                        return true
+                                    }
+                                    return false
+                                },
+                                onEnter: {
+                                    if viewModel.isCommandKPanelOpen {
+                                        viewModel.executeCommandKAction()
+                                    } else if viewModel.isSpaceMenuOpen {
+                                        viewModel.executeSpaceMenuSelection()
+                                    } else if viewModel.isBottomBarFocused {
+                                        viewModel.executeBottomBarSpaceAction()
+                                    } else {
+                                        viewModel.executeRowAction()
+                                    }
+                                },
+                                onCommandEnter: {
+                                    if viewModel.isBottomBarFocused {
+                                        return
+                                    } else if viewModel.isCommandKPanelOpen {
+                                        viewModel.executeCommandKAction()
+                                    } else if viewModel.isSpaceMenuOpen {
+                                        viewModel.executeSpaceMenuSelection()
+                                    } else if !viewModel.stagedMoves.isEmpty {
+                                        viewModel.executeBatchMove()
+                                    } else if viewModel.activeCommand?.type == .batchMoveWindows {
+                                        viewModel.executeBatchMove()
+                                    } else if viewModel.activeCommand?.type == .switchToDesktop || viewModel.activeCommand?.type == .moveWindow {
+                                        viewModel.executeRowAction()
+                                    }
+                                },
+                                onOptionEnter: {
+                                    if viewModel.isCommandKPanelOpen ||
+                                        viewModel.isSpaceMenuOpen ||
+                                        viewModel.isBottomBarFocused {
+                                        return
+                                    }
+                                },
+                                onCommandNumber: { num in
+                                    if viewModel.isCommandKPanelOpen {
+                                        let actions = viewModel.commandKActions
+                                        let index = num - 1
+                                        if index >= 0 && index < actions.count {
+                                            viewModel.commandKSelectedIndex = index
+                                            viewModel.executeCommandKAction()
+                                        }
+                                    } else if viewModel.isLauncherOptionsMenuOpen {
+                                        let options = viewModel.filteredLauncherOptions
+                                        let index = num - 1
+                                        if options.indices.contains(index) {
+                                            viewModel.commandKSelectedIndex = index
+                                            viewModel.executeLauncherOptionsSelection(at: index)
+                                        }
+                                    } else if viewModel.isSpaceMenuOpen {
+                                        let index = num - 1
+                                        if viewModel.spaceMenuSpaces.indices.contains(index) {
+                                            viewModel.spaceMenuSelectedIndex = index
+                                            viewModel.executeSpaceMenuSelection()
+                                        }
+                                    } else {
+                                        viewModel.executeNthRowAction(num - 1)
+                                    }
+                                },
+                                onTab: {
+                                    if viewModel.isCommandKPanelOpen || viewModel.isSpaceMenuOpen { return }
+                                    viewModel.handleTabKey()
+                                },
+                                onEscape: { viewModel.handleSearchEscape(in: .launcher) },
+                                onCommandK: {
+                                    guard !viewModel.isBottomBarFocused else { return }
+                                    if viewModel.isCommandKPanelOpen {
+                                        viewModel.commandKTargetWindow = nil
+                                        viewModel.commandKTargetSpace = nil
+                                    } else if (viewModel.activeCommand?.type == .batchMoveWindows ||
+                                               viewModel.activeCommand?.type == .listWindows ||
+                                               viewModel.activeCommand?.type == .switchToDesktop) &&
+                                              viewModel.stagingWindow == nil {
+                                        viewModel.showCommandKPanel()
+                                    }
+                                },
+                                onKeyEquivalent: { event in
+                                    return self.handleTextFieldKeyEquivalent(event)
+                                },
+                                placeholder: viewModel.activeCommand == nil
+                                    ? NSLocalizedString("Search commands...", comment: "")
+                                    : NSLocalizedString("Search items...", comment: ""),
+                                textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
+                                textFieldColor: .labelColor,
+                                placeholderColor: .placeholderTextColor,
+                                usesSingleLineMode: true
+                            )
+                            .frame(height: 36)
+                        }
+                    
+                        if viewModel.isLoadingData || viewModel.isRearrangingSpace {
+                            ProgressView()
+                                .scaleEffect(0.6)
+                                .frame(width: 20, height: 20)
+                                .transition(.opacity)
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(height: LauncherLayout.searchBarHeight)
+                    .padding(.horizontal, 16)
+                    .padding(.top, LauncherLayout.searchBarTopPadding)
+                    .animation(LauncherAnimation.fade, value: viewModel.isRearrangingSpace)
+                    .zIndex(1)
 
-                    if viewModel.activeCommand == nil {
-                        SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
-                    } else if viewModel.showWindowsWhenLauncherOpens,
-                              viewModel.activeCommand?.type == .listWindows {
-                        SpacesBottomBar(
-                            viewModel: viewModel,
-                            spaceManager: spaceManager,
-                            isWindowManagementMode: true
-                        )
-                    } else if viewModel.activeCommand?.type == .batchMoveWindows {
-                        BatchMoveBottomBar(viewModel: viewModel)
-                    } else {
-                        CommandBottomBar(viewModel: viewModel)
+                    ZStack(alignment: .bottom) {
+                        Group {
+                            if viewModel.activeCommand?.type == .renameCurrentSpace {
+                                VStack(spacing: 12) {
+                                    Spacer()
+                                    Image(systemName: "pencil.line")
+                                        .font(.system(size: 28, weight: .light))
+                                        .foregroundColor(.secondary)
+
+                                    Text(verbatim: String(localized: "Rename Current Space"))
+                                        .font(.body)
+                                        .foregroundColor(.primary)
+
+                                    Text(verbatim: String(localized: "Type a new name above and press Enter to save"))
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                }
+                                .frame(maxHeight: .infinity)
+                                .frame(maxWidth: .infinity)
+                            } else if viewModel.isExecutingBatchMove {
+                                VStack(spacing: 16) {
+                                    ProgressView()
+                                        .scaleEffect(1.2)
+                                    Text(verbatim: String(localized: "Executing batch window moves..."))
+                                        .font(.body)
+                                        .foregroundColor(.secondary)
+                                }
+                                .frame(maxHeight: .infinity)
+                                .frame(maxWidth: .infinity)
+                            } else if viewModel.isExecutingAction {
+                                VStack(spacing: 16) {
+                                    ProgressView()
+                                        .scaleEffect(1.2)
+                                    Text(verbatim: String(localized: "Executing action..."))
+                                        .font(.body)
+                                        .foregroundColor(.secondary)
+                                }
+                                .frame(maxHeight: .infinity)
+                                .frame(maxWidth: .infinity)
+                            } else {
+                                ListAreaView(viewModel: viewModel, spaceManager: spaceManager)
+                                    .padding(.bottom, previewHeightAbove)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .allowsHitTesting(!viewModel.isRearrangingSpace)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        VStack(spacing: 0) {
+                            if !previewGroupsAbove.isEmpty {
+                                LauncherDisplayOrderPreviewRows(
+                                    groups: previewGroupsAbove,
+                                    viewModel: viewModel,
+                                    spaceManager: spaceManager
+                                )
+                                .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                            }
+
+                            if viewModel.activeCommand == nil {
+                                SpacesBottomBar(viewModel: viewModel, spaceManager: spaceManager)
+                            } else if viewModel.showWindowsWhenLauncherOpens,
+                                      viewModel.activeCommand?.type == .listWindows {
+                                SpacesBottomBar(
+                                    viewModel: viewModel,
+                                    spaceManager: spaceManager,
+                                    isWindowManagementMode: true
+                                )
+                            } else if viewModel.activeCommand?.type == .batchMoveWindows {
+                                BatchMoveBottomBar(viewModel: viewModel)
+                            } else {
+                                CommandBottomBar(viewModel: viewModel)
+                            }
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight)
+
+                if !previewGroupsBelow.isEmpty {
+                    LauncherDisplayOrderPreviewRows(
+                        groups: previewGroupsBelow,
+                        viewModel: viewModel,
+                        spaceManager: spaceManager
+                    )
+                    .padding(.top, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                    .frame(height: previewHeightBelow)
+                }
             }
+            .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
 
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
+                .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         }
-        .frame(width: 750, height: 475)
+        .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
         .launcherBackground(cornerRadius: 26)
         .onChange(of: spaceManager.currentSpaceUUID) { _ in
             viewModel.scheduleWindowListRefreshForSpaceContextChange()

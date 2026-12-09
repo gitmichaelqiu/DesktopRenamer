@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Shared geometry for every launcher row and submenu.
 enum LauncherLayout {
+    static let launcherWidth: CGFloat = 750
+    static let launcherHeight: CGFloat = 475
+
     static let rowIconSlot: CGFloat = 24
     static let rowHorizontalPadding: CGFloat = 8
     static let rowVerticalPadding: CGFloat = 6

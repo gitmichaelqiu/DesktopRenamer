@@ -215,11 +215,13 @@ enum LauncherOptionItem: String, Identifiable {
     private var displayOrderReorderTask: Task<Void, Never>?
     private var commandNumberRevealTask: Task<Void, Never>?
     private var commandModifierIsPressed = false
+    private var commandModifierWasPressedWithSpaceBarFocus = false
     var focusRequestWorkItem: DispatchWorkItem?
     var focusRequestID = 0
 
     var shouldShowDisplayOrderPreview: Bool {
-        isShowingDisplayOrderPreview || isShowingCommandDisplayOrderPreview
+        isShowingDisplayOrderPreview ||
+            (isShowingCommandDisplayOrderPreview && isBottomBarFocused && !isSubmenuOpen)
     }
 
     var shouldKeepLauncherDisplayGroupStationary: Bool {
@@ -227,6 +229,30 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     private static let commandNumberRevealDelay: UInt64 = 400_000_000
+
+    var launcherDisplayOrderPreviewGroupsAboveSelectedDisplay: [LauncherDisplaySpaceGroup] {
+        guard shouldShowDisplayOrderPreview,
+              let manager = AppDelegate.shared.spaceManager else { return [] }
+        let groups = launcherDisplayOrderPreviewGroups
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        let selectedIndex = groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
+        return Array(groups.prefix(selectedIndex))
+    }
+
+    var launcherDisplayOrderPreviewGroupsBelowSelectedDisplay: [LauncherDisplaySpaceGroup] {
+        guard shouldShowDisplayOrderPreview,
+              let manager = AppDelegate.shared.spaceManager else { return [] }
+        let groups = launcherDisplayOrderPreviewGroups
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        let selectedIndex = groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
+        return Array(groups.dropFirst(selectedIndex + 1))
+    }
+
+    var launcherDisplayOrderPreviewHeightBelowSelectedDisplay: CGFloat {
+        LauncherDisplayOrderPreviewLayout.extensionHeight(
+            for: launcherDisplayOrderPreviewGroupsBelowSelectedDisplay.count
+        )
+    }
 
     func updateCommandModifier(isPressed: Bool) {
         guard commandModifierIsPressed != isPressed else { return }
@@ -236,6 +262,7 @@ enum LauncherOptionItem: String, Identifiable {
         commandNumberRevealTask = nil
 
         guard isPressed else {
+            commandModifierWasPressedWithSpaceBarFocus = false
             showCommandNumbers = false
             withAnimation(.easeOut(duration: 0.16)) {
                 isShowingCommandDisplayOrderPreview = false
@@ -243,6 +270,7 @@ enum LauncherOptionItem: String, Identifiable {
             return
         }
 
+        commandModifierWasPressedWithSpaceBarFocus = isBottomBarFocused && !isSubmenuOpen
         guard !showCommandNumbers else { return }
 
         commandNumberRevealTask = Task { [weak self] in
@@ -251,6 +279,9 @@ enum LauncherOptionItem: String, Identifiable {
             self.showCommandNumbers = true
             withAnimation(.easeOut(duration: 0.18)) {
                 self.isShowingCommandDisplayOrderPreview =
+                    self.commandModifierWasPressedWithSpaceBarFocus &&
+                    self.isBottomBarFocused &&
+                    !self.isSubmenuOpen &&
                     self.launcherDisplayOrderPreviewGroups.count > 1
             }
             self.commandNumberRevealTask = nil

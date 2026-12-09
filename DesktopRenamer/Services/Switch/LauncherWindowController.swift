@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
+import Combine
 
 class LauncherNSPanel: NSPanel {
     weak var focusedTextField: FocusTextField?
@@ -42,10 +43,18 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
     private var isHiding = false
+    private var launcherHostingView: NSHostingView<LauncherView>?
+    private var displayPreviewLayoutSubscriptions = Set<AnyCancellable>()
+    private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     
     init() {
         let panel = LauncherNSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 750, height: 475),
+            contentRect: NSRect(
+                x: 0,
+                y: 0,
+                width: LauncherLayout.launcherWidth,
+                height: LauncherLayout.launcherHeight
+            ),
             styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -79,7 +88,13 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         
         let launcherView = LauncherView(viewModel: self.viewModel)
         let hostingView = NSHostingView(rootView: launcherView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 750, height: 475)
+        hostingView.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        )
+        hostingView.autoresizingMask = [.width, .height]
         hostingView.wantsLayer = true
         hostingView.layer?.cornerRadius = 26
         hostingView.layer?.masksToBounds = true
@@ -87,8 +102,27 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         hostingView.sizingOptions = []
         
         panel.contentView = hostingView
+        launcherHostingView = hostingView
         panel.contentView?.wantsLayer = true
         panel.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
+
+        viewModel.objectWillChange
+            .sink { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.updateDisplayPreviewWindowFrame()
+                }
+            }
+            .store(in: &displayPreviewLayoutSubscriptions)
+
+        if let spaceManager = AppDelegate.shared.spaceManager {
+            spaceManager.objectWillChange
+                .sink { [weak self] _ in
+                    DispatchQueue.main.async {
+                        self?.updateDisplayPreviewWindowFrame()
+                    }
+                }
+                .store(in: &displayPreviewLayoutSubscriptions)
+        }
         
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
@@ -186,6 +220,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     
     func show() {
         guard let panel = window as? LauncherNSPanel else { return }
+        restoreBaseLauncherFrame()
         let traceID = SpaceHelper.debugTraceID()
         SpaceHelper.debugTrace(
             traceID,
@@ -236,10 +271,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
         viewModel.dismissDisplayOrderPreview()
-        LauncherDisplayOrderOverlayController.shared.dismiss()
         window?.orderOut(nil)
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
+        restoreBaseLauncherFrame()
         viewModel.previouslyActiveWindow = nil
         SpaceHelper.debugTrace(
             traceID,
@@ -488,6 +523,28 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let y = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
         
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+    }
+
+    private func updateDisplayPreviewWindowFrame() {
+        setDisplayPreviewExtensionHeight(viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay)
+    }
+
+    private func restoreBaseLauncherFrame() {
+        setDisplayPreviewExtensionHeight(0)
+    }
+
+    private func setDisplayPreviewExtensionHeight(_ height: CGFloat) {
+        guard let panel = window else { return }
+        let targetHeight = max(0, height)
+        let delta = targetHeight - appliedDisplayPreviewExtensionHeight
+        guard abs(delta) > 0.5 else { return }
+
+        var frame = panel.frame
+        frame.origin.y -= delta
+        frame.size.height += delta
+        panel.setFrame(frame, display: true, animate: false)
+        launcherHostingView?.frame = NSRect(origin: .zero, size: frame.size)
+        appliedDisplayPreviewExtensionHeight = targetHeight
     }
     
     // NSWindowDelegate method: Auto-hide when focus is lost
