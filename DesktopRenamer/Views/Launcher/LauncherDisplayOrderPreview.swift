@@ -158,7 +158,7 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: LauncherLayout.bottomBarCapsuleSpacing) {
                     ForEach(Array(group.spaces.enumerated()), id: \.element.id) { spaceIndex, space in
-                        spaceCapsule(space, at: spaceIndex)
+                        spaceCapsule(space)
                     }
                 }
                 .fixedSize(horizontal: true, vertical: false)
@@ -188,29 +188,23 @@ private struct LauncherDisplayOrderPreviewGroupRow: View {
         )
     }
 
-    private func spaceCapsule(_ space: DesktopSpace, at spaceIndex: Int) -> some View {
+    private func spaceCapsule(_ space: DesktopSpace) -> some View {
         let isCurrent = spaceManager.currentSpaceByDisplay[group.displayID] == space.id
         let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
         let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
 
-        return HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
-            LauncherSpaceName(name: name, isLocked: isLocked)
-
-            if viewModel.shouldShowCommandNumbersInSpaceBar && spaceIndex < 9 {
-                LauncherCommandNumberIndicator(number: spaceIndex + 1)
-            }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-        .modifier(
-            BottomBarCapsule(
-                isSelected: false,
-                isActive: isCurrent,
-                colorScheme: colorScheme,
-                isHoverEnabled: false,
-                inactiveTextColor: colors.textPrimary
+        return LauncherSpaceName(name: name, isLocked: isLocked)
+            .fixedSize(horizontal: true, vertical: false)
+            .modifier(
+                BottomBarCapsule(
+                    isSelected: false,
+                    isActive: isCurrent,
+                    colorScheme: colorScheme,
+                    isHoverEnabled: false,
+                    inactiveTextColor: colors.textPrimary
+                )
             )
-        )
-        .font(LauncherTypography.bar)
-        .foregroundStyle(colors.textPrimary)
+            .font(LauncherTypography.bar)
+            .foregroundStyle(colors.textPrimary)
     }
 }
