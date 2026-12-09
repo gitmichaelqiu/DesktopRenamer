@@ -265,11 +265,26 @@ struct SpacesBottomBar: View {
 
     private var spaceBarScrollTargetID: String? {
         let spaces = viewModel.filteredDisplaySpaces
+        let selectedSpaceID: String?
         if viewModel.isBottomBarFocused,
            spaces.indices.contains(viewModel.selectedSpaceIndex) {
-            return spaces[viewModel.selectedSpaceIndex].id
+            selectedSpaceID = spaces[viewModel.selectedSpaceIndex].id
+        } else {
+            selectedSpaceID = viewModel.launcherCurrentSpaceID
         }
-        return viewModel.launcherCurrentSpaceID
+
+        guard let selectedSpaceID else { return nil }
+        return scrollTargetID(for: selectedSpaceID)
+    }
+
+    private func scrollTargetID(for spaceID: String) -> String {
+        guard viewModel.shouldShowCommandNumbersInSpaceBar,
+              let spaceIndex = viewModel.filteredDisplaySpaces.firstIndex(where: { $0.id == spaceID }),
+              spaceIndex < 9 else {
+            return spaceID
+        }
+
+        return "\(spaceID)-command-number-anchor"
     }
     
     var body: some View {
@@ -380,10 +395,14 @@ struct SpacesBottomBar: View {
                                         }) {
                                             HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
                                                 LauncherSpaceName(name: name, isLocked: isLocked)
+                                                    .id("\(space.id)-command-number-anchor")
 
                                                 if viewModel.shouldShowCommandNumbersInSpaceBar && i < 9 {
                                                     LauncherCommandNumberIndicator(number: i + 1)
-                                                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                                                        .transition(
+                                                            .scale(scale: 0.88, anchor: .leading)
+                                                                .combined(with: .opacity)
+                                                        )
                                                 }
                                             }
                                             .fixedSize(horizontal: true, vertical: false)
@@ -488,7 +507,7 @@ struct SpacesBottomBar: View {
                 }
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                        scrollProxy.scrollTo(scrollTargetID(for: currentSpaceID), anchor: .leading)
                     }
                 }
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
@@ -515,7 +534,7 @@ struct SpacesBottomBar: View {
                             ? .center
                             : .leading
                         withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                            scrollProxy.scrollTo(selectedSpaceID, anchor: anchor)
+                            scrollProxy.scrollTo(scrollTargetID(for: selectedSpaceID), anchor: anchor)
                         }
                     }
                 }
@@ -524,7 +543,7 @@ struct SpacesBottomBar: View {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         let anchor: UnitPoint = viewModel.shouldShowCommandNumbersInSpaceBar ? .center : .leading
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: anchor)
+                            scrollProxy.scrollTo(scrollTargetID(for: currentSpaceID), anchor: anchor)
                         }
                     }
                 }
@@ -535,7 +554,7 @@ struct SpacesBottomBar: View {
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(spaceID, anchor: .center)
+                                scrollProxy.scrollTo(scrollTargetID(for: spaceID), anchor: .center)
                             }
                         }
                     }

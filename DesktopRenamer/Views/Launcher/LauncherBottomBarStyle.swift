@@ -7,10 +7,11 @@ enum LauncherAnimation {
         dampingFraction: 1,
         blendDuration: 0.06
     )
-    static let displayReorder = Animation.interactiveSpring(
-        response: 0.24,
-        dampingFraction: 1,
-        blendDuration: 0.04
+    static let displayReorderDuration: TimeInterval = 0.28
+    static let displayReorder = Animation.timingCurve(
+        1.0 / 3.0, 1.0,
+        2.0 / 3.0, 1.0,
+        duration: displayReorderDuration
     )
     static let spaceBarNumberReveal = Animation.easeOut(duration: 0.22)
     static let displayGroupFocus = Animation.easeOut(duration: 0.18)
