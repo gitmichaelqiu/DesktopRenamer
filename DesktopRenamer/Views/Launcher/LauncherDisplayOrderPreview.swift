@@ -45,6 +45,10 @@ struct LauncherDisplayOrderPreviewRows: View {
     }
 
     private var rowTransition: AnyTransition {
+        // During a reorder the matched geometry effect already carries the
+        // row between preview bands. A second opacity/offset transition dims
+        // the inserted copy before it reaches the bar edge.
+        guard !viewModel.isReorderingLauncherDisplayGroup else { return .identity }
         return .offset(CGSize(width: 0, height: insertionOffset))
             .combined(with: .opacity)
     }
