@@ -356,6 +356,14 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let edgeFadeAnimation: Animation? = {
+                    guard !reduceMotion, viewModel.shouldKeepLauncherDisplayGroupStationary else {
+                        return nil
+                    }
+                    return viewModel.isReorderingLauncherDisplayGroup
+                        ? LauncherAnimation.displayReorder
+                        : LauncherAnimation.displayGroup
+                }()
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -456,7 +464,8 @@ struct SpacesBottomBar: View {
                                     selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
                                     rowHeight: LauncherLayout.bottomBarControlHeight,
                                     viewportHeight: LauncherLayout.bottomBarControlHeight,
-                                    fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance
+                                    fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance,
+                                    fadeAnimation: edgeFadeAnimation
                                 )
                             )
                         }

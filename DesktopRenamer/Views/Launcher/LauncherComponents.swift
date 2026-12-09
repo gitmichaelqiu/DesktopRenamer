@@ -478,6 +478,7 @@ struct LauncherSpaceBarEdgeFade: AnimatableModifier {
     let rowHeight: CGFloat
     let viewportHeight: CGFloat
     let fadeDistance: CGFloat
+    let fadeAnimation: Animation?
 
     var animatableData: CGFloat {
         get { selectedDisplayGroupIndex }
@@ -486,14 +487,19 @@ struct LauncherSpaceBarEdgeFade: AnimatableModifier {
 
     func body(content: Content) -> some View {
         let rowOrigin = (CGFloat(groupIndex) - selectedDisplayGroupIndex) * rowHeight
+        let edgeMask = LinearGradient(
+            gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
+            startPoint: .top,
+            endPoint: .bottom
+        )
 
         content
             .mask {
-                LinearGradient(
-                    gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                if let fadeAnimation {
+                    edgeMask.animation(fadeAnimation, value: selectedDisplayGroupIndex)
+                } else {
+                    edgeMask
+                }
             }
     }
 
