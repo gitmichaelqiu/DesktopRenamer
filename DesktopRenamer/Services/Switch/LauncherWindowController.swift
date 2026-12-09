@@ -44,8 +44,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var keyDownMonitor: Any?
     private var isHiding = false
     private var launcherHostingView: NSHostingView<LauncherView>?
+    private var displayPreviewResizeTimer: Timer?
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
     private var launcherTopEdge: CGFloat?
+
+    private static let displayPreviewResizeDuration: TimeInterval = 0.20
     
     init() {
         let panel = LauncherNSPanel(
@@ -192,6 +195,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
     
     deinit {
+        displayPreviewResizeTimer?.invalidate()
         if let monitor = flagsChangedMonitor {
             NSEvent.removeMonitor(monitor)
         }
@@ -509,14 +513,54 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func updateDisplayPreviewWindowHeight(_ height: CGFloat) {
-        setDisplayPreviewExtensionHeight(height)
+        animateDisplayPreviewExtensionHeight(to: height)
     }
 
     private func restoreBaseLauncherFrame() {
-        setDisplayPreviewExtensionHeight(0)
+        displayPreviewResizeTimer?.invalidate()
+        displayPreviewResizeTimer = nil
+        setDisplayPreviewExtensionHeightImmediately(0)
     }
 
-    private func setDisplayPreviewExtensionHeight(_ height: CGFloat) {
+    private func animateDisplayPreviewExtensionHeight(to height: CGFloat) {
+        let targetHeight = max(0, height)
+        displayPreviewResizeTimer?.invalidate()
+        displayPreviewResizeTimer = nil
+
+        let startingHeight = appliedDisplayPreviewExtensionHeight
+        guard abs(targetHeight - startingHeight) > 0.5 else { return }
+
+        guard window?.isVisible == true, launcherTopEdge != nil else {
+            setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            return
+        }
+
+        let startTime = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+
+            let elapsed = ProcessInfo.processInfo.systemUptime - startTime
+            let progress = min(max(elapsed / Self.displayPreviewResizeDuration, 0), 1)
+            let easedProgress = progress * progress * (3 - (2 * progress))
+            let interpolatedHeight = startingHeight +
+                CGFloat(easedProgress) * (targetHeight - startingHeight)
+
+            self.setDisplayPreviewExtensionHeightImmediately(interpolatedHeight)
+
+            if progress >= 1 {
+                timer.invalidate()
+                self.displayPreviewResizeTimer = nil
+                self.setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            }
+        }
+        displayPreviewResizeTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func setDisplayPreviewExtensionHeightImmediately(_ height: CGFloat) {
         guard let panel = window else { return }
         let targetHeight = max(0, height)
         guard abs(targetHeight - appliedDisplayPreviewExtensionHeight) > 0.5 else { return }
@@ -524,10 +568,9 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         var frame = panel.frame
         frame.size.height = LauncherLayout.launcherHeight + targetHeight
         frame.origin.y = (launcherTopEdge ?? panel.frame.maxY) - frame.size.height
-        // Resizing the panel with AppKit animates the entire hosted view. That
-        // makes the search field and item list drift during display reordering.
-        // Keep the top edge fixed and resize synchronously so only the preview
-        // rows themselves participate in their local animation.
+        // Update the panel in small steps instead of using AppKit's whole-window
+        // animation. This keeps the top edge fixed while the bottom extension
+        // and its background grow or shrink together.
         panel.setFrame(frame, display: true, animate: false)
         launcherHostingView?.frame = NSRect(origin: .zero, size: frame.size)
         appliedDisplayPreviewExtensionHeight = targetHeight

@@ -307,7 +307,10 @@ struct LauncherView: View {
             LauncherSubmenuOverlay(viewModel: viewModel, spaceManager: spaceManager)
                 .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         }
-        .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight + previewHeightBelow)
+        // Fill the hosting view so the launcher surface follows the panel's
+        // animated bottom edge, including while the preview is collapsing.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(width: LauncherLayout.launcherWidth)
         .animation(nil, value: previewHeightBelow)
         .launcherBackground(cornerRadius: 26)
         .onChange(of: previewHeightBelow) { height in
