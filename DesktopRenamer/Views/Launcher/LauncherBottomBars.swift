@@ -369,6 +369,12 @@ struct SpacesBottomBar: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(displayGroups.enumerated()), id: \.element.id) { groupIndex, group in
                             let isFocusedDisplayGroup = group.displayID == selectedDisplayID
+                            let focusAnimation: Animation? = {
+                                guard !reduceMotion else { return nil }
+                                return viewModel.isReorderingLauncherDisplayGroup
+                                    ? LauncherAnimation.displayReorder
+                                    : LauncherAnimation.displayGroupFocus
+                            }()
 
                             HStack(spacing: 8) {
                                 ForEach(Array(group.spaces.enumerated()), id: \.element.id) { i, space in
@@ -453,9 +459,7 @@ struct SpacesBottomBar: View {
                             .opacity(isFocusedDisplayGroup ? 1 : 0.68)
                             .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
                             .animation(
-                                !reduceMotion && !viewModel.shouldKeepLauncherDisplayGroupStationary
-                                    ? LauncherAnimation.displayGroupFocus
-                                    : nil,
+                                focusAnimation,
                                 value: isFocusedDisplayGroup
                             )
                             .modifier(
