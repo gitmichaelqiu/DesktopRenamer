@@ -650,6 +650,18 @@ struct SpacesBottomBar: View {
                                     }
                                 }
                                 .fixedSize(horizontal: true, vertical: false)
+                                // Apply the vertical display fade before the negative trailing
+                                // inset below reduces layout bounds during badge expansion.
+                                .modifier(
+                                    LauncherSpaceBarEdgeFade(
+                                        groupIndex: groupIndex,
+                                        selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
+                                        rowHeight: LauncherLayout.bottomBarControlHeight,
+                                        viewportHeight: LauncherLayout.bottomBarControlHeight,
+                                        fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance,
+                                        fadeAnimation: edgeFadeAnimation
+                                    )
+                                )
                                 .offset(x: -groupRevealOffset)
                                 .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                                 .padding(
@@ -667,16 +679,6 @@ struct SpacesBottomBar: View {
                                 .animation(
                                     focusAnimation,
                                     value: isFocusedDisplayGroup
-                                )
-                                .modifier(
-                                    LauncherSpaceBarEdgeFade(
-                                        groupIndex: groupIndex,
-                                        selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
-                                        rowHeight: LauncherLayout.bottomBarControlHeight,
-                                        viewportHeight: LauncherLayout.bottomBarControlHeight,
-                                        fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance,
-                                        fadeAnimation: edgeFadeAnimation
-                                    )
                                 )
                             }
                         }
