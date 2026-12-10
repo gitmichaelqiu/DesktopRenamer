@@ -345,11 +345,6 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
-                let focusedSpaces = viewModel.filteredDisplaySpaces
-                let shouldHideTrailingSpaceFade = viewModel.shouldShowCommandNumbersInSpaceBar &&
-                    viewModel.isBottomBarFocused &&
-                    focusedSpaces.indices.contains(viewModel.selectedSpaceIndex) &&
-                    viewModel.selectedSpaceIndex == focusedSpaces.count - 1
                 let edgeFadeAnimation: Animation? = {
                     guard !reduceMotion, viewModel.shouldKeepLauncherDisplayGroupStationary else {
                         return nil
@@ -438,8 +433,16 @@ struct SpacesBottomBar: View {
                                                 ? "Simulated display space for preview only."
                                                 : String(localized: "Click to switch, Option+Click to move active window.")
                                         )
-                                        .id(space.id)
                                     }
+                                    // Give the final scroll target a fade-width safety margin;
+                                    // this does not change the visible capsule spacing.
+                                    .padding(
+                                        .trailing,
+                                        i == group.spaces.count - 1
+                                            ? LauncherLayout.spaceBarFadeWidth
+                                            : 0
+                                    )
+                                    .id(space.id)
                                 }
                             }
                             .fixedSize(horizontal: true, vertical: false)
@@ -505,11 +508,6 @@ struct SpacesBottomBar: View {
                             endPoint: .trailing
                         )
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
-                        .opacity(shouldHideTrailingSpaceFade ? 0 : 1)
-                        .animation(
-                            reduceMotion ? nil : LauncherAnimation.fade,
-                            value: shouldHideTrailingSpaceFade
-                        )
                     }
                 )
                 .background {
