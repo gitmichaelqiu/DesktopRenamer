@@ -29,29 +29,32 @@ private struct LauncherSpaceBarFramesPreferenceKey: PreferenceKey {
 /// interpolated values, including when the capsule content is AppKit-hosted.
 private struct LauncherSpaceBarRevealDriver<Content: View>: View, Animatable {
     var badgeProgress: CGFloat
-    var horizontalOffset: CGFloat
+    var horizontalRevealProgress: CGFloat
+    let horizontalRevealTargetOffset: CGFloat
     private let content: (CGFloat, CGFloat) -> Content
 
     init(
         badgeProgress: CGFloat,
-        horizontalOffset: CGFloat,
+        horizontalRevealProgress: CGFloat,
+        horizontalRevealTargetOffset: CGFloat,
         @ViewBuilder content: @escaping (CGFloat, CGFloat) -> Content
     ) {
         self.badgeProgress = badgeProgress
-        self.horizontalOffset = horizontalOffset
+        self.horizontalRevealProgress = horizontalRevealProgress
+        self.horizontalRevealTargetOffset = horizontalRevealTargetOffset
         self.content = content
     }
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(badgeProgress, horizontalOffset) }
+        get { AnimatablePair(badgeProgress, horizontalRevealProgress) }
         set {
             badgeProgress = newValue.first
-            horizontalOffset = newValue.second
+            horizontalRevealProgress = newValue.second
         }
     }
 
     var body: some View {
-        content(badgeProgress, horizontalOffset)
+        content(badgeProgress, horizontalRevealTargetOffset * horizontalRevealProgress)
             // These values already arrive once per animated presentation frame.
             // Do not start a second implicit animation inside the row or its host.
             .transaction { $0.animation = nil }
@@ -272,7 +275,8 @@ struct SpacesBottomBar: View {
 
     @State private var latestSpaceBarFrames = LauncherSpaceBarFrames()
     @State private var spaceBarNumberRevealProgress: CGFloat = 0
-    @State private var spaceBarHorizontalRevealOffset: CGFloat = 0
+    @State private var spaceBarHorizontalRevealProgress: CGFloat = 0
+    @State private var spaceBarHorizontalRevealTargetOffset: CGFloat = 0
     @State private var isWaitingForRevealGeometry = false
 
     private let labelWidth = LauncherLayout.bottomBarLabelWidth
@@ -371,58 +375,69 @@ struct SpacesBottomBar: View {
         let presentedOffset = frames.horizontalOffsetBySpaceID[spaceID] ?? 0
         let baseTrailingEdge = frame.maxX + presentedOffset - totalBadgeWidth * presentedProgress
         let projectedTrailingEdge = baseTrailingEdge + totalBadgeWidth
-        let safeTrailingEdge = frames.viewportWidth - LauncherLayout.spaceBarFadeWidth
+        let safeTrailingEdge = frames.viewportWidth - LauncherLayout.spaceBarTrailingScrollInset
         return max(0, projectedTrailingEdge - safeTrailingEdge)
+    }
+
+    private func setRevealTargetOffset(_ offset: CGFloat) {
+        guard abs(spaceBarHorizontalRevealTargetOffset - offset) > 0.25 else { return }
+
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            spaceBarHorizontalRevealTargetOffset = offset
+        }
+    }
+
+    @discardableResult
+    private func updateRevealTargetForCurrentSelection(
+        using frames: LauncherSpaceBarFrames
+    ) -> Bool {
+        guard viewModel.shouldShowCommandNumbersInSpaceBar,
+              let selectedSpaceID = spaceBarScrollTargetID,
+              viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
+              let offset = requiredRevealOffset(for: selectedSpaceID, in: frames) else {
+            return false
+        }
+
+        setRevealTargetOffset(offset)
+        return true
+    }
+
+    private func updateHorizontalRevealForCurrentSelection(
+        using frames: LauncherSpaceBarFrames,
+        animation: Animation?
+    ) {
+        let shouldRevealSelectedSpace = updateRevealTargetForCurrentSelection(using: frames)
+        isWaitingForRevealGeometry = viewModel.shouldShowCommandNumbersInSpaceBar &&
+            spaceBarScrollTargetID == viewModel.filteredDisplaySpaces.last?.id &&
+            !shouldRevealSelectedSpace
+
+        withAnimation(reduceMotion ? nil : animation) {
+            spaceBarHorizontalRevealProgress = shouldRevealSelectedSpace ? 1 : 0
+        }
     }
 
     private func animateSpaceBarReveal(
         showingNumbers: Bool,
         using frames: LauncherSpaceBarFrames? = nil
     ) {
-        let offset: CGFloat
-        if showingNumbers,
-           let selectedSpaceID = spaceBarScrollTargetID,
-           viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID {
-            guard let requiredOffset = requiredRevealOffset(
-                for: selectedSpaceID,
-                in: frames ?? latestSpaceBarFrames
-            ) else {
+        let revealsSelectedLastSpace = showingNumbers &&
+            spaceBarScrollTargetID == viewModel.filteredDisplaySpaces.last?.id
+
+        if revealsSelectedLastSpace {
+            guard updateRevealTargetForCurrentSelection(using: frames ?? latestSpaceBarFrames) else {
                 isWaitingForRevealGeometry = true
                 return
             }
-            offset = requiredOffset
-        } else {
-            offset = 0
+        } else if showingNumbers {
+            setRevealTargetOffset(0)
         }
 
         isWaitingForRevealGeometry = false
         withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
             spaceBarNumberRevealProgress = showingNumbers ? 1 : 0
-            spaceBarHorizontalRevealOffset = offset
-        }
-    }
-
-    private func updateRevealOffsetForCurrentSelection() {
-        let selectedSpaceID = spaceBarScrollTargetID
-        let offset: CGFloat
-        if viewModel.shouldShowCommandNumbersInSpaceBar,
-           let selectedSpaceID,
-           viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID {
-            guard let requiredOffset = requiredRevealOffset(
-                for: selectedSpaceID,
-                in: latestSpaceBarFrames
-            ) else {
-                isWaitingForRevealGeometry = true
-                return
-            }
-            offset = requiredOffset
-        } else {
-            offset = 0
-        }
-
-        isWaitingForRevealGeometry = false
-        withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
-            spaceBarHorizontalRevealOffset = offset
+            spaceBarHorizontalRevealProgress = revealsSelectedLastSpace ? 1 : 0
         }
     }
     
@@ -517,7 +532,10 @@ struct SpacesBottomBar: View {
 
                             LauncherSpaceBarRevealDriver(
                                 badgeProgress: isFocusedDisplayGroup ? spaceBarNumberRevealProgress : 0,
-                                horizontalOffset: isFocusedDisplayGroup ? spaceBarHorizontalRevealOffset : 0
+                                horizontalRevealProgress: isFocusedDisplayGroup ? spaceBarHorizontalRevealProgress : 0,
+                                horizontalRevealTargetOffset: isFocusedDisplayGroup
+                                    ? spaceBarHorizontalRevealTargetOffset
+                                    : 0
                             ) { badgeLayoutProgress, groupRevealOffset in
                                 let groupBadgeWidth = CGFloat(min(group.spaces.count, 9)) *
                                     commandNumberBadgeSlotWidth * badgeLayoutProgress
@@ -743,6 +761,11 @@ struct SpacesBottomBar: View {
                             showingNumbers: viewModel.shouldShowCommandNumbersInSpaceBar,
                             using: frames
                         )
+                    } else if viewModel.shouldShowCommandNumbersInSpaceBar,
+                              spaceBarScrollTargetID == viewModel.filteredDisplaySpaces.last?.id {
+                        // Keep the reveal destination current as badge widths, viewport
+                        // geometry, and the underlying scroll position settle together.
+                        _ = updateRevealTargetForCurrentSelection(using: frames)
                     }
                 }
                 .onAppear {
@@ -752,27 +775,29 @@ struct SpacesBottomBar: View {
                         viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID
 
                     if isShowingNumbers && selectionIsLastSpace,
-                       let selectedSpaceID,
-                       let offset = requiredRevealOffset(for: selectedSpaceID, in: latestSpaceBarFrames) {
+                       updateRevealTargetForCurrentSelection(using: latestSpaceBarFrames) {
                         spaceBarNumberRevealProgress = 1
-                        spaceBarHorizontalRevealOffset = offset
+                        spaceBarHorizontalRevealProgress = 1
                         isWaitingForRevealGeometry = false
                     } else if isShowingNumbers && selectionIsLastSpace {
                         spaceBarNumberRevealProgress = 0
-                        spaceBarHorizontalRevealOffset = 0
+                        spaceBarHorizontalRevealProgress = 0
                         isWaitingForRevealGeometry = true
                     } else if isShowingNumbers {
                         spaceBarNumberRevealProgress = 1
-                        spaceBarHorizontalRevealOffset = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
                         isWaitingForRevealGeometry = false
                     } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         spaceBarNumberRevealProgress = 0
-                        spaceBarHorizontalRevealOffset = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
                         isWaitingForRevealGeometry = false
                         scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
                     } else {
                         spaceBarNumberRevealProgress = 0
-                        spaceBarHorizontalRevealOffset = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
                         isWaitingForRevealGeometry = false
                     }
                 }
@@ -787,10 +812,14 @@ struct SpacesBottomBar: View {
                     if let selectedSpaceID {
                         if viewModel.shouldShowCommandNumbersInSpaceBar,
                            selectedSpaceID == spaces.last?.id {
-                            updateRevealOffsetForCurrentSelection()
+                            updateHorizontalRevealForCurrentSelection(
+                                using: latestSpaceBarFrames,
+                                animation: LauncherAnimation.displayGroup
+                            )
                         } else {
+                            isWaitingForRevealGeometry = false
                             withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                                spaceBarHorizontalRevealOffset = 0
+                                spaceBarHorizontalRevealProgress = 0
                                 scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
                         }
@@ -800,10 +829,14 @@ struct SpacesBottomBar: View {
                     viewModel.refreshLauncherCurrentSpace()
                     if viewModel.shouldShowCommandNumbersInSpaceBar,
                        spaceBarScrollTargetID == viewModel.filteredDisplaySpaces.last?.id {
-                        updateRevealOffsetForCurrentSelection()
+                        updateHorizontalRevealForCurrentSelection(
+                            using: latestSpaceBarFrames,
+                            animation: .easeInOut(duration: 0.15)
+                        )
                     } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                        isWaitingForRevealGeometry = false
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            spaceBarHorizontalRevealOffset = 0
+                            spaceBarHorizontalRevealProgress = 0
                             scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
                         }
                     }
@@ -816,12 +849,16 @@ struct SpacesBottomBar: View {
                             let spaceID = spaces[selectedIndex].id
                             if viewModel.shouldShowCommandNumbersInSpaceBar,
                                spaces.last?.id == spaceID {
-                                updateRevealOffsetForCurrentSelection()
+                                updateHorizontalRevealForCurrentSelection(
+                                    using: latestSpaceBarFrames,
+                                    animation: .easeInOut(duration: 0.15)
+                                )
                             } else {
+                                isWaitingForRevealGeometry = false
                                 // A nil anchor leaves visible capsules in place and
                                 // scrolls only the minimum distance if selection clips.
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                    spaceBarHorizontalRevealOffset = 0
+                                    spaceBarHorizontalRevealProgress = 0
                                     scrollProxy.scrollTo(regularScrollTargetID(for: spaceID))
                                 }
                             }
