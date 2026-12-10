@@ -345,6 +345,11 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let focusedSpaces = viewModel.filteredDisplaySpaces
+                let shouldHideTrailingSpaceFade = viewModel.shouldShowCommandNumbersInSpaceBar &&
+                    viewModel.isBottomBarFocused &&
+                    focusedSpaces.indices.contains(viewModel.selectedSpaceIndex) &&
+                    viewModel.selectedSpaceIndex == focusedSpaces.count - 1
                 let edgeFadeAnimation: Animation? = {
                     guard !reduceMotion, viewModel.shouldKeepLauncherDisplayGroupStationary else {
                         return nil
@@ -500,6 +505,11 @@ struct SpacesBottomBar: View {
                             endPoint: .trailing
                         )
                         .frame(width: LauncherLayout.spaceBarFadeWidth)
+                        .opacity(shouldHideTrailingSpaceFade ? 0 : 1)
+                        .animation(
+                            reduceMotion ? nil : LauncherAnimation.fade,
+                            value: shouldHideTrailingSpaceFade
+                        )
                     }
                 )
                 .background {
@@ -516,9 +526,8 @@ struct SpacesBottomBar: View {
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
                     guard isShowing else { return }
 
-                    // The text anchor is present before its badge appears, so
-                    // recenter in this update instead of starting a second,
-                    // one-frame-later scroll animation.
+                    // The target covers the full capsule. A nil anchor keeps it
+                    // fixed when visible and reveals it only if it is clipped.
                     guard let selectedSpaceID = spaceBarScrollTargetID else { return }
                     withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
                         scrollProxy.scrollTo(selectedSpaceID)
