@@ -1,27 +1,14 @@
 import SwiftUI
 
-private enum LauncherSpaceBarCoordinateSpace {
-    static let viewport = "launcher-space-bar-viewport"
+private enum LauncherSpaceBarRevealTarget {
+    static func id(for spaceID: String) -> String {
+        "launcher-space-bar-reveal-\(spaceID)"
+    }
 }
 
-private struct LauncherSpaceBarFrames: Equatable {
-    var target = CGRect.zero
-    var targetID: String?
-    var viewportWidth: CGFloat = 0
-}
-
-private struct LauncherSpaceBarFramesPreferenceKey: PreferenceKey {
-    static let defaultValue = LauncherSpaceBarFrames()
-
-    static func reduce(value: inout LauncherSpaceBarFrames, nextValue: () -> LauncherSpaceBarFrames) {
-        let nextFrames = nextValue()
-        if nextFrames.target != .zero {
-            value.target = nextFrames.target
-            value.targetID = nextFrames.targetID
-        }
-        if nextFrames.viewportWidth > 0 {
-            value.viewportWidth = nextFrames.viewportWidth
-        }
+private enum LauncherSpaceBarScrollTarget {
+    static func id(for spaceID: String) -> String {
+        "launcher-space-bar-scroll-\(spaceID)"
     }
 }
 
@@ -231,11 +218,7 @@ struct SpacesBottomBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindowManagementMode: Bool = false
 
-    @State private var latestSpaceBarFrames = LauncherSpaceBarFrames()
     @State private var spaceBarRevealRequestID: String?
-    @State private var spaceBarRevealAttemptCount = 0
-    @State private var spaceBarRevealGeneration = 0
-    @State private var isSpaceBarRevealAnimating = false
 
     private let labelWidth = LauncherLayout.bottomBarLabelWidth
 
@@ -308,45 +291,23 @@ struct SpacesBottomBar: View {
         return selectedSpaceID
     }
 
+    private func regularScrollTargetID(for spaceID: String) -> String {
+        viewModel.filteredDisplaySpaces.last?.id == spaceID
+            ? LauncherSpaceBarScrollTarget.id(for: spaceID)
+            : spaceID
+    }
+
     private func revealLastSpaceIfNeeded(using scrollProxy: ScrollViewProxy) {
         guard viewModel.shouldShowCommandNumbersInSpaceBar,
-              let selectedSpaceID = spaceBarScrollTargetID else {
+              let selectedSpaceID = spaceBarScrollTargetID,
+              viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
+              spaceBarRevealRequestID != selectedSpaceID else {
             return
         }
 
-        if spaceBarRevealRequestID != selectedSpaceID {
-            spaceBarRevealRequestID = selectedSpaceID
-            spaceBarRevealAttemptCount = 0
-            spaceBarRevealGeneration += 1
-            isSpaceBarRevealAnimating = false
-        }
-
-        guard viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
-              latestSpaceBarFrames.targetID == selectedSpaceID,
-              latestSpaceBarFrames.target != .zero,
-              latestSpaceBarFrames.viewportWidth > 0 else {
-            return
-        }
-
-        guard latestSpaceBarFrames.target.maxX > latestSpaceBarFrames.viewportWidth + 0.5,
-              !isSpaceBarRevealAnimating,
-              spaceBarRevealAttemptCount < 2 else {
-            return
-        }
-
-        spaceBarRevealAttemptCount += 1
-        isSpaceBarRevealAnimating = true
-        let revealGeneration = spaceBarRevealGeneration
+        spaceBarRevealRequestID = selectedSpaceID
         withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
-            scrollProxy.scrollTo(selectedSpaceID, anchor: .trailing)
-        }
-
-        // The normal path scrolls with the badge reveal. Check the settled frame
-        // once in case ScrollViewReader resolved against stale hosted geometry.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
-            guard revealGeneration == spaceBarRevealGeneration else { return }
-            isSpaceBarRevealAnimating = false
-            revealLastSpaceIfNeeded(using: scrollProxy)
+            scrollProxy.scrollTo(LauncherSpaceBarRevealTarget.id(for: selectedSpaceID), anchor: .trailing)
         }
     }
     
@@ -445,20 +406,6 @@ struct SpacesBottomBar: View {
                                     let isSpaceSelected = viewModel.isBottomBarFocused &&
                                         isFocusedDisplayGroup &&
                                         i == viewModel.selectedSpaceIndex
-                                    // Every earlier badge also widens its capsule and shifts the last one.
-                                    let badgeRevealClearance = isFocusedDisplayGroup
-                                        ? CGFloat(min(group.spaces.count, 9)) * (
-                                            LauncherLayout.commandNumberIndicatorTrailingGap +
-                                                LauncherLayout.commandNumberIndicatorWidth
-                                        )
-                                        : 0
-                                    let trailingScrollPadding = i == group.spaces.count - 1
-                                        ? LauncherLayout.spaceBarFadeWidth + (
-                                            viewModel.shouldShowCommandNumbersInSpaceBar
-                                                ? 0
-                                                : badgeRevealClearance
-                                        )
-                                        : 0
                                     let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
                                     #if DEBUG
                                     let isSimulatedSpace = viewModel.isSimulatedExternalDisplaySpace(space)
@@ -467,7 +414,7 @@ struct SpacesBottomBar: View {
                                     #endif
                                     let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
 
-                                    LauncherRightClickContainer(onRightClick: {
+                                    let spaceRow = LauncherRightClickContainer(onRightClick: {
                                         guard !isSimulatedSpace else { return }
                                         viewModel.selectedSpaceIndex = i
                                         viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
@@ -522,27 +469,59 @@ struct SpacesBottomBar: View {
                                                 : String(localized: "Click to switch, Option+Click to move active window.")
                                         )
                                     }
-                                    .padding(.trailing, trailingScrollPadding)
                                     .animation(
                                         reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal,
                                         value: viewModel.shouldShowCommandNumbersInSpaceBar
                                     )
-                                    .background {
-                                        if space.id == spaceBarScrollTargetID {
-                                            GeometryReader { targetGeometry in
-                                                Color.clear.preference(
-                                                    key: LauncherSpaceBarFramesPreferenceKey.self,
-                                                    value: LauncherSpaceBarFrames(
-                                                        target: targetGeometry.frame(
-                                                            in: .named(LauncherSpaceBarCoordinateSpace.viewport)
-                                                        ),
-                                                        targetID: space.id
-                                                    )
-                                                )
-                                            }
-                                        }
+
+                                    if i < group.spaces.count - 1 {
+                                        spaceRow.id(space.id)
+                                    } else {
+                                        spaceRow
                                     }
-                                    .id(space.id)
+                                }
+
+                                if let lastSpace = group.spaces.last {
+                                    // The regular scroll target stops at the fade edge. The separate
+                                    // reveal target moves right as badges widen the capsules, so
+                                    // scrolling it to the trailing edge runs in the same transaction
+                                    // as the badge reveal. The following clearance contracts by the
+                                    // exact badge width to keep the overall row extent stable.
+                                    HStack(spacing: 0) {
+                                        Color.clear
+                                            .frame(
+                                                width: max(
+                                                    0,
+                                                    LauncherLayout.spaceBarFadeWidth -
+                                                        LauncherLayout.bottomBarCapsuleSpacing
+                                                ),
+                                                height: LauncherLayout.bottomBarControlHeight
+                                            )
+                                            .id(LauncherSpaceBarScrollTarget.id(for: lastSpace.id))
+
+                                        Color.clear
+                                            .frame(width: 0, height: LauncherLayout.bottomBarControlHeight)
+                                            .id(LauncherSpaceBarRevealTarget.id(for: lastSpace.id))
+
+                                        let badgeRevealClearance = isFocusedDisplayGroup &&
+                                            !viewModel.shouldShowCommandNumbersInSpaceBar
+                                            ? CGFloat(min(group.spaces.count, 9)) * (
+                                                LauncherLayout.commandNumberIndicatorTrailingGap +
+                                                    LauncherLayout.commandNumberIndicatorWidth
+                                            )
+                                            : 0
+                                        Color.clear
+                                            .frame(
+                                                width: badgeRevealClearance,
+                                                height: LauncherLayout.bottomBarControlHeight
+                                            )
+                                            .animation(
+                                                reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal,
+                                                value: viewModel.shouldShowCommandNumbersInSpaceBar
+                                            )
+                                            .allowsHitTesting(false)
+                                    }
+                                    .allowsHitTesting(false)
                                 }
                             }
                             .fixedSize(horizontal: true, vertical: false)
@@ -585,7 +564,6 @@ struct SpacesBottomBar: View {
                         }
                     }
                 }
-                .coordinateSpace(name: LauncherSpaceBarCoordinateSpace.viewport)
                 .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
                 .clipped()
                 .mask(
@@ -617,31 +595,25 @@ struct SpacesBottomBar: View {
                     }
                     .allowsHitTesting(false)
                 }
-                .background {
-                    GeometryReader { viewportGeometry in
-                        Color.clear.preference(
-                            key: LauncherSpaceBarFramesPreferenceKey.self,
-                            value: LauncherSpaceBarFrames(viewportWidth: viewportGeometry.size.width)
-                        )
-                    }
-                }
-                .onPreferenceChange(LauncherSpaceBarFramesPreferenceKey.self) { spaceBarFrames in
-                    latestSpaceBarFrames = spaceBarFrames
-                    revealLastSpaceIfNeeded(using: scrollProxy)
-                }
                 .onAppear {
                     if viewModel.shouldShowCommandNumbersInSpaceBar {
                         revealLastSpaceIfNeeded(using: scrollProxy)
                     } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(currentSpaceID)
+                        scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
                     }
                 }
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
                     guard isShowing else {
-                        spaceBarRevealGeneration += 1
                         spaceBarRevealRequestID = nil
-                        spaceBarRevealAttemptCount = 0
-                        isSpaceBarRevealAnimating = false
+                        if let selectedSpaceID = spaceBarScrollTargetID,
+                           viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID {
+                            withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
+                                scrollProxy.scrollTo(
+                                    regularScrollTargetID(for: selectedSpaceID),
+                                    anchor: .trailing
+                                )
+                            }
+                        }
                         return
                     }
 
@@ -649,20 +621,15 @@ struct SpacesBottomBar: View {
                 }
                 .onChange(of: spaceBarScrollTargetID) { selectedSpaceID in
                     guard let selectedSpaceID else {
-                        spaceBarRevealGeneration += 1
                         spaceBarRevealRequestID = nil
-                        spaceBarRevealAttemptCount = 0
-                        isSpaceBarRevealAnimating = false
                         return
                     }
                     guard spaceBarRevealRequestID != selectedSpaceID else { return }
-                    spaceBarRevealGeneration += 1
-                    spaceBarRevealRequestID = selectedSpaceID
-                    spaceBarRevealAttemptCount = 0
-                    isSpaceBarRevealAnimating = false
+                    spaceBarRevealRequestID = nil
                     revealLastSpaceIfNeeded(using: scrollProxy)
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
+                    spaceBarRevealRequestID = nil
                     let spaces = viewModel.filteredDisplaySpaces
                     let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
                         ? spaces[viewModel.selectedSpaceIndex].id
@@ -673,7 +640,7 @@ struct SpacesBottomBar: View {
                             revealLastSpaceIfNeeded(using: scrollProxy)
                         } else {
                             withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                                scrollProxy.scrollTo(selectedSpaceID)
+                                scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
                         }
                     }
@@ -685,7 +652,7 @@ struct SpacesBottomBar: View {
                         revealLastSpaceIfNeeded(using: scrollProxy)
                     } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID)
+                            scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
                         }
                     }
                 }
@@ -702,7 +669,7 @@ struct SpacesBottomBar: View {
                                 // A nil anchor leaves visible capsules in place and
                                 // scrolls only the minimum distance if selection clips.
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                    scrollProxy.scrollTo(spaceID)
+                                    scrollProxy.scrollTo(regularScrollTargetID(for: spaceID))
                                 }
                             }
                         }
