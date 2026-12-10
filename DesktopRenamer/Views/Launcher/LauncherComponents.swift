@@ -57,6 +57,7 @@ enum LauncherLayout {
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
+    static let commandNumberRevealScrollClearance: CGFloat = launcherWidth / 2 + spaceBarFadeWidth + 8
     static let bottomBarScrollClearance: CGFloat = bottomBarHeight + listBottomPadding
     static let listBottomFadeHeight: CGFloat = bottomBarHeight + 24
 

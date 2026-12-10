@@ -453,8 +453,8 @@ struct SpacesBottomBar: View {
                             .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                             .padding(
                                 .trailing,
-                                viewModel.shouldShowCommandNumbersInSpaceBar
-                                    ? LauncherLayout.spaceBarFadeWidth + 8
+                                viewModel.shouldShowCommandNumbersInSpaceBar && isFocusedDisplayGroup
+                                    ? LauncherLayout.commandNumberRevealScrollClearance
                                     : 6
                             )
                             .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
