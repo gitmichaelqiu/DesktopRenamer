@@ -273,18 +273,7 @@ struct SpacesBottomBar: View {
             selectedSpaceID = viewModel.launcherCurrentSpaceID
         }
 
-        guard let selectedSpaceID else { return nil }
-        return scrollTargetID(for: selectedSpaceID)
-    }
-
-    private func scrollTargetID(for spaceID: String) -> String {
-        guard viewModel.shouldShowCommandNumbersInSpaceBar,
-              let spaceIndex = viewModel.filteredDisplaySpaces.firstIndex(where: { $0.id == spaceID }),
-              spaceIndex < 9 else {
-            return spaceID
-        }
-
-        return "\(spaceID)-command-number-anchor"
+        return selectedSpaceID
     }
     
     var body: some View {
@@ -409,7 +398,6 @@ struct SpacesBottomBar: View {
                                         }) {
                                             HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
                                                 LauncherSpaceName(name: name, isLocked: isLocked)
-                                                    .id("\(space.id)-command-number-anchor")
 
                                                 if viewModel.shouldShowCommandNumbersInSpaceBar &&
                                                     isFocusedDisplayGroup &&
@@ -454,7 +442,7 @@ struct SpacesBottomBar: View {
                             .padding(
                                 .trailing,
                                 viewModel.isBottomBarFocused && isFocusedDisplayGroup
-                                    ? LauncherLayout.commandNumberRevealScrollClearance
+                                    ? LauncherLayout.spaceBarTrailingScrollInset
                                     : 6
                             )
                             .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
@@ -522,7 +510,7 @@ struct SpacesBottomBar: View {
                 }
                 .onAppear {
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(scrollTargetID(for: currentSpaceID), anchor: .leading)
+                        scrollProxy.scrollTo(currentSpaceID)
                     }
                 }
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
@@ -533,7 +521,7 @@ struct SpacesBottomBar: View {
                     // one-frame-later scroll animation.
                     guard let selectedSpaceID = spaceBarScrollTargetID else { return }
                     withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
-                        scrollProxy.scrollTo(selectedSpaceID, anchor: .center)
+                        scrollProxy.scrollTo(selectedSpaceID)
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
@@ -542,20 +530,16 @@ struct SpacesBottomBar: View {
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
                     if let selectedSpaceID {
-                        let anchor: UnitPoint = viewModel.isBottomBarFocused || viewModel.shouldShowCommandNumbersInSpaceBar
-                            ? .center
-                            : .leading
                         withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                            scrollProxy.scrollTo(scrollTargetID(for: selectedSpaceID), anchor: anchor)
+                            scrollProxy.scrollTo(selectedSpaceID)
                         }
                     }
                 }
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
                     if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        let anchor: UnitPoint = viewModel.shouldShowCommandNumbersInSpaceBar ? .center : .leading
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(scrollTargetID(for: currentSpaceID), anchor: anchor)
+                            scrollProxy.scrollTo(currentSpaceID)
                         }
                     }
                 }
@@ -565,8 +549,10 @@ struct SpacesBottomBar: View {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
+                            // A nil anchor leaves visible capsules in place and
+                            // scrolls only the minimum distance if selection clips.
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(scrollTargetID(for: spaceID), anchor: .center)
+                                scrollProxy.scrollTo(spaceID)
                             }
                         }
                     }
