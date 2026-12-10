@@ -98,6 +98,10 @@ DesktopRenamer provides multiple ways to interact with it:
 
 You can switch on/off the API in Settings → General → Advanced.
 
+## Launcher display order
+
+In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.
+
 ## 🤝 Companion Apps
 
 <img src="https://github.com/gitmichaelqiu/SpaceSwitcher/blob/main/SpaceSwitcher/Resources/SpaceSwitcherIcon_Default.png?raw=true" width="120"/>

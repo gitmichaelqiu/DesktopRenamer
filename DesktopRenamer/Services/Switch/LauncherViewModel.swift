@@ -655,6 +655,7 @@ enum LauncherOptionItem: String, Identifiable {
     
     let allCommands: [LauncherCommand] = [
         LauncherCommand(type: .switchToDesktop, title: NSLocalizedString("Switch Desktop", comment: ""), subtitle: NSLocalizedString("Select a desktop to switch to", comment: ""), iconName: "rectangle.dock", hasSubpage: true),
+        LauncherCommand(type: .arrangeDisplays, title: NSLocalizedString("Arrange Displays", comment: ""), subtitle: NSLocalizedString("Enable Custom order; select a display with ↑/↓, then reorder with ⌘⇧↑/↓", comment: ""), iconName: "display.2", hasSubpage: false),
         LauncherCommand(type: .moveWindow, title: NSLocalizedString("Move Window", comment: ""), subtitle: NSLocalizedString("Move the active window to a selected space", comment: ""), iconName: "macwindow.and.cursorarrow", hasSubpage: true),
         LauncherCommand(type: .listWindows, title: NSLocalizedString("List Windows", comment: ""), subtitle: NSLocalizedString("Search and manage open application windows", comment: ""), iconName: "macwindow", hasSubpage: true),
         LauncherCommand(type: .batchMoveWindows, title: NSLocalizedString("Manage Windows", comment: ""), subtitle: NSLocalizedString("Stage and execute window operations across desktops", comment: ""), iconName: "macwindow.on.rectangle", hasSubpage: true),
