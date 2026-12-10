@@ -399,14 +399,18 @@ struct SpacesBottomBar: View {
                                     let isSpaceSelected = viewModel.isBottomBarFocused &&
                                         isFocusedDisplayGroup &&
                                         i == viewModel.selectedSpaceIndex
-                                    let reservesBadgeClearance = isFocusedDisplayGroup &&
-                                        i == group.spaces.count - 1 &&
-                                        i < 9
+                                    // Every earlier badge also widens its capsule and shifts the last one.
+                                    let badgeRevealClearance = isFocusedDisplayGroup
+                                        ? CGFloat(min(group.spaces.count, 9)) * (
+                                            LauncherLayout.commandNumberIndicatorTrailingGap +
+                                                LauncherLayout.commandNumberIndicatorWidth
+                                        )
+                                        : 0
                                     let trailingScrollPadding = i == group.spaces.count - 1
                                         ? LauncherLayout.spaceBarFadeWidth + (
-                                            reservesBadgeClearance && !viewModel.shouldShowCommandNumbersInSpaceBar
-                                                ? LauncherLayout.commandNumberIndicatorTrailingGap + LauncherLayout.commandNumberIndicatorWidth
-                                                : 0
+                                            viewModel.shouldShowCommandNumbersInSpaceBar
+                                                ? 0
+                                                : badgeRevealClearance
                                         )
                                         : 0
                                     let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
@@ -586,7 +590,6 @@ struct SpacesBottomBar: View {
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
                     guard isShowing,
                           let selectedSpaceID = spaceBarScrollTargetID,
-                          viewModel.selectedSpaceIndex < 9,
                           viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
                           latestSpaceBarFrames.targetID == selectedSpaceID,
                           latestSpaceBarFrames.target != .zero,
@@ -595,8 +598,8 @@ struct SpacesBottomBar: View {
                         return
                     }
 
-                    // The last row's reserved badge clearance animates into the
-                    // capsule as its badge appears, so both motions share a start.
+                    // The reserved clearance accounts for all badges in this group,
+                    // so the final row keeps the same trailing edge during reveal.
                     withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
                         scrollProxy.scrollTo(selectedSpaceID, anchor: .trailing)
                     }
