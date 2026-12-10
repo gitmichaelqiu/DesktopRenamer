@@ -232,6 +232,10 @@ struct SpacesBottomBar: View {
     var isWindowManagementMode: Bool = false
 
     @State private var latestSpaceBarFrames = LauncherSpaceBarFrames()
+    @State private var spaceBarRevealRequestID: String?
+    @State private var spaceBarRevealAttemptCount = 0
+    @State private var spaceBarRevealGeneration = 0
+    @State private var isSpaceBarRevealAnimating = false
 
     private let labelWidth = LauncherLayout.bottomBarLabelWidth
 
@@ -302,6 +306,48 @@ struct SpacesBottomBar: View {
         }
 
         return selectedSpaceID
+    }
+
+    private func revealLastSpaceIfNeeded(using scrollProxy: ScrollViewProxy) {
+        guard viewModel.shouldShowCommandNumbersInSpaceBar,
+              let selectedSpaceID = spaceBarScrollTargetID else {
+            return
+        }
+
+        if spaceBarRevealRequestID != selectedSpaceID {
+            spaceBarRevealRequestID = selectedSpaceID
+            spaceBarRevealAttemptCount = 0
+            spaceBarRevealGeneration += 1
+            isSpaceBarRevealAnimating = false
+        }
+
+        guard viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
+              latestSpaceBarFrames.targetID == selectedSpaceID,
+              latestSpaceBarFrames.target != .zero,
+              latestSpaceBarFrames.viewportWidth > 0 else {
+            return
+        }
+
+        guard latestSpaceBarFrames.target.maxX > latestSpaceBarFrames.viewportWidth + 0.5,
+              !isSpaceBarRevealAnimating,
+              spaceBarRevealAttemptCount < 2 else {
+            return
+        }
+
+        spaceBarRevealAttemptCount += 1
+        isSpaceBarRevealAnimating = true
+        let revealGeneration = spaceBarRevealGeneration
+        withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
+            scrollProxy.scrollTo(selectedSpaceID, anchor: .trailing)
+        }
+
+        // The normal path scrolls with the badge reveal. Check the settled frame
+        // once in case ScrollViewReader resolved against stale hosted geometry.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
+            guard revealGeneration == spaceBarRevealGeneration else { return }
+            isSpaceBarRevealAnimating = false
+            revealLastSpaceIfNeeded(using: scrollProxy)
+        }
     }
     
     var body: some View {
@@ -581,28 +627,40 @@ struct SpacesBottomBar: View {
                 }
                 .onPreferenceChange(LauncherSpaceBarFramesPreferenceKey.self) { spaceBarFrames in
                     latestSpaceBarFrames = spaceBarFrames
+                    revealLastSpaceIfNeeded(using: scrollProxy)
                 }
                 .onAppear {
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                    if viewModel.shouldShowCommandNumbersInSpaceBar {
+                        revealLastSpaceIfNeeded(using: scrollProxy)
+                    } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         scrollProxy.scrollTo(currentSpaceID)
                     }
                 }
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
-                    guard isShowing,
-                          let selectedSpaceID = spaceBarScrollTargetID,
-                          viewModel.filteredDisplaySpaces.last?.id == selectedSpaceID,
-                          latestSpaceBarFrames.targetID == selectedSpaceID,
-                          latestSpaceBarFrames.target != .zero,
-                          latestSpaceBarFrames.viewportWidth > 0,
-                          latestSpaceBarFrames.target.maxX > latestSpaceBarFrames.viewportWidth + 1 else {
+                    guard isShowing else {
+                        spaceBarRevealGeneration += 1
+                        spaceBarRevealRequestID = nil
+                        spaceBarRevealAttemptCount = 0
+                        isSpaceBarRevealAnimating = false
                         return
                     }
 
-                    // The reserved clearance accounts for all badges in this group,
-                    // so the final row keeps the same trailing edge during reveal.
-                    withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
-                        scrollProxy.scrollTo(selectedSpaceID, anchor: .trailing)
+                    revealLastSpaceIfNeeded(using: scrollProxy)
+                }
+                .onChange(of: spaceBarScrollTargetID) { selectedSpaceID in
+                    guard let selectedSpaceID else {
+                        spaceBarRevealGeneration += 1
+                        spaceBarRevealRequestID = nil
+                        spaceBarRevealAttemptCount = 0
+                        isSpaceBarRevealAnimating = false
+                        return
                     }
+                    guard spaceBarRevealRequestID != selectedSpaceID else { return }
+                    spaceBarRevealGeneration += 1
+                    spaceBarRevealRequestID = selectedSpaceID
+                    spaceBarRevealAttemptCount = 0
+                    isSpaceBarRevealAnimating = false
+                    revealLastSpaceIfNeeded(using: scrollProxy)
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
                     let spaces = viewModel.filteredDisplaySpaces
@@ -610,14 +668,22 @@ struct SpacesBottomBar: View {
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
                     if let selectedSpaceID {
-                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                            scrollProxy.scrollTo(selectedSpaceID)
+                        if viewModel.shouldShowCommandNumbersInSpaceBar,
+                           selectedSpaceID == spaces.last?.id {
+                            revealLastSpaceIfNeeded(using: scrollProxy)
+                        } else {
+                            withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                                scrollProxy.scrollTo(selectedSpaceID)
+                            }
                         }
                     }
                 }
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                    if viewModel.shouldShowCommandNumbersInSpaceBar,
+                       spaceBarScrollTargetID == viewModel.filteredDisplaySpaces.last?.id {
+                        revealLastSpaceIfNeeded(using: scrollProxy)
+                    } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                             scrollProxy.scrollTo(currentSpaceID)
                         }
@@ -629,10 +695,15 @@ struct SpacesBottomBar: View {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
-                            // A nil anchor leaves visible capsules in place and
-                            // scrolls only the minimum distance if selection clips.
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(spaceID)
+                            if viewModel.shouldShowCommandNumbersInSpaceBar,
+                               spaces.last?.id == spaceID {
+                                revealLastSpaceIfNeeded(using: scrollProxy)
+                            } else {
+                                // A nil anchor leaves visible capsules in place and
+                                // scrolls only the minimum distance if selection clips.
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+                                    scrollProxy.scrollTo(spaceID)
+                                }
                             }
                         }
                     }
