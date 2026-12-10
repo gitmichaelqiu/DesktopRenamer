@@ -453,7 +453,7 @@ struct SpacesBottomBar: View {
                             .padding(.leading, LauncherLayout.spaceBarFadeWidth)
                             .padding(
                                 .trailing,
-                                viewModel.shouldShowCommandNumbersInSpaceBar && isFocusedDisplayGroup
+                                viewModel.isBottomBarFocused && isFocusedDisplayGroup
                                     ? LauncherLayout.commandNumberRevealScrollClearance
                                     : 6
                             )
@@ -528,15 +528,12 @@ struct SpacesBottomBar: View {
                 .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
                     guard isShowing else { return }
 
-                    // Wait one layout turn, then animate the recentering with the
-                    // badge reveal so the selected capsule stays clear as it widens.
-                    DispatchQueue.main.async {
-                        guard viewModel.shouldShowCommandNumbersInSpaceBar,
-                              let selectedSpaceID = spaceBarScrollTargetID else { return }
-
-                        withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
-                            scrollProxy.scrollTo(selectedSpaceID, anchor: .center)
-                        }
+                    // The text anchor is present before its badge appears, so
+                    // recenter in this update instead of starting a second,
+                    // one-frame-later scroll animation.
+                    guard let selectedSpaceID = spaceBarScrollTargetID else { return }
+                    withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
+                        scrollProxy.scrollTo(selectedSpaceID, anchor: .center)
                     }
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
