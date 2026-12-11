@@ -516,15 +516,14 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
-                let displayGroupTransitionAnimation: Animation? = {
-                    guard !reduceMotion, !viewModel.isReorderingLauncherDisplayGroup else {
+                let edgeFadeAnimation: Animation? = {
+                    guard !reduceMotion, viewModel.shouldKeepLauncherDisplayGroupStationary else {
                         return nil
                     }
-                    return viewModel.shouldShowDisplayOrderPreview
+                    return viewModel.isReorderingLauncherDisplayGroup
                         ? LauncherAnimation.displayReorder
                         : LauncherAnimation.displayGroup
                 }()
-                let edgeFadeAnimation = displayGroupTransitionAnimation
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -532,8 +531,7 @@ struct SpacesBottomBar: View {
                             let isFocusedDisplayGroup = group.displayID == selectedDisplayID
                             let focusAnimation: Animation? = {
                                 guard !reduceMotion else { return nil }
-                                return viewModel.isReorderingLauncherDisplayGroup ||
-                                    viewModel.shouldShowDisplayOrderPreview
+                                return viewModel.isReorderingLauncherDisplayGroup
                                     ? LauncherAnimation.displayReorder
                                     : LauncherAnimation.displayGroupFocus
                             }()
@@ -710,7 +708,12 @@ struct SpacesBottomBar: View {
                         }
                     }
                     .offset(y: displayGroupOffset)
-                    .animation(displayGroupTransitionAnimation, value: selectedDisplayGroupIndex)
+                    .animation(
+                        !reduceMotion && !viewModel.shouldKeepLauncherDisplayGroupStationary
+                            ? LauncherAnimation.displayGroup
+                            : nil,
+                        value: selectedDisplayGroupIndex
+                    )
                     .transaction { transaction in
                         if viewModel.isReorderingLauncherDisplayGroup {
                             transaction.animation = nil
@@ -811,21 +814,18 @@ struct SpacesBottomBar: View {
                     let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
-                    let displaySelectionAnimation = viewModel.shouldShowDisplayOrderPreview
-                        ? LauncherAnimation.displayReorder
-                        : LauncherAnimation.displayGroup
                     if let selectedSpaceID {
                         if viewModel.shouldShowCommandNumbersInSpaceBar {
                             updateHorizontalRevealForCurrentSelection(
                                 using: latestSpaceBarFrames,
-                                animation: displaySelectionAnimation
+                                animation: LauncherAnimation.displayGroup
                             )
-                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
+                            withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
                                 scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
                         } else {
                             isWaitingForRevealGeometry = false
-                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
+                            withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
                                 spaceBarHorizontalRevealProgress = 0
                                 scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
