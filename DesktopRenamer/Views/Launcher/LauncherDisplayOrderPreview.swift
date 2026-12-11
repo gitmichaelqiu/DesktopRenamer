@@ -7,6 +7,10 @@ enum LauncherDisplayOrderPreviewLayout {
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
     static let bottomExtensionPadding: CGFloat = 10
+    // Preview text sits in a taller row than the display-name header below the
+    // fixed bar. Shift the upper band to balance their visible, rather than
+    // frame-to-frame, spacing.
+    static let abovePreviewOpticalOffset: CGFloat = 5.5
     static let spaceBarControlVerticalInset = LauncherLayout.bottomBarVerticalPadding +
         (LauncherLayout.bottomBarHeight - (rowHeight + 2 * LauncherLayout.bottomBarVerticalPadding)) / 2
     static let spaceBarBoundarySpacing = max(displayGroupSpacing - spaceBarControlVerticalInset, 0)
@@ -23,6 +27,10 @@ enum LauncherDisplayOrderPreviewLayout {
         return CGFloat(groupCount) * rowContentHeight +
             CGFloat(groupCount - 1) * displayGroupSpacing +
             spaceBarBoundarySpacing
+    }
+
+    static func abovePreviewOcclusionHeight(for groupCount: Int) -> CGFloat {
+        max(extensionHeight(for: groupCount) - abovePreviewOpticalOffset, 0)
     }
 
     static func bottomExtensionHeight(for groupCount: Int) -> CGFloat {
@@ -112,6 +120,7 @@ struct LauncherDisplayOrderPreviewView: View {
                     insertionEdge: .bottom
                 )
                 .padding(.bottom, LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing)
+                .offset(y: LauncherDisplayOrderPreviewLayout.abovePreviewOpticalOffset)
                 .frame(
                     width: LauncherLayout.launcherWidth,
                     height: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight,

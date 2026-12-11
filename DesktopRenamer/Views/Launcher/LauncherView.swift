@@ -12,7 +12,9 @@ struct LauncherView: View {
 
     var body: some View {
         let previewGroupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
-        let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
+        let previewHeightAbove = LauncherDisplayOrderPreviewLayout.abovePreviewOcclusionHeight(
+            for: previewGroupsAbove.count
+        )
         // The preview sits above the fixed bar, so the list fade and hit region
         // cover both the preview band and the bar-height strip beneath it.
         let previewOcclusionHeight = previewHeightAbove > 0
