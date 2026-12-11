@@ -122,18 +122,6 @@ struct LauncherDisplayOrderPreviewView: View {
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
-        .overlay {
-            // Let each shadow fade away from the fixed bar edge. Centering the
-            // gradient there made the material seam read like a divider.
-            LauncherDisplayOrderPreviewEdgeShadows(
-                aboveCount: CGFloat(groupsAbove.count),
-                belowCount: CGFloat(groupsBelow.count)
-            )
-            .animation(
-                reduceMotion ? nil : LauncherAnimation.displayReorder,
-                value: animationKey
-            )
-        }
         .animation(
             reduceMotion ? nil : LauncherAnimation.displayReorder,
             value: animationKey
@@ -145,86 +133,6 @@ struct LauncherDisplayOrderPreviewView: View {
         }
         .allowsHitTesting(false)
     }
-}
-
-private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
-    var aboveCount: CGFloat
-    var belowCount: CGFloat
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(aboveCount, belowCount) }
-        set {
-            aboveCount = newValue.first
-            belowCount = newValue.second
-        }
-    }
-
-    var body: some View {
-        GeometryReader { _ in
-            ZStack {
-                edgeShadow(for: aboveCount, boundary: .bottom)
-                    .frame(
-                        width: LauncherDisplayOrderPreviewLayout.rowWidth,
-                        height: Self.shadowHeight
-                    )
-                    .position(
-                        x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
-                            LauncherDisplayOrderPreviewLayout.rowWidth / 2,
-                        y: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight -
-                            Self.shadowHeight / 2
-                    )
-
-                edgeShadow(for: belowCount, boundary: .top)
-                    .frame(
-                        width: LauncherDisplayOrderPreviewLayout.rowWidth,
-                        height: Self.shadowHeight
-                    )
-                    .position(
-                        x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset +
-                            LauncherDisplayOrderPreviewLayout.rowWidth / 2,
-                        y: LauncherLayout.launcherHeight + Self.shadowHeight / 2
-                    )
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func edgeShadow(for displayCount: CGFloat, boundary: Edge) -> some View {
-        let maximumOpacity: CGFloat = colorScheme == .dark ? 0.06 : 0.12
-        let opacity = Double(min(max(displayCount, 0) / 2, 1) * maximumOpacity)
-        let edgeColor = Color.black.opacity(opacity)
-        let stops: [Gradient.Stop]
-
-        switch boundary {
-        case .top:
-            stops = [
-                .init(color: edgeColor, location: 0),
-                .init(color: edgeColor.opacity(0.62), location: 0.3),
-                .init(color: edgeColor.opacity(0.22), location: 0.68),
-                .init(color: .clear, location: 1),
-            ]
-        case .bottom:
-            stops = [
-                .init(color: .clear, location: 0),
-                .init(color: edgeColor.opacity(0.22), location: 0.24),
-                .init(color: edgeColor.opacity(0.62), location: 0.55),
-                .init(color: edgeColor.opacity(0.38), location: 0.78),
-                .init(color: .clear, location: 1),
-            ]
-        default:
-            stops = [.init(color: .clear, location: 0), .init(color: .clear, location: 1)]
-        }
-
-        return LinearGradient(
-            stops: stops,
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    private static let shadowHeight: CGFloat = 16
 }
 
 private struct LauncherDisplayOrderPreviewGroupRow: View {
