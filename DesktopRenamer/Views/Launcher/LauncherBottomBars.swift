@@ -516,13 +516,15 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let isCoordinatingDisplayPreview = viewModel.shouldShowDisplayOrderPreview ||
+                    viewModel.isReorderingLauncherDisplayGroup
                 let edgeFadeAnimation: Animation? = {
-                    guard !reduceMotion, viewModel.shouldKeepLauncherDisplayGroupStationary else {
+                    // The pinned bar swaps its visible row immediately during focus navigation.
+                    // Interpolating that row's edge mask from the previous display can blank it.
+                    guard !reduceMotion, viewModel.isReorderingLauncherDisplayGroup else {
                         return nil
                     }
-                    return viewModel.isReorderingLauncherDisplayGroup
-                        ? LauncherAnimation.displayReorder
-                        : LauncherAnimation.displayGroup
+                    return LauncherAnimation.displayReorder
                 }()
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -531,7 +533,7 @@ struct SpacesBottomBar: View {
                             let isFocusedDisplayGroup = group.displayID == selectedDisplayID
                             let focusAnimation: Animation? = {
                                 guard !reduceMotion else { return nil }
-                                return viewModel.isReorderingLauncherDisplayGroup
+                                return isCoordinatingDisplayPreview
                                     ? LauncherAnimation.displayReorder
                                     : LauncherAnimation.displayGroupFocus
                             }()
@@ -814,18 +816,21 @@ struct SpacesBottomBar: View {
                     let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
+                    let displaySelectionAnimation = isCoordinatingDisplayPreview
+                        ? LauncherAnimation.displayReorder
+                        : LauncherAnimation.displayGroup
                     if let selectedSpaceID {
                         if viewModel.shouldShowCommandNumbersInSpaceBar {
                             updateHorizontalRevealForCurrentSelection(
                                 using: latestSpaceBarFrames,
-                                animation: LauncherAnimation.displayGroup
+                                animation: displaySelectionAnimation
                             )
-                            withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
                                 scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
                         } else {
                             isWaitingForRevealGeometry = false
-                            withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
+                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
                                 spaceBarHorizontalRevealProgress = 0
                                 scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
                             }
