@@ -3,11 +3,13 @@ import SwiftUI
 enum LauncherDisplayOrderPreviewLayout {
     static let rowHeaderHeight: CGFloat = 16
     static let rowHeaderSpacing: CGFloat = 3
-    static let rowSpacing: CGFloat = 6
+    static let displayGroupSpacing: CGFloat = 18
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
     static let bottomExtensionPadding: CGFloat = 10
-    static let bottomPreviewTopPadding: CGFloat = 14
+    static let spaceBarControlVerticalInset = LauncherLayout.bottomBarVerticalPadding +
+        (LauncherLayout.bottomBarHeight - (rowHeight + 2 * LauncherLayout.bottomBarVerticalPadding)) / 2
+    static let spaceBarBoundarySpacing = max(displayGroupSpacing - spaceBarControlVerticalInset, 0)
     static let spaceListLeadingInset = LauncherLayout.bottomBarHorizontalPadding +
         LauncherLayout.bottomBarLabelWidth +
         LauncherLayout.bottomBarLabelTrailingPadding +
@@ -18,14 +20,14 @@ enum LauncherDisplayOrderPreviewLayout {
 
     static func extensionHeight(for groupCount: Int) -> CGFloat {
         guard groupCount > 0 else { return 0 }
-        return CGFloat(groupCount) * (rowContentHeight + rowSpacing)
+        return CGFloat(groupCount) * rowContentHeight +
+            CGFloat(groupCount - 1) * displayGroupSpacing +
+            spaceBarBoundarySpacing
     }
 
     static func bottomExtensionHeight(for groupCount: Int) -> CGFloat {
         guard groupCount > 0 else { return 0 }
-        return extensionHeight(for: groupCount) +
-            (bottomPreviewTopPadding - rowSpacing) +
-            bottomExtensionPadding
+        return extensionHeight(for: groupCount) + bottomExtensionPadding
     }
 }
 
@@ -63,7 +65,7 @@ struct LauncherDisplayOrderPreviewRows: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.rowSpacing) {
+        VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.displayGroupSpacing) {
             ForEach(groups) { group in
                 LauncherDisplayOrderPreviewGroupRow(
                     group: group,
@@ -109,7 +111,7 @@ struct LauncherDisplayOrderPreviewView: View {
                     namespace: displayPreviewNamespace,
                     insertionEdge: .bottom
                 )
-                .padding(.bottom, LauncherDisplayOrderPreviewLayout.rowSpacing)
+                .padding(.bottom, LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing)
                 .frame(
                     width: LauncherLayout.launcherWidth,
                     height: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight,
@@ -125,7 +127,7 @@ struct LauncherDisplayOrderPreviewView: View {
                     namespace: displayPreviewNamespace,
                     insertionEdge: .top
                 )
-                .padding(.top, LauncherDisplayOrderPreviewLayout.bottomPreviewTopPadding)
+                .padding(.top, LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing)
                 .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
                 .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
                 .offset(y: LauncherLayout.launcherHeight)
