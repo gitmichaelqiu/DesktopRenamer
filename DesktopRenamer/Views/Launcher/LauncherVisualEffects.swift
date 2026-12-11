@@ -284,6 +284,7 @@ private struct LauncherEdgeFade: ViewModifier {
     let bottom: CGFloat
     let occlusionHeight: CGFloat
     private let edgeFadeOpacityExponent = 2.8
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content.mask {
@@ -294,6 +295,10 @@ private struct LauncherEdgeFade: ViewModifier {
                     bottom: bottom,
                     occlusionHeight: occlusionHeight,
                     opacityExponent: edgeFadeOpacityExponent
+                )
+                .animation(
+                    reduceMotion ? nil : LauncherAnimation.displayReorder,
+                    value: occlusionHeight
                 )
             }
         }

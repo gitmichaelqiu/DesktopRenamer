@@ -5,40 +5,9 @@ struct LauncherView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager = AppDelegate.shared.spaceManager!
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var previewOcclusionHeight: CGFloat = 0
-    @State private var previewOcclusionGeneration = 0
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
-    }
-
-    private func updatePreviewOcclusion(to targetHeight: CGFloat) {
-        guard targetHeight > 0 else {
-            guard previewOcclusionHeight > 0 else { return }
-            previewOcclusionGeneration += 1
-            let generation = previewOcclusionGeneration
-            DispatchQueue.main.asyncAfter(deadline: .now() + LauncherAnimation.displayReorderDuration) {
-                guard generation == previewOcclusionGeneration else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.12)) {
-                    previewOcclusionHeight = 0
-                }
-            }
-            return
-        }
-
-        previewOcclusionGeneration += 1
-        if previewOcclusionHeight == 0 {
-            var transaction = Transaction(animation: nil)
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                previewOcclusionHeight = targetHeight
-            }
-        } else {
-            withAnimation(reduceMotion ? nil : LauncherAnimation.displayReorder) {
-                previewOcclusionHeight = targetHeight
-            }
-        }
     }
 
     var body: some View {
@@ -46,7 +15,7 @@ struct LauncherView: View {
         let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
         // The preview sits above the fixed bar, so the list fade and hit region
         // cover both the preview band and the bar-height strip beneath it.
-        let targetPreviewOcclusionHeight = previewHeightAbove > 0
+        let previewOcclusionHeight = previewHeightAbove > 0
             ? previewHeightAbove + LauncherLayout.bottomBarHeight
             : 0
         let previewHeightBelow = viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay
@@ -339,17 +308,6 @@ struct LauncherView: View {
         .frame(width: LauncherLayout.launcherWidth, height: baseLauncherHeight, alignment: .top)
         .onChange(of: previewHeightBelow) { height in
             LauncherWindowController.shared.updateDisplayPreviewWindowHeight(height)
-        }
-        .onChange(of: targetPreviewOcclusionHeight) { height in
-            updatePreviewOcclusion(to: height)
-        }
-        .onAppear {
-            if targetPreviewOcclusionHeight > 0 {
-                previewOcclusionHeight = targetPreviewOcclusionHeight
-            }
-        }
-        .onDisappear {
-            previewOcclusionGeneration += 1
         }
         .onChange(of: spaceManager.currentSpaceUUID) { _ in
             viewModel.scheduleWindowListRefreshForSpaceContextChange()
