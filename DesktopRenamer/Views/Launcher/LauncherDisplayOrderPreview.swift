@@ -45,62 +45,45 @@ private struct LauncherDisplayOrderPreviewAnimationKey: Equatable {
     let groupsBelow: [String]
 }
 
-struct LauncherDisplayOrderPreviewRows: View {
-    let groups: [LauncherDisplaySpaceGroup]
+struct LauncherDisplayOrderPreviewView: View {
     @ObservedObject var viewModel: LauncherViewModel
     @ObservedObject var spaceManager: SpaceManager
-    let namespace: Namespace.ID
-    let insertionEdge: Edge
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var insertionOffset: CGFloat {
-        switch insertionEdge {
-        case .top:
-            return -8
-        case .bottom:
-            return 8
-        default:
-            return 0
-        }
+    private var displayGroups: [LauncherDisplaySpaceGroup] {
+        viewModel.launcherDisplayOrderPreviewGroups
     }
 
-    private var rowTransition: AnyTransition {
-        // During a reorder the matched geometry effect already carries the
-        // row between preview bands. A second opacity/offset transition dims
-        // the inserted copy before it reaches the bar edge.
+    private func previewRowOffset(groupIndex: Int, selectedIndex: Int) -> CGFloat {
+        if groupIndex < selectedIndex {
+            let distanceFromSelected = selectedIndex - groupIndex
+            return LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight -
+                LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing -
+                CGFloat(distanceFromSelected) * LauncherDisplayOrderPreviewLayout.rowContentHeight -
+                CGFloat(distanceFromSelected - 1) * LauncherDisplayOrderPreviewLayout.displayGroupSpacing +
+                LauncherDisplayOrderPreviewLayout.abovePreviewOpticalOffset
+        }
+
+        let distanceBelowSelected = groupIndex - selectedIndex - 1
+        return LauncherLayout.launcherHeight +
+            LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing +
+            CGFloat(distanceBelowSelected) *
+                (LauncherDisplayOrderPreviewLayout.rowContentHeight +
+                    LauncherDisplayOrderPreviewLayout.displayGroupSpacing)
+    }
+
+    private func rowTransition(groupIndex: Int, selectedIndex: Int) -> AnyTransition {
         guard !viewModel.isReorderingLauncherDisplayGroup else { return .identity }
+        let insertionOffset: CGFloat = groupIndex < selectedIndex ? 8 : -8
         return .offset(CGSize(width: 0, height: insertionOffset))
             .combined(with: .opacity)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: LauncherDisplayOrderPreviewLayout.displayGroupSpacing) {
-            ForEach(groups) { group in
-                LauncherDisplayOrderPreviewGroupRow(
-                    group: group,
-                    viewModel: viewModel,
-                    spaceManager: spaceManager
-                )
-                .matchedGeometryEffect(id: group.displayID, in: namespace)
-                .transition(rowTransition)
-            }
-        }
-        .padding(.leading, LauncherDisplayOrderPreviewLayout.spaceListLeadingInset)
-        .padding(.trailing, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .allowsHitTesting(false)
-    }
-}
-
-struct LauncherDisplayOrderPreviewView: View {
-    @ObservedObject var viewModel: LauncherViewModel
-    @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var displayPreviewNamespace
-
-    var body: some View {
         let groupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
         let groupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
         let selectedDisplayID = viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
+        let selectedIndex = displayGroups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
         // Keep the selected display's partition in the key. A flattened order
         // stays identical when focus crosses a display boundary, which skips
         // the edge-shadow count animation even though the preview sides change.
@@ -111,35 +94,19 @@ struct LauncherDisplayOrderPreviewView: View {
         )
 
         ZStack(alignment: .topLeading) {
-            if !groupsAbove.isEmpty {
-                LauncherDisplayOrderPreviewRows(
-                    groups: groupsAbove,
-                    viewModel: viewModel,
-                    spaceManager: spaceManager,
-                    namespace: displayPreviewNamespace,
-                    insertionEdge: .bottom
-                )
-                .padding(.bottom, LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing)
-                .offset(y: LauncherDisplayOrderPreviewLayout.abovePreviewOpticalOffset)
-                .frame(
-                    width: LauncherLayout.launcherWidth,
-                    height: LauncherLayout.launcherHeight - LauncherLayout.bottomBarHeight,
-                    alignment: .bottomLeading
-                )
-            }
-
-            if !groupsBelow.isEmpty {
-                LauncherDisplayOrderPreviewRows(
-                    groups: groupsBelow,
-                    viewModel: viewModel,
-                    spaceManager: spaceManager,
-                    namespace: displayPreviewNamespace,
-                    insertionEdge: .top
-                )
-                .padding(.top, LauncherDisplayOrderPreviewLayout.spaceBarBoundarySpacing)
-                .padding(.bottom, LauncherDisplayOrderPreviewLayout.bottomExtensionPadding)
-                .frame(width: LauncherLayout.launcherWidth, alignment: .topLeading)
-                .offset(y: LauncherLayout.launcherHeight)
+            ForEach(Array(displayGroups.enumerated()), id: \.element.displayID) { groupIndex, group in
+                if viewModel.shouldShowDisplayOrderPreview && groupIndex != selectedIndex {
+                    LauncherDisplayOrderPreviewGroupRow(
+                        group: group,
+                        viewModel: viewModel,
+                        spaceManager: spaceManager
+                    )
+                    .offset(
+                        x: LauncherDisplayOrderPreviewLayout.spaceListLeadingInset,
+                        y: previewRowOffset(groupIndex: groupIndex, selectedIndex: selectedIndex)
+                    )
+                    .transition(rowTransition(groupIndex: groupIndex, selectedIndex: selectedIndex))
+                }
             }
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
