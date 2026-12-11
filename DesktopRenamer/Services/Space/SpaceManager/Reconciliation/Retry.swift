@@ -248,22 +248,6 @@ extension SpaceManager {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
     }
     
-    struct WidgetSpace: Codable {
-        let id: String
-        let name: String
-        let num: Int
-        let displayID: String
-        let persistentID: String?
-    }
-
-    struct WidgetSnapshot: Codable {
-        let spaceName: String
-        let spaceNumber: Int
-        let isDesktop: Bool
-        let spaces: [WidgetSpace]
-        let currentUUID: String
-    }
-
     private func performWidgetUpdate() {
         guard !currentSpaceUUID.isEmpty, !spaceNameDict.isEmpty else {
             DiagnosticEventLog.shared.record(
@@ -273,72 +257,7 @@ extension SpaceManager {
             )
             return
         }
-        
-        let name = getSpaceName(currentSpaceUUID)
-        let num = getSpaceNum(currentSpaceUUID)
-        // Check if current space is desktop
-        let isDesktop = !(spaceNameDict.first(where: { $0.id == currentSpaceUUID })?.isFullscreen ?? false)
-        
-        // Prepare structured data for Widget
-        let sortedSpaces = spaceNameDict.sorted {
-            if $0.displayID != $1.displayID {
-                return $0.displayID < $1.displayID
-            }
-            return $0.num < $1.num
-        }
-        
-        let widgetSpaces = sortedSpaces.map { space in
-            let defaultName = space.isFullscreen ? (space.appName ?? "Fullscreen") : String(format: NSLocalizedString("Space.DefaultName", comment: ""), space.num)
-            return WidgetSpace(
-                id: space.id,
-                name: space.customName.isEmpty ? defaultName : space.customName,
-                num: space.num,
-                displayID: space.displayID,
-                persistentID: space.persistentID
-            )
-        }
-
-        guard !widgetSpaces.isEmpty else { return }
-
-        let snapshot = WidgetSnapshot(
-            spaceName: name,
-            spaceNumber: num,
-            isDesktop: isDesktop,
-            spaces: widgetSpaces,
-            currentUUID: currentSpaceUUID
-        )
-        guard let snapshotData = try? JSONEncoder().encode(snapshot) else {
-            DiagnosticEventLog.shared.record(
-                subsystem: "SpaceManager",
-                level: "error",
-                "Widget update could not encode the shared space snapshot"
-            )
-            return
-        }
-
-        guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: SpaceManager.appGroupId
-        ) else {
-            DiagnosticEventLog.shared.record(
-                subsystem: "SpaceManager",
-                level: "error",
-                "Widget update could not open the App Group container"
-            )
-            return
-        }
-
-        let snapshotURL = containerURL.appendingPathComponent("widget_snapshot.json", isDirectory: false)
-        do {
-            try snapshotData.write(to: snapshotURL, options: .atomic)
-        } catch {
-            DiagnosticEventLog.shared.record(
-                subsystem: "SpaceManager",
-                level: "error",
-                "Widget update could not write the shared snapshot: \(error.localizedDescription)"
-            )
-            return
-        }
-
+        // The widget queries the live state over SpaceAPI's distributed notifications.
         WidgetCenter.shared.reloadAllTimelines()
     }
     

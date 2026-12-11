@@ -1,12 +1,8 @@
 import Foundation
 import AppKit
 import SwiftUI
-import WidgetKit
 
 class SpaceManager: ObservableObject {
-    // App group ID for sharing data with the widget extension
-    static let appGroupId = "group.com.michaelqiu.DesktopRenamer"
-    
     static let spacesKey = "com.michaelqiu.desktoprenamer.spaces"
     static let nameCacheKey = "com.michaelqiu.desktoprenamer.namecache"
     static let indexCacheKey = "com.michaelqiu.desktoprenamer.indexcache"

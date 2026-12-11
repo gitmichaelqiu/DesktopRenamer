@@ -1,7 +1,7 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
-import os
+import Foundation
 
 // MARK: - 1. Configuration Enum
 enum WidgetBackgroundStyle: String, AppEnum {
@@ -42,14 +42,6 @@ struct WidgetSpace: Codable, Identifiable {
     }
 }
 
-private struct WidgetSnapshot: Codable {
-    let spaceName: String
-    let spaceNumber: Int
-    let isDesktop: Bool
-    let spaces: [WidgetSpace]
-    let currentUUID: String
-}
-
 struct DesktopNameEntry: TimelineEntry {
     let date: Date
     let spaceName: String
@@ -58,19 +50,7 @@ struct DesktopNameEntry: TimelineEntry {
     let spaces: [WidgetSpace]
     let currentUUID: String
     let backgroundStyle: WidgetBackgroundStyle
-    let isConnected: Bool // Indicates whether a shared snapshot is available
-}
-
-// MARK: - 4. Shared Data Fetcher
-private enum WidgetSharedData {
-    static let appGroupIdentifier = "group.com.michaelqiu.DesktopRenamer"
-    static let activeSpaceNameKey = "widget_spaceName"
-    static let activeSpaceNumberKey = "widget_spaceNum"
-    static let isDesktopKey = "widget_isDesktop"
-    static let activeSpaceUUIDKey = "widget_currentSpaceUUID"
-    static let spacesDataKey = "widget_spacesData"
-    static let snapshotKey = "widget_snapshot"
-    static let snapshotFileName = "widget_snapshot.json"
+    let isConnected: Bool // Indicates whether a live SpaceAPI response is available
 }
 
 private func widgetSwitchURL(for space: WidgetSpace) -> URL {
@@ -86,98 +66,121 @@ private func widgetSwitchURL(for space: WidgetSpace) -> URL {
     return components.url ?? URL(string: "desktoprenamer://switch")!
 }
 
+// MARK: - 4. Standalone Data Fetcher
 class StandaloneDataFetcher {
-    private static let logger = Logger(subsystem: "dev.mqiu.DesktopRenamer", category: "WidgetData")
+    static func fetch(backgroundStyle: WidgetBackgroundStyle) async -> DesktopNameEntry {
+        var finish: (() -> Void)?
 
-    static func fetch(backgroundStyle: WidgetBackgroundStyle) -> DesktopNameEntry {
-        if let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: WidgetSharedData.appGroupIdentifier
-        ) {
-            let snapshotURL = containerURL.appendingPathComponent(WidgetSharedData.snapshotFileName, isDirectory: false)
-            if let snapshotData = try? Data(contentsOf: snapshotURL),
-               let entry = decodeSnapshot(snapshotData, backgroundStyle: backgroundStyle) {
-                return entry
+        return await withTaskCancellationHandler(operation: {
+            await withCheckedContinuation { continuation in
+                var activeSpaceUUID = ""
+                var activeSpaceName = "Desktop"
+                var activeSpaceNum = 1
+                var spaces: [WidgetSpace] = []
+
+                var receivedActive = false
+                var receivedList = false
+
+                let dnc = DistributedNotificationCenter.default()
+                var observers: [Any] = []
+                var isFinished = false
+
+                // Requests, responses, and the timeout all run their callbacks on the main queue.
+                finish = {
+                    guard !isFinished else { return }
+                    isFinished = true
+
+                    for observer in observers {
+                        dnc.removeObserver(observer)
+                    }
+
+                    let isDesktop = activeSpaceUUID != "FULLSCREEN"
+                    let isConnected = receivedActive || receivedList
+                    let finalName = isConnected ? activeSpaceName : "Launch App"
+                    let finalSpaces = isConnected
+                        ? spaces
+                        : [WidgetSpace(id: "1", name: "Launch App", num: 1, displayID: "")]
+
+                    continuation.resume(returning: DesktopNameEntry(
+                        date: Date(),
+                        spaceName: finalName,
+                        spaceNumber: activeSpaceNum,
+                        isDesktop: isDesktop,
+                        spaces: finalSpaces,
+                        currentUUID: activeSpaceUUID,
+                        backgroundStyle: backgroundStyle,
+                        isConnected: isConnected
+                    ))
+                }
+
+                if Task.isCancelled {
+                    DispatchQueue.main.async { finish?() }
+                    return
+                }
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    if !receivedActive || !receivedList {
+                        finish?()
+                    }
+                }
+
+                let activeObserver = dnc.addObserver(
+                    forName: NSNotification.Name("com.michaelqiu.DesktopRenamer.ReturnActiveSpace"),
+                    object: nil,
+                    queue: .main
+                ) { notification in
+                    guard let userInfo = notification.userInfo else { return }
+                    activeSpaceUUID = userInfo["spaceUUID"] as? String ?? ""
+                    activeSpaceName = userInfo["spaceName"] as? String ?? "Desktop"
+                    activeSpaceNum = (userInfo["spaceNumber"] as? NSNumber)?.intValue ?? 1
+                    receivedActive = true
+                    if receivedList { finish?() }
+                }
+
+                let listObserver = dnc.addObserver(
+                    forName: NSNotification.Name("com.michaelqiu.DesktopRenamer.ReturnSpaceList"),
+                    object: nil,
+                    queue: .main
+                ) { notification in
+                    guard let userInfo = notification.userInfo,
+                          let spacesList = userInfo["spaces"] as? [[String: Any]] else { return }
+
+                    spaces = spacesList.compactMap { dictionary in
+                        guard let id = dictionary["spaceUUID"] as? String,
+                              let name = dictionary["spaceName"] as? String,
+                              let num = (dictionary["spaceNumber"] as? NSNumber)?.intValue else {
+                            return nil
+                        }
+                        return WidgetSpace(
+                            id: id,
+                            name: name,
+                            num: num,
+                            displayID: dictionary["displayID"] as? String ?? "",
+                            persistentID: dictionary["persistentID"] as? String
+                        )
+                    }
+                    receivedList = true
+                    if receivedActive { finish?() }
+                }
+
+                observers = [activeObserver, listObserver]
+
+                dnc.postNotificationName(
+                    NSNotification.Name("com.michaelqiu.DesktopRenamer.GetActiveSpace"),
+                    object: nil,
+                    userInfo: nil,
+                    deliverImmediately: true
+                )
+                dnc.postNotificationName(
+                    NSNotification.Name("com.michaelqiu.DesktopRenamer.GetSpaceList"),
+                    object: nil,
+                    userInfo: nil,
+                    deliverImmediately: true
+                )
             }
-        } else {
-            logger.error("App Group container is unavailable")
-        }
-
-        // Read the previous defaults format while older app versions are still installed.
-        guard let defaults = UserDefaults(suiteName: WidgetSharedData.appGroupIdentifier) else {
-            logger.error("App Group defaults suite is unavailable")
-            return unavailableEntry(backgroundStyle: backgroundStyle)
-        }
-
-        if let snapshotData = defaults.data(forKey: WidgetSharedData.snapshotKey),
-           let entry = decodeSnapshot(snapshotData, backgroundStyle: backgroundStyle) {
-            return entry
-        }
-
-        guard let activeSpaceUUID = defaults.string(forKey: WidgetSharedData.activeSpaceUUIDKey),
-              !activeSpaceUUID.isEmpty,
-              let activeSpaceName = defaults.string(forKey: WidgetSharedData.activeSpaceNameKey),
-              let spacesData = defaults.data(forKey: WidgetSharedData.spacesDataKey),
-              let spaces = try? JSONDecoder().decode([WidgetSpace].self, from: spacesData),
-              !spaces.isEmpty else {
-            logger.error("Shared widget snapshot and legacy fields are unavailable")
-            return unavailableEntry(backgroundStyle: backgroundStyle)
-        }
-
-        let activeSpaceNum = defaults.integer(forKey: WidgetSharedData.activeSpaceNumberKey)
-        let isDesktop = (defaults.object(forKey: WidgetSharedData.isDesktopKey) as? Bool) ?? true
-
-        return DesktopNameEntry(
-            date: Date(),
-            spaceName: activeSpaceName,
-            spaceNumber: activeSpaceNum,
-            isDesktop: isDesktop,
-            spaces: spaces,
-            currentUUID: activeSpaceUUID,
-            backgroundStyle: backgroundStyle,
-            isConnected: true
-        )
-    }
-
-    private static func decodeSnapshot(
-        _ snapshotData: Data,
-        backgroundStyle: WidgetBackgroundStyle
-    ) -> DesktopNameEntry? {
-        do {
-            let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: snapshotData)
-            guard !snapshot.currentUUID.isEmpty,
-                  !snapshot.spaceName.isEmpty,
-                  !snapshot.spaces.isEmpty else {
-                logger.error("Shared widget snapshot decoded with missing active-space data")
-                return nil
-            }
-
-            return DesktopNameEntry(
-                date: Date(),
-                spaceName: snapshot.spaceName,
-                spaceNumber: snapshot.spaceNumber,
-                isDesktop: snapshot.isDesktop,
-                spaces: snapshot.spaces,
-                currentUUID: snapshot.currentUUID,
-                backgroundStyle: backgroundStyle,
-                isConnected: true
-            )
-        } catch {
-            logger.error("Shared widget snapshot failed to decode: \(error.localizedDescription, privacy: .public)")
-            return nil
-        }
-    }
-
-    private static func unavailableEntry(backgroundStyle: WidgetBackgroundStyle) -> DesktopNameEntry {
-        DesktopNameEntry(
-            date: Date(),
-            spaceName: "Launch App",
-            spaceNumber: 1,
-            isDesktop: true,
-            spaces: [WidgetSpace(id: "1", name: "Launch App", num: 1, displayID: "")],
-            currentUUID: "",
-            backgroundStyle: backgroundStyle,
-            isConnected: false
-        )
+        }, onCancel: {
+            DispatchQueue.main.async { finish?() }
+        })
     }
 }
 
@@ -207,11 +210,11 @@ struct DesktopNameProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: DesktopWidgetIntent, in context: Context) async -> DesktopNameEntry {
-        return StandaloneDataFetcher.fetch(backgroundStyle: configuration.backgroundStyle)
+        await StandaloneDataFetcher.fetch(backgroundStyle: configuration.backgroundStyle)
     }
 
     func timeline(for configuration: DesktopWidgetIntent, in context: Context) async -> Timeline<DesktopNameEntry> {
-        let entry = StandaloneDataFetcher.fetch(backgroundStyle: configuration.backgroundStyle)
+        let entry = await StandaloneDataFetcher.fetch(backgroundStyle: configuration.backgroundStyle)
         // Retry sooner while the app is starting so an early unavailable entry can recover.
         let refreshInterval = entry.isConnected ? 5 : 1
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: refreshInterval, to: Date())!
