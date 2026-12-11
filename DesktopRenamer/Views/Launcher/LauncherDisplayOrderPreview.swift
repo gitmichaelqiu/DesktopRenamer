@@ -208,9 +208,10 @@ private struct LauncherDisplayOrderPreviewEdgeShadows: View, Animatable {
         case .bottom:
             stops = [
                 .init(color: .clear, location: 0),
-                .init(color: edgeColor.opacity(0.22), location: 0.32),
-                .init(color: edgeColor.opacity(0.62), location: 0.7),
-                .init(color: edgeColor, location: 1),
+                .init(color: edgeColor.opacity(0.22), location: 0.24),
+                .init(color: edgeColor.opacity(0.62), location: 0.55),
+                .init(color: edgeColor.opacity(0.38), location: 0.78),
+                .init(color: .clear, location: 1),
             ]
         default:
             stops = [.init(color: .clear, location: 0), .init(color: .clear, location: 1)]
