@@ -14,6 +14,11 @@ struct LauncherView: View {
     var body: some View {
         let previewGroupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
         let previewHeightAbove = LauncherDisplayOrderPreviewLayout.extensionHeight(for: previewGroupsAbove.count)
+        // The preview sits above the fixed bar, so the list fade and hit region
+        // must cover both the preview band and the bar-height strip beneath it.
+        let previewOcclusionHeight = previewHeightAbove > 0
+            ? previewHeightAbove + LauncherLayout.bottomBarHeight
+            : 0
         let previewHeightBelow = viewModel.launcherDisplayOrderPreviewHeightBelowSelectedDisplay
         let baseLauncherHeight = LauncherLayout.launcherHeight
 
@@ -254,7 +259,7 @@ struct LauncherView: View {
                                 ListAreaView(
                                     viewModel: viewModel,
                                     spaceManager: spaceManager,
-                                    previewOcclusionHeight: previewHeightAbove
+                                    previewOcclusionHeight: previewOcclusionHeight
                                 )
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .allowsHitTesting(!viewModel.isRearrangingSpace)
