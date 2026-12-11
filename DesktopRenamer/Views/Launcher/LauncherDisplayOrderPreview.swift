@@ -3,7 +3,7 @@ import SwiftUI
 enum LauncherDisplayOrderPreviewLayout {
     static let rowHeaderHeight: CGFloat = 16
     static let rowHeaderSpacing: CGFloat = 3
-    static let displayGroupSpacing: CGFloat = 18
+    static let displayGroupSpacing: CGFloat = 12
     static let rowHeight = LauncherLayout.bottomBarControlHeight
     static let horizontalFadeWidth = LauncherLayout.spaceBarFadeWidth
     static let bottomExtensionPadding: CGFloat = 10
