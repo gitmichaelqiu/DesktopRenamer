@@ -29,6 +29,12 @@ enum LauncherDisplayOrderPreviewLayout {
     }
 }
 
+private struct LauncherDisplayOrderPreviewAnimationKey: Equatable {
+    let groupsAbove: [String]
+    let selectedDisplayID: String
+    let groupsBelow: [String]
+}
+
 struct LauncherDisplayOrderPreviewRows: View {
     let groups: [LauncherDisplaySpaceGroup]
     @ObservedObject var viewModel: LauncherViewModel
@@ -85,9 +91,14 @@ struct LauncherDisplayOrderPreviewView: View {
         let groupsAbove = viewModel.launcherDisplayOrderPreviewGroupsAboveSelectedDisplay
         let groupsBelow = viewModel.launcherDisplayOrderPreviewGroupsBelowSelectedDisplay
         let selectedDisplayID = viewModel.launcherDisplayID ?? spaceManager.currentDisplayID
-        let animationKey = groupsAbove.map(\.displayID) +
-            [selectedDisplayID] +
-            groupsBelow.map(\.displayID)
+        // Keep the selected display's partition in the key. A flattened order
+        // stays identical when focus crosses a display boundary, which skips
+        // the edge-shadow count animation even though the preview sides change.
+        let animationKey = LauncherDisplayOrderPreviewAnimationKey(
+            groupsAbove: groupsAbove.map(\.displayID),
+            selectedDisplayID: selectedDisplayID,
+            groupsBelow: groupsBelow.map(\.displayID)
+        )
 
         ZStack(alignment: .topLeading) {
             if !groupsAbove.isEmpty {
