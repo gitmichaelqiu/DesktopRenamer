@@ -525,10 +525,18 @@ enum LauncherOptionItem: String, Identifiable {
         let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
         guard destinationIndex != currentIndex else { return }
 
+        cancelDisplayOrderReorderForFocusNavigation()
         if isKeyboardInitiated {
             isKeyboardSelection = true
         }
         selectLauncherDisplayGroup(displayIDs[destinationIndex])
+    }
+
+    private func cancelDisplayOrderReorderForFocusNavigation() {
+        guard isReorderingLauncherDisplayGroup else { return }
+        displayOrderReorderTask?.cancel()
+        displayOrderReorderTask = nil
+        isReorderingLauncherDisplayGroup = false
     }
 
     var canReorderLauncherDisplayGroups: Bool {
