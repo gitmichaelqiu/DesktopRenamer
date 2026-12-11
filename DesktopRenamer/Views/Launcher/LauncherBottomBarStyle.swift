@@ -7,6 +7,13 @@ enum LauncherAnimation {
         dampingFraction: 1,
         blendDuration: 0.06
     )
+    static let displayReorderDuration: TimeInterval = 0.28
+    static let displayReorder = Animation.timingCurve(
+        1.0 / 3.0, 1.0,
+        2.0 / 3.0, 1.0,
+        duration: displayReorderDuration
+    )
+    static let spaceBarNumberReveal = Animation.easeOut(duration: 0.22)
     static let displayGroupFocus = Animation.easeOut(duration: 0.18)
     static let submenu = Animation.easeOut(duration: 0.10)
     static let submenuExit = Animation.easeIn(duration: 0.10)
@@ -31,6 +38,7 @@ struct BottomBarCapsule: ViewModifier {
     let colorScheme: ColorScheme
     var isHoverEnabled: Bool = true
     var isPrimaryAction: Bool = false
+    var inactiveTextColor: Color? = nil
 
     @State private var isHovered: Bool = false
 
@@ -40,7 +48,7 @@ struct BottomBarCapsule: ViewModifier {
         let selectionFill = isGreen
             ? greenBgColor.opacity(isSelected ? 1 : (isActive ? 0.15 : 0))
             : Color.primary.opacity(isSelected ? 0.18 : (isActive ? 0.08 : 0))
-        let neutralText = Color.primary.opacity(0.60)
+        let neutralText = inactiveTextColor ?? Color.primary.opacity(0.60)
         let showsHover = isHovered && isHoverEnabled
 
         content

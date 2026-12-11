@@ -462,6 +462,16 @@
         }
       }
     },
+    "Arrange Displays" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排列显示器"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1326,6 +1336,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑特例"
+          }
+        }
+      }
+    },
+    "Enable Custom order; select a display with ↑/↓, then reorder with ⌘⇧↑/↓" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用自定义顺序；使用 ↑/↓ 选择显示器，然后按 ⌘⇧↑/↓ 重新排序"
           }
         }
       }

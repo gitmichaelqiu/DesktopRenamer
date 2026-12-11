@@ -1,4 +1,72 @@
 import SwiftUI
+
+private enum LauncherSpaceBarCoordinateSpace {
+    static let viewport = "launcher-space-bar-viewport"
+}
+
+private struct LauncherSpaceBarFrames: Equatable {
+    var selectedSpaceFrames: [String: CGRect] = [:]
+    var badgeProgressBySpaceID: [String: CGFloat] = [:]
+    var horizontalOffsetBySpaceID: [String: CGFloat] = [:]
+    var viewportWidth: CGFloat = 0
+}
+
+private struct LauncherSpaceBarFramesPreferenceKey: PreferenceKey {
+    static let defaultValue = LauncherSpaceBarFrames()
+
+    static func reduce(value: inout LauncherSpaceBarFrames, nextValue: () -> LauncherSpaceBarFrames) {
+        let nextFrames = nextValue()
+        value.selectedSpaceFrames.merge(nextFrames.selectedSpaceFrames) { _, next in next }
+        value.badgeProgressBySpaceID.merge(nextFrames.badgeProgressBySpaceID) { _, next in next }
+        value.horizontalOffsetBySpaceID.merge(nextFrames.horizontalOffsetBySpaceID) { _, next in next }
+        if nextFrames.viewportWidth > 0 {
+            value.viewportWidth = nextFrames.viewportWidth
+        }
+    }
+}
+
+/// Drives badge growth and its compensating horizontal reveal from the same
+/// interpolated values, including when the capsule content is AppKit-hosted.
+private struct LauncherSpaceBarRevealDriver<Content: View>: View, Animatable {
+    var badgeProgress: CGFloat
+    var horizontalRevealProgress: CGFloat
+    let horizontalRevealTargetOffset: CGFloat
+    private let content: (CGFloat, CGFloat) -> Content
+
+    init(
+        badgeProgress: CGFloat,
+        horizontalRevealProgress: CGFloat,
+        horizontalRevealTargetOffset: CGFloat,
+        @ViewBuilder content: @escaping (CGFloat, CGFloat) -> Content
+    ) {
+        self.badgeProgress = badgeProgress
+        self.horizontalRevealProgress = horizontalRevealProgress
+        self.horizontalRevealTargetOffset = horizontalRevealTargetOffset
+        self.content = content
+    }
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(badgeProgress, horizontalRevealProgress) }
+        set {
+            badgeProgress = newValue.first
+            horizontalRevealProgress = newValue.second
+        }
+    }
+
+    var body: some View {
+        content(badgeProgress, horizontalRevealTargetOffset * horizontalRevealProgress)
+            // These values already arrive once per animated presentation frame.
+            // Do not start a second implicit animation inside the row or its host.
+            .transaction { $0.animation = nil }
+    }
+}
+
+private enum LauncherSpaceBarScrollTarget {
+    static func id(for spaceID: String) -> String {
+        "launcher-space-bar-scroll-\(spaceID)"
+    }
+}
+
 struct BatchMoveBottomBar: View {
     @ObservedObject var viewModel: LauncherViewModel
     @Environment(\.colorScheme) var colorScheme
@@ -205,7 +273,13 @@ struct SpacesBottomBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindowManagementMode: Bool = false
 
-    private let labelWidth: CGFloat = 56
+    @State private var latestSpaceBarFrames = LauncherSpaceBarFrames()
+    @State private var spaceBarNumberRevealProgress: CGFloat = 0
+    @State private var spaceBarHorizontalRevealProgress: CGFloat = 0
+    @State private var spaceBarHorizontalRevealTargetOffset: CGFloat = 0
+    @State private var isWaitingForRevealGeometry = false
+
+    private let labelWidth = LauncherLayout.bottomBarLabelWidth
 
     @ViewBuilder
     private var runBatchActionsControl: some View {
@@ -261,6 +335,116 @@ struct SpacesBottomBar: View {
         .frame(width: labelWidth, height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
         .padding(.trailing, 8)
         .transition(.launcherCapsule)
+    }
+
+    private var spaceBarScrollTargetID: String? {
+        let spaces = viewModel.filteredDisplaySpaces
+        let selectedSpaceID: String?
+        if viewModel.isBottomBarFocused,
+           spaces.indices.contains(viewModel.selectedSpaceIndex) {
+            selectedSpaceID = spaces[viewModel.selectedSpaceIndex].id
+        } else {
+            selectedSpaceID = viewModel.launcherCurrentSpaceID
+        }
+
+        return selectedSpaceID
+    }
+
+    private func regularScrollTargetID(for spaceID: String) -> String {
+        viewModel.filteredDisplaySpaces.last?.id == spaceID
+            ? LauncherSpaceBarScrollTarget.id(for: spaceID)
+            : spaceID
+    }
+
+    private var commandNumberBadgeSlotWidth: CGFloat {
+        LauncherLayout.commandNumberIndicatorTrailingGap + LauncherLayout.commandNumberIndicatorWidth
+    }
+
+    private func requiredRevealOffset(
+        for spaceID: String,
+        in frames: LauncherSpaceBarFrames
+    ) -> CGFloat? {
+        let spaces = viewModel.filteredDisplaySpaces
+        guard let selectedIndex = spaces.firstIndex(where: { $0.id == spaceID }) else {
+            return nil
+        }
+
+        // Badges before the selected capsule push it right; its own badge
+        // expands its trailing edge when it is among the first nine spaces.
+        let badgeCount = min(selectedIndex + 1, 9)
+        let totalBadgeWidth = CGFloat(badgeCount) * commandNumberBadgeSlotWidth
+        guard let frame = frames.selectedSpaceFrames[spaceID],
+              frames.viewportWidth > 0 else {
+            return nil
+        }
+
+        let presentedProgress = frames.badgeProgressBySpaceID[spaceID] ?? 0
+        let presentedOffset = frames.horizontalOffsetBySpaceID[spaceID] ?? 0
+        let baseTrailingEdge = frame.maxX + presentedOffset - totalBadgeWidth * presentedProgress
+        let projectedTrailingEdge = baseTrailingEdge + totalBadgeWidth
+        let safeTrailingEdge = frames.viewportWidth - LauncherLayout.spaceBarTrailingScrollInset
+        return max(0, projectedTrailingEdge - safeTrailingEdge)
+    }
+
+    private func setRevealTargetOffset(_ offset: CGFloat) {
+        guard abs(spaceBarHorizontalRevealTargetOffset - offset) > 0.25 else { return }
+
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            spaceBarHorizontalRevealTargetOffset = offset
+        }
+    }
+
+    @discardableResult
+    private func updateRevealTargetForCurrentSelection(
+        using frames: LauncherSpaceBarFrames
+    ) -> Bool {
+        guard viewModel.shouldShowCommandNumbersInSpaceBar,
+              let selectedSpaceID = spaceBarScrollTargetID,
+              let offset = requiredRevealOffset(for: selectedSpaceID, in: frames) else {
+            return false
+        }
+
+        setRevealTargetOffset(offset)
+        return true
+    }
+
+    private func updateHorizontalRevealForCurrentSelection(
+        using frames: LauncherSpaceBarFrames,
+        animation: Animation?
+    ) {
+        let shouldRevealSelectedSpace = updateRevealTargetForCurrentSelection(using: frames)
+        isWaitingForRevealGeometry = viewModel.shouldShowCommandNumbersInSpaceBar &&
+            spaceBarScrollTargetID != nil &&
+            !shouldRevealSelectedSpace
+
+        withAnimation(reduceMotion ? nil : animation) {
+            spaceBarHorizontalRevealProgress = shouldRevealSelectedSpace ? 1 : 0
+        }
+    }
+
+    private func animateSpaceBarReveal(
+        showingNumbers: Bool,
+        using frames: LauncherSpaceBarFrames? = nil
+    ) {
+        let revealsSelectedSpace = showingNumbers &&
+            spaceBarScrollTargetID != nil
+
+        if revealsSelectedSpace {
+            guard updateRevealTargetForCurrentSelection(using: frames ?? latestSpaceBarFrames) else {
+                isWaitingForRevealGeometry = true
+                return
+            }
+        } else if showingNumbers {
+            setRevealTargetOffset(0)
+        }
+
+        isWaitingForRevealGeometry = false
+        withAnimation(reduceMotion ? nil : LauncherAnimation.spaceBarNumberReveal) {
+            spaceBarNumberRevealProgress = showingNumbers ? 1 : 0
+            spaceBarHorizontalRevealProgress = revealsSelectedSpace ? 1 : 0
+        }
     }
     
     var body: some View {
@@ -318,7 +502,7 @@ struct SpacesBottomBar: View {
                 }
                 .padding(.leading, LauncherLayout.bottomBarControlHorizontalPadding)
                 .frame(width: labelWidth, height: 28, alignment: .leading)
-                .padding(.trailing, 8)
+                .padding(.trailing, LauncherLayout.bottomBarLabelTrailingPadding)
                 .transition(.launcherCapsule)
             } else {
                 launcherOptionsButton
@@ -332,106 +516,213 @@ struct SpacesBottomBar: View {
                     $0.displayID == selectedDisplayID
                 } ?? 0
                 let displayGroupOffset = -CGFloat(selectedDisplayGroupIndex) * LauncherLayout.bottomBarControlHeight
+                let isCoordinatingDisplayPreview = viewModel.shouldShowDisplayOrderPreview ||
+                    viewModel.isReorderingLauncherDisplayGroup
+                let edgeFadeAnimation: Animation? = {
+                    // The pinned bar swaps its visible row immediately during focus navigation.
+                    // Interpolating that row's edge mask from the previous display can blank it.
+                    guard !reduceMotion, viewModel.isReorderingLauncherDisplayGroup else {
+                        return nil
+                    }
+                    return LauncherAnimation.displayReorder
+                }()
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(displayGroups.enumerated()), id: \.element.id) { groupIndex, group in
                             let isFocusedDisplayGroup = group.displayID == selectedDisplayID
+                            let focusAnimation: Animation? = {
+                                guard !reduceMotion else { return nil }
+                                return isCoordinatingDisplayPreview
+                                    ? LauncherAnimation.displayReorder
+                                    : LauncherAnimation.displayGroupFocus
+                            }()
 
-                            HStack(spacing: 8) {
-                                ForEach(Array(group.spaces.enumerated()), id: \.element.id) { i, space in
-                                    let isCurrent = space.id == viewModel.launcherCurrentSpaceID
-                                    let isSpaceSelected = viewModel.isBottomBarFocused &&
-                                        isFocusedDisplayGroup &&
-                                        i == viewModel.selectedSpaceIndex
-                                    let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
-                                    #if DEBUG
-                                    let isSimulatedSpace = viewModel.isSimulatedExternalDisplaySpace(space)
-                                    #else
-                                    let isSimulatedSpace = false
-                                    #endif
-                                    let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
+                            LauncherSpaceBarRevealDriver(
+                                badgeProgress: isFocusedDisplayGroup ? spaceBarNumberRevealProgress : 0,
+                                horizontalRevealProgress: isFocusedDisplayGroup ? spaceBarHorizontalRevealProgress : 0,
+                                horizontalRevealTargetOffset: isFocusedDisplayGroup
+                                    ? spaceBarHorizontalRevealTargetOffset
+                                    : 0
+                            ) { badgeLayoutProgress, groupRevealOffset in
+                                let groupBadgeWidth = CGFloat(min(group.spaces.count, 9)) *
+                                    commandNumberBadgeSlotWidth * badgeLayoutProgress
 
-                                    LauncherRightClickContainer(onRightClick: {
-                                        guard !isSimulatedSpace else { return }
-                                        viewModel.selectedSpaceIndex = i
-                                        viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
-                                    }) {
-                                        Button(action: {
+                                HStack(spacing: 8) {
+                                    ForEach(Array(group.spaces.enumerated()), id: \.element.id) { i, space in
+                                        let isCurrent = space.id == viewModel.launcherCurrentSpaceID
+                                        let isSpaceSelected = viewModel.isBottomBarFocused &&
+                                            isFocusedDisplayGroup &&
+                                            i == viewModel.selectedSpaceIndex
+                                        let name = viewModel.spaceBarDisplayName(for: space, using: spaceManager)
+                                        #if DEBUG
+                                        let isSimulatedSpace = viewModel.isSimulatedExternalDisplaySpace(space)
+                                        #else
+                                        let isSimulatedSpace = false
+                                        #endif
+                                        let isLocked = spaceManager.lockedSpaceIDs.contains(space.id) && !space.isFullscreen
+
+                                        let spaceRow = LauncherRightClickContainer(onRightClick: {
                                             guard !isSimulatedSpace else { return }
-                                            let isOptionPressed = NSEvent.modifierFlags.contains(.option)
-                                            if isOptionPressed {
-                                                let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
-                                                if !handled {
-                                                    viewModel.closeLauncher()
-                                                }
-                                            } else {
-                                                viewModel.executeSwitchToSpaceID(space.id)
-                                            }
+                                            viewModel.selectedSpaceIndex = i
+                                            viewModel.showCommandKPanel(for: space, isKeyboardInitiated: false)
                                         }) {
-                                            HStack(spacing: LauncherLayout.commandNumberIndicatorTrailingGap) {
-                                                LauncherSpaceName(name: name, isLocked: isLocked)
+                                            Button(action: {
+                                                guard !isSimulatedSpace else { return }
+                                                let isOptionPressed = NSEvent.modifierFlags.contains(.option)
+                                                if isOptionPressed {
+                                                    let handled = viewModel.movePreviouslyActiveWindow(toSpaceID: space.id)
+                                                    if !handled {
+                                                        viewModel.closeLauncher()
+                                                    }
+                                                } else {
+                                                    viewModel.executeSwitchToSpaceID(space.id)
+                                                }
+                                            }) {
+                                                HStack(spacing: 0) {
+                                                    LauncherSpaceName(name: name, isLocked: isLocked)
 
-                                                if viewModel.shouldShowCommandNumbersInSpaceBar && i < 9 {
-                                                    LauncherCommandNumberIndicator(number: i + 1)
-                                                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                                                    if i < 9 {
+                                                        HStack(spacing: 0) {
+                                                            Color.clear
+                                                                .frame(width: LauncherLayout.commandNumberIndicatorTrailingGap)
+
+                                                            LauncherCommandNumberIndicator(number: i + 1)
+                                                                .scaleEffect(
+                                                                    0.88 + 0.12 * badgeLayoutProgress,
+                                                                    anchor: .leading
+                                                                )
+                                                                .opacity(badgeLayoutProgress)
+                                                        }
+                                                        .frame(width: commandNumberBadgeSlotWidth, alignment: .leading)
+                                                        .frame(
+                                                            width: commandNumberBadgeSlotWidth * badgeLayoutProgress,
+                                                            alignment: .leading
+                                                        )
+                                                        .clipped()
+                                                        .accessibilityHidden(
+                                                            !viewModel.shouldShowCommandNumbersInSpaceBar ||
+                                                                !isFocusedDisplayGroup
+                                                        )
+                                                        .allowsHitTesting(false)
+                                                    }
+                                                }
+                                                .fixedSize(horizontal: true, vertical: false)
+                                                .modifier(
+                                                    BottomBarCapsule(
+                                                        isSelected: isSpaceSelected,
+                                                        isActive: isCurrent,
+                                                        colorScheme: colorScheme,
+                                                        isHoverEnabled: !viewModel.isKeyboardSelection,
+                                                        isPrimaryAction: isWindowManagementMode
+                                                    )
+                                                )
+                                                .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
+                                                .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
+                                            }
+                                            .buttonStyle(PlainButtonStyle())
+                                            .focusable(false)
+                                            .help(
+                                                isSimulatedSpace
+                                                    ? "Simulated display space for preview only."
+                                                    : String(localized: "Click to switch, Option+Click to move active window.")
+                                            )
+                                        }
+                                        .background {
+                                            if isSpaceSelected {
+                                                GeometryReader { targetGeometry in
+                                                    Color.clear.preference(
+                                                        key: LauncherSpaceBarFramesPreferenceKey.self,
+                                                        value: LauncherSpaceBarFrames(
+                                                            selectedSpaceFrames: [
+                                                                space.id: targetGeometry.frame(
+                                                                    in: .named(LauncherSpaceBarCoordinateSpace.viewport)
+                                                                )
+                                                            ],
+                                                            badgeProgressBySpaceID: [
+                                                                space.id: badgeLayoutProgress
+                                                            ],
+                                                            horizontalOffsetBySpaceID: [
+                                                                space.id: groupRevealOffset
+                                                            ]
+                                                        )
+                                                    )
                                                 }
                                             }
-                                            .fixedSize(horizontal: true, vertical: false)
-                                            .animation(
-                                                reduceMotion ? nil : .easeOut(duration: 0.16),
-                                                value: viewModel.shouldShowCommandNumbersInSpaceBar
-                                            )
-                                            .modifier(
-                                                BottomBarCapsule(
-                                                    isSelected: isSpaceSelected,
-                                                    isActive: isCurrent,
-                                                    colorScheme: colorScheme,
-                                                    isHoverEnabled: !viewModel.isKeyboardSelection,
-                                                    isPrimaryAction: isWindowManagementMode
-                                                )
-                                            )
-                                            .font(isWindowManagementMode ? .callout.weight(.semibold) : LauncherTypography.bar)
-                                            .foregroundColor(isWindowManagementMode ? colors.textPrimary : nil)
                                         }
-                                        .buttonStyle(PlainButtonStyle())
-                                        .focusable(false)
-                                        .help(
-                                            isSimulatedSpace
-                                                ? "Simulated display space for preview only."
-                                                : String(localized: "Click to switch, Option+Click to move active window.")
-                                        )
-                                        .id(space.id)
+
+                                        if i < group.spaces.count - 1 {
+                                            spaceRow.id(space.id)
+                                        } else {
+                                            spaceRow
+                                        }
+                                    }
+
+                                    if let lastSpace = group.spaces.last {
+                                        // Keep regular selection scrolling clear of the right fade.
+                                        HStack(spacing: 0) {
+                                            Color.clear
+                                                .frame(
+                                                    width: max(
+                                                        0,
+                                                        LauncherLayout.spaceBarFadeWidth -
+                                                            LauncherLayout.bottomBarCapsuleSpacing
+                                                    ),
+                                                    height: LauncherLayout.bottomBarControlHeight
+                                                )
+                                                .id(LauncherSpaceBarScrollTarget.id(for: lastSpace.id))
+                                        }
+                                        .allowsHitTesting(false)
                                     }
                                 }
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.leading, LauncherLayout.spaceBarFadeWidth)
-                            .padding(.trailing, 6)
-                            .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
-                            .opacity(isFocusedDisplayGroup ? 1 : 0.68)
-                            .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
-                            .animation(
-                                !reduceMotion ? LauncherAnimation.displayGroupFocus : nil,
-                                value: isFocusedDisplayGroup
-                            )
-                            .modifier(
-                                LauncherSpaceBarEdgeFade(
-                                    groupIndex: groupIndex,
-                                    selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
-                                    rowHeight: LauncherLayout.bottomBarControlHeight,
-                                    viewportHeight: LauncherLayout.bottomBarControlHeight,
-                                    fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance
+                                .fixedSize(horizontal: true, vertical: false)
+                                // Apply the vertical display fade before the negative trailing
+                                // inset below reduces layout bounds during badge expansion.
+                                .modifier(
+                                    LauncherSpaceBarEdgeFade(
+                                        groupIndex: groupIndex,
+                                        selectedDisplayGroupIndex: CGFloat(selectedDisplayGroupIndex),
+                                        rowHeight: LauncherLayout.bottomBarControlHeight,
+                                        viewportHeight: LauncherLayout.bottomBarControlHeight,
+                                        fadeDistance: LauncherLayout.displayGroupEdgeFadeDistance,
+                                        fadeAnimation: edgeFadeAnimation
+                                    )
                                 )
-                            )
+                                .offset(x: -groupRevealOffset)
+                                .padding(.leading, LauncherLayout.spaceBarFadeWidth)
+                                .padding(
+                                    .trailing,
+                                    viewModel.isBottomBarFocused && isFocusedDisplayGroup
+                                        ? LauncherLayout.spaceBarTrailingScrollInset
+                                        : 6
+                                )
+                                // The shared reveal progress widens the capsules; this negative
+                                // trailing inset keeps the scrollable row's total width constant.
+                                .padding(.trailing, -groupBadgeWidth)
+                                .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .leading)
+                                .opacity(isFocusedDisplayGroup ? 1 : 0.68)
+                                .blur(radius: isFocusedDisplayGroup ? 0 : 2.2)
+                                .animation(
+                                    focusAnimation,
+                                    value: isFocusedDisplayGroup
+                                )
+                            }
                         }
                     }
                     .offset(y: displayGroupOffset)
                     .animation(
-                        !reduceMotion ? LauncherAnimation.displayGroup : nil,
+                        !reduceMotion && !viewModel.shouldKeepLauncherDisplayGroupStationary
+                            ? LauncherAnimation.displayGroup
+                            : nil,
                         value: selectedDisplayGroupIndex
                     )
+                    .transaction { transaction in
+                        if viewModel.isReorderingLauncherDisplayGroup {
+                            transaction.animation = nil
+                        }
+                    }
                 }
+                .coordinateSpace(name: LauncherSpaceBarCoordinateSpace.viewport)
                 .frame(height: LauncherLayout.bottomBarControlHeight, alignment: .top)
                 .clipped()
                 .mask(
@@ -463,28 +754,107 @@ struct SpacesBottomBar: View {
                     }
                     .allowsHitTesting(false)
                 }
-                .onAppear {
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
-                        scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                .background {
+                    GeometryReader { viewportGeometry in
+                        Color.clear.preference(
+                            key: LauncherSpaceBarFramesPreferenceKey.self,
+                            value: LauncherSpaceBarFrames(viewportWidth: viewportGeometry.size.width)
+                        )
                     }
+                }
+                .onPreferenceChange(LauncherSpaceBarFramesPreferenceKey.self) { frames in
+                    latestSpaceBarFrames = frames
+                    if isWaitingForRevealGeometry {
+                        animateSpaceBarReveal(
+                            showingNumbers: viewModel.shouldShowCommandNumbersInSpaceBar,
+                            using: frames
+                        )
+                    } else if viewModel.shouldShowCommandNumbersInSpaceBar,
+                              spaceBarScrollTargetID != nil {
+                        // Keep the reveal destination current as badge widths, viewport
+                        // geometry, and the underlying scroll position settle together.
+                        _ = updateRevealTargetForCurrentSelection(using: frames)
+                    }
+                }
+                .onAppear {
+                    let isShowingNumbers = viewModel.shouldShowCommandNumbersInSpaceBar
+                    let selectedSpaceID = spaceBarScrollTargetID
+                    let hasSelectedSpace = selectedSpaceID != nil
+
+                    if isShowingNumbers && hasSelectedSpace,
+                       updateRevealTargetForCurrentSelection(using: latestSpaceBarFrames) {
+                        spaceBarNumberRevealProgress = 1
+                        spaceBarHorizontalRevealProgress = 1
+                        isWaitingForRevealGeometry = false
+                    } else if isShowingNumbers && hasSelectedSpace {
+                        spaceBarNumberRevealProgress = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        isWaitingForRevealGeometry = true
+                    } else if isShowingNumbers {
+                        spaceBarNumberRevealProgress = 1
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
+                        isWaitingForRevealGeometry = false
+                    } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                        spaceBarNumberRevealProgress = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
+                        isWaitingForRevealGeometry = false
+                        scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
+                    } else {
+                        spaceBarNumberRevealProgress = 0
+                        spaceBarHorizontalRevealProgress = 0
+                        setRevealTargetOffset(0)
+                        isWaitingForRevealGeometry = false
+                    }
+                }
+                .onChange(of: viewModel.shouldShowCommandNumbersInSpaceBar) { isShowing in
+                    animateSpaceBarReveal(showingNumbers: isShowing)
                 }
                 .onChange(of: viewModel.launcherDisplayID) { _ in
                     let spaces = viewModel.filteredDisplaySpaces
                     let selectedSpaceID = viewModel.isBottomBarFocused && spaces.indices.contains(viewModel.selectedSpaceIndex)
                         ? spaces[viewModel.selectedSpaceIndex].id
                         : viewModel.launcherCurrentSpaceID
+                    let displaySelectionAnimation = isCoordinatingDisplayPreview
+                        ? LauncherAnimation.displayReorder
+                        : LauncherAnimation.displayGroup
                     if let selectedSpaceID {
-                        let anchor: UnitPoint = viewModel.isBottomBarFocused ? .center : .leading
-                        withAnimation(reduceMotion ? nil : LauncherAnimation.displayGroup) {
-                            scrollProxy.scrollTo(selectedSpaceID, anchor: anchor)
+                        if viewModel.shouldShowCommandNumbersInSpaceBar {
+                            updateHorizontalRevealForCurrentSelection(
+                                using: latestSpaceBarFrames,
+                                animation: displaySelectionAnimation
+                            )
+                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
+                                scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
+                            }
+                        } else {
+                            isWaitingForRevealGeometry = false
+                            withAnimation(reduceMotion ? nil : displaySelectionAnimation) {
+                                spaceBarHorizontalRevealProgress = 0
+                                scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
+                            }
                         }
                     }
                 }
                 .onChange(of: spaceManager.currentSpaceUUID) { _ in
                     viewModel.refreshLauncherCurrentSpace()
-                    if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                    if viewModel.shouldShowCommandNumbersInSpaceBar,
+                       spaceBarScrollTargetID != nil {
+                        updateHorizontalRevealForCurrentSelection(
+                            using: latestSpaceBarFrames,
+                            animation: .easeInOut(duration: 0.15)
+                        )
+                        if let selectedSpaceID = spaceBarScrollTargetID {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+                                scrollProxy.scrollTo(regularScrollTargetID(for: selectedSpaceID))
+                            }
+                        }
+                    } else if let currentSpaceID = viewModel.launcherCurrentSpaceID {
+                        isWaitingForRevealGeometry = false
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                            scrollProxy.scrollTo(currentSpaceID, anchor: .leading)
+                            spaceBarHorizontalRevealProgress = 0
+                            scrollProxy.scrollTo(regularScrollTargetID(for: currentSpaceID))
                         }
                     }
                 }
@@ -494,8 +864,22 @@ struct SpacesBottomBar: View {
                         let spaces = viewModel.filteredDisplaySpaces
                         if selectedIndex >= 0 && selectedIndex < spaces.count {
                             let spaceID = spaces[selectedIndex].id
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                                scrollProxy.scrollTo(spaceID, anchor: .center)
+                            if viewModel.shouldShowCommandNumbersInSpaceBar {
+                                updateHorizontalRevealForCurrentSelection(
+                                    using: latestSpaceBarFrames,
+                                    animation: .easeInOut(duration: 0.15)
+                                )
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+                                    scrollProxy.scrollTo(regularScrollTargetID(for: spaceID))
+                                }
+                            } else {
+                                isWaitingForRevealGeometry = false
+                                // A nil anchor leaves visible capsules in place and
+                                // scrolls only the minimum distance if selection clips.
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+                                    spaceBarHorizontalRevealProgress = 0
+                                    scrollProxy.scrollTo(regularScrollTargetID(for: spaceID))
+                                }
                             }
                         }
                     }

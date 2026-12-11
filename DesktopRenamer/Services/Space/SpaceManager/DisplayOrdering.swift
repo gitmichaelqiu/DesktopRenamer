@@ -64,6 +64,34 @@ extension SpaceManager {
     }
 
     @discardableResult
+    func moveCustomDisplay(_ sourceID: String, by offset: Int) -> Bool {
+        guard displayOrderMode == .custom, offset != 0 else { return false }
+
+        let mainDisplayID = SpaceHelper.getMainDisplayUUID()
+        let connectedDisplayIDs = SpaceHelper.getAllDisplayUUIDs().map {
+            DisplayOrderResolver.canonicalDisplayID($0, mainDisplayID: mainDisplayID)
+        }
+        let connectedIDs = Set(connectedDisplayIDs)
+        reconcileCustomDisplayOrder(with: connectedDisplayIDs)
+
+        let canonicalSourceID = DisplayOrderResolver.canonicalDisplayID(
+            sourceID,
+            mainDisplayID: mainDisplayID
+        )
+        guard let reorderedIDs = CustomDisplayOrderSequence.moving(
+            canonicalSourceID,
+            by: offset,
+            in: customDisplayOrder,
+            connectedIDs: connectedIDs
+        ), reorderedIDs != customDisplayOrder else {
+            return false
+        }
+
+        customDisplayOrder = reorderedIDs
+        return true
+    }
+
+    @discardableResult
     private func moveCustomDisplay(_ sourceID: String, toEnd: Bool, before targetID: String?) -> Bool {
         let mainDisplayID = SpaceHelper.getMainDisplayUUID()
         let connectedIDs = SpaceHelper.getAllDisplayUUIDs().map {

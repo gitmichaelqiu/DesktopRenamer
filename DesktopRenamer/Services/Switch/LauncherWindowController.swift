@@ -15,6 +15,58 @@ class LauncherNSPanel: NSPanel {
     override var canBecomeMain: Bool {
         return true
     }
+
+}
+
+private final class LauncherPanelContentView: NSView {
+    private let materialView = NSVisualEffectView()
+    private let tintView = NSView()
+
+    override var isFlipped: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        layer?.cornerRadius = 26
+        layer?.masksToBounds = true
+
+        materialView.appearance = nil
+        materialView.material = .hudWindow
+        materialView.blendingMode = .behindWindow
+        materialView.state = .active
+        materialView.autoresizingMask = [.width, .height]
+        addSubview(materialView)
+
+        tintView.wantsLayer = true
+        tintView.autoresizingMask = [.width, .height]
+        addSubview(tintView, positioned: .above, relativeTo: materialView)
+        updateTintColor()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        materialView.frame = bounds
+        tintView.frame = bounds
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateTintColor()
+    }
+
+    private func updateTintColor() {
+        let appearance = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua])
+        let tint = appearance == .darkAqua
+            ? NSColor.black.withAlphaComponent(0.64)
+            : NSColor.white.withAlphaComponent(0.78)
+        tintView.layer?.backgroundColor = tint.cgColor
+    }
 }
 
 class LauncherWindowController: NSWindowController, NSWindowDelegate {
@@ -42,10 +94,21 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
     private var isHiding = false
+    private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderPreviewView>?
+    private var displayPreviewResizeTimer: Timer?
+    private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
+    private var launcherTopEdge: CGFloat?
+
+    private static let displayPreviewResizeDuration = LauncherAnimation.displayReorderDuration
     
     init() {
         let panel = LauncherNSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 750, height: 475),
+            contentRect: NSRect(
+                x: 0,
+                y: 0,
+                width: LauncherLayout.launcherWidth,
+                height: LauncherLayout.launcherHeight
+            ),
             styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -77,19 +140,57 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             self?.hide()
         }
         
+        guard let spaceManager = AppDelegate.shared.spaceManager else {
+            fatalError("SpaceManager is not available")
+        }
+
+        let contentView = LauncherPanelContentView(frame: NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        ))
+        contentView.autoresizingMask = [.width, .height]
+
         let launcherView = LauncherView(viewModel: self.viewModel)
         let hostingView = NSHostingView(rootView: launcherView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 750, height: 475)
+        hostingView.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        )
+        // Keep the original launcher at a fixed origin and size while the
+        // panel grows below it to reveal the display preview.
+        hostingView.autoresizingMask = []
         hostingView.wantsLayer = true
-        hostingView.layer?.cornerRadius = 26
-        hostingView.layer?.masksToBounds = true
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         hostingView.sizingOptions = []
-        
-        panel.contentView = hostingView
-        panel.contentView?.wantsLayer = true
-        panel.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
-        
+
+        let previewView = LauncherDisplayOrderPreviewView(
+            viewModel: self.viewModel,
+            spaceManager: spaceManager
+        )
+        let previewHostingView = NSHostingView(rootView: previewView)
+        previewHostingView.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        )
+        previewHostingView.autoresizingMask = []
+        previewHostingView.wantsLayer = true
+        previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        previewHostingView.layer?.masksToBounds = true
+        previewHostingView.sizingOptions = []
+
+        // Keep both preview bands in one SwiftUI tree so matched display rows
+        // retain their identity while crossing the fixed space bar.
+        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: nil)
+        contentView.addSubview(hostingView, positioned: .above, relativeTo: previewHostingView)
+        panel.contentView = contentView
+        displayPreviewHostingView = previewHostingView
+
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
             let hasCommand = event.modifierFlags.contains(.command)
@@ -176,6 +277,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
     
     deinit {
+        displayPreviewResizeTimer?.invalidate()
         if let monitor = flagsChangedMonitor {
             NSEvent.removeMonitor(monitor)
         }
@@ -186,6 +288,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     
     func show() {
         guard let panel = window as? LauncherNSPanel else { return }
+        restoreBaseLauncherFrame()
         let traceID = SpaceHelper.debugTraceID()
         SpaceHelper.debugTrace(
             traceID,
@@ -235,9 +338,11 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             traceID,
             "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
+        viewModel.dismissDisplayOrderPreview()
         window?.orderOut(nil)
         viewModel.resetForPresentation()
         viewModel.updateCommandModifier(isPressed: false)
+        restoreBaseLauncherFrame()
         viewModel.previouslyActiveWindow = nil
         SpaceHelper.debugTrace(
             traceID,
@@ -252,6 +357,17 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
         let isCommandKShortcut = event.keyCode == 40 || characters == "k"
         let isSpaceBarFocused = viewModel.isBottomBarFocused || isSpaceBarTextFieldFirstResponder
+
+        if isSpaceBarFocused,
+           !viewModel.isSubmenuOpen,
+           viewModel.canReorderLauncherDisplayGroups,
+           modifiers.contains(.command),
+           modifiers.contains(.shift),
+           modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+           (event.keyCode == 126 || event.keyCode == 125) {
+            viewModel.moveFocusedDisplayGroupInCustomOrder(by: event.keyCode == 126 ? -1 : 1)
+            return true
+        }
 
         if event.keyCode == 43,
            modifiers.contains(.command),
@@ -472,9 +588,91 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         
         let x = screenFrame.origin.x + (screenFrame.width - windowFrame.width) / 2
         // Spotlight placement: 65% up the screen height
-        let y = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
+        let proposedY = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
+        let displayScale = max(screen.backingScaleFactor, 1)
+        let y = (proposedY * displayScale).rounded() / displayScale
         
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+        launcherTopEdge = panel.frame.maxY
+    }
+
+    func updateDisplayPreviewWindowHeight(_ height: CGFloat) {
+        animateDisplayPreviewExtensionHeight(to: height)
+    }
+
+    private func restoreBaseLauncherFrame() {
+        displayPreviewResizeTimer?.invalidate()
+        displayPreviewResizeTimer = nil
+        setDisplayPreviewExtensionHeightImmediately(0)
+    }
+
+    private func animateDisplayPreviewExtensionHeight(to height: CGFloat) {
+        let targetHeight = max(0, height)
+        displayPreviewResizeTimer?.invalidate()
+        displayPreviewResizeTimer = nil
+
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            return
+        }
+
+        let startingHeight = appliedDisplayPreviewExtensionHeight
+        guard abs(targetHeight - startingHeight) > 0.25 else { return }
+
+        guard window?.isVisible == true, launcherTopEdge != nil else {
+            setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            return
+        }
+
+        let startTime = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+
+            let elapsed = ProcessInfo.processInfo.systemUptime - startTime
+            let progress = min(max(elapsed / Self.displayPreviewResizeDuration, 0), 1)
+            let remainingProgress = 1 - progress
+            let easedProgress = 1 - (remainingProgress * remainingProgress * remainingProgress)
+            let interpolatedHeight = startingHeight +
+                CGFloat(easedProgress) * (targetHeight - startingHeight)
+
+            self.setDisplayPreviewExtensionHeightImmediately(interpolatedHeight)
+
+            if progress >= 1 {
+                timer.invalidate()
+                self.displayPreviewResizeTimer = nil
+                self.setDisplayPreviewExtensionHeightImmediately(targetHeight)
+            }
+        }
+        displayPreviewResizeTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func setDisplayPreviewExtensionHeightImmediately(_ height: CGFloat) {
+        guard let panel = window else { return }
+        let targetHeight = max(0, height)
+        let displayScale = max(panel.backingScaleFactor, 1)
+        let alignedExtensionHeight = (targetHeight * displayScale).rounded() / displayScale
+        guard abs(alignedExtensionHeight - appliedDisplayPreviewExtensionHeight) > 0.25 / displayScale else {
+            return
+        }
+
+        var frame = panel.frame
+        frame.size.height = LauncherLayout.launcherHeight + alignedExtensionHeight
+        frame.origin.y = (launcherTopEdge ?? panel.frame.maxY) - frame.size.height
+        // Update the panel in small steps instead of using AppKit's whole-window
+        // animation. This keeps the top edge fixed while the bottom extension
+        // and its background grow or shrink together.
+        panel.setFrame(frame, display: true, animate: false)
+        displayPreviewHostingView?.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: frame.width,
+            height: LauncherLayout.launcherHeight + alignedExtensionHeight
+        )
+        appliedDisplayPreviewExtensionHeight = alignedExtensionHeight
     }
     
     // NSWindowDelegate method: Auto-hide when focus is lost

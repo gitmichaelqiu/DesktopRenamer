@@ -29,7 +29,7 @@ class SpaceManager: ObservableObject {
     @Published var autoEditBundleID: String? = nil
     
     // Tracks active space per display to ensure local switching context
-    var currentSpaceByDisplay: [String: String] = [:]
+    @Published var currentSpaceByDisplay: [String: String] = [:]
     
     @Published var spaceNameDict: [DesktopSpace] = []
     

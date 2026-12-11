@@ -208,28 +208,84 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var spaceSelectionScrollRequest: Int = 0
     @Published private(set) var launcherDisplayID: String?
     @Published private(set) var launcherCurrentSpaceID: String?
+    @Published private(set) var isShowingDisplayOrderPreview = false
+    @Published private(set) var isShowingCommandDisplayOrderPreview = false
+    @Published private(set) var isReorderingLauncherDisplayGroup = false
+    private var displayOrderPreviewDismissTask: Task<Void, Never>?
+    private var displayOrderReorderTask: Task<Void, Never>?
     private var commandNumberRevealTask: Task<Void, Never>?
+    private var commandModifierIsPressed = false
+    private var commandModifierWasPressedWithSpaceBarFocus = false
     var focusRequestWorkItem: DispatchWorkItem?
     var focusRequestID = 0
 
+    var shouldShowDisplayOrderPreview: Bool {
+        isShowingDisplayOrderPreview ||
+            (isShowingCommandDisplayOrderPreview && isBottomBarFocused && !isSubmenuOpen)
+    }
+
+    var shouldKeepLauncherDisplayGroupStationary: Bool {
+        shouldShowDisplayOrderPreview || isReorderingLauncherDisplayGroup
+    }
+
     private static let commandNumberRevealDelay: UInt64 = 400_000_000
 
+    var launcherDisplayOrderPreviewGroupsAboveSelectedDisplay: [LauncherDisplaySpaceGroup] {
+        guard shouldShowDisplayOrderPreview,
+              let manager = AppDelegate.shared.spaceManager else { return [] }
+        let groups = launcherDisplayOrderPreviewGroups
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        let selectedIndex = groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
+        return Array(groups.prefix(selectedIndex))
+    }
+
+    var launcherDisplayOrderPreviewGroupsBelowSelectedDisplay: [LauncherDisplaySpaceGroup] {
+        guard shouldShowDisplayOrderPreview,
+              let manager = AppDelegate.shared.spaceManager else { return [] }
+        let groups = launcherDisplayOrderPreviewGroups
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        let selectedIndex = groups.firstIndex { $0.displayID == selectedDisplayID } ?? 0
+        return Array(groups.dropFirst(selectedIndex + 1))
+    }
+
+    var launcherDisplayOrderPreviewHeightBelowSelectedDisplay: CGFloat {
+        LauncherDisplayOrderPreviewLayout.bottomExtensionHeight(
+            for: launcherDisplayOrderPreviewGroupsBelowSelectedDisplay.count
+        )
+    }
+
     func updateCommandModifier(isPressed: Bool) {
+        guard commandModifierIsPressed != isPressed else { return }
+        commandModifierIsPressed = isPressed
+
         commandNumberRevealTask?.cancel()
         commandNumberRevealTask = nil
 
         guard isPressed else {
+            commandModifierWasPressedWithSpaceBarFocus = false
             showCommandNumbers = false
+            withAnimation(.easeInOut(duration: 0.22)) {
+                isShowingCommandDisplayOrderPreview = false
+            }
             return
         }
 
+        commandModifierWasPressedWithSpaceBarFocus = isBottomBarFocused && !isSubmenuOpen
         guard !showCommandNumbers else { return }
 
         commandNumberRevealTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: Self.commandNumberRevealDelay)
-            guard !Task.isCancelled else { return }
-            self?.showCommandNumbers = true
-            self?.commandNumberRevealTask = nil
+            guard !Task.isCancelled, let self else { return }
+            self.showCommandNumbers = true
+            let shouldShowPreview =
+                self.commandModifierWasPressedWithSpaceBarFocus &&
+                self.isBottomBarFocused &&
+                !self.isSubmenuOpen &&
+                self.launcherDisplayOrderPreviewGroups.count > 1
+            withAnimation(.easeInOut(duration: 0.22)) {
+                self.isShowingCommandDisplayOrderPreview = shouldShowPreview
+            }
+            self.commandNumberRevealTask = nil
         }
     }
     
@@ -347,6 +403,23 @@ enum LauncherOptionItem: String, Identifiable {
         }
     }
 
+    var launcherDisplayOrderPreviewGroups: [LauncherDisplaySpaceGroup] {
+        guard let manager = AppDelegate.shared.spaceManager else { return [] }
+        #if DEBUG
+        let displayIDs = launcherDisplayGroupIDs(using: manager).filter {
+            $0 != LauncherDisplaySimulation.displayID
+        }
+        #else
+        let displayIDs = launcherDisplayGroupIDs(using: manager)
+        #endif
+
+        return displayIDs.compactMap { displayID in
+            let spaces = launcherDisplaySpaces(using: manager, displayID: displayID)
+            guard !spaces.isEmpty else { return nil }
+            return LauncherDisplaySpaceGroup(displayID: displayID, spaces: spaces)
+        }
+    }
+
     var filteredDisplaySpaces: [DesktopSpace] {
         guard let manager = AppDelegate.shared.spaceManager else { return [] }
         let displayID = launcherDisplayID ?? manager.currentDisplayID
@@ -452,10 +525,76 @@ enum LauncherOptionItem: String, Identifiable {
         let destinationIndex = min(max(currentIndex + offset, 0), displayIDs.count - 1)
         guard destinationIndex != currentIndex else { return }
 
+        cancelDisplayOrderReorderForFocusNavigation()
         if isKeyboardInitiated {
             isKeyboardSelection = true
         }
         selectLauncherDisplayGroup(displayIDs[destinationIndex])
+    }
+
+    private func cancelDisplayOrderReorderForFocusNavigation() {
+        guard isReorderingLauncherDisplayGroup else { return }
+        displayOrderReorderTask?.cancel()
+        displayOrderReorderTask = nil
+        isReorderingLauncherDisplayGroup = false
+    }
+
+    var canReorderLauncherDisplayGroups: Bool {
+        AppDelegate.shared.spaceManager?.displayOrderMode == .custom
+    }
+
+    func moveFocusedDisplayGroupInCustomOrder(by offset: Int) {
+        guard offset != 0,
+              !isLauncherBusy,
+              !isSubmenuOpen,
+              let manager = AppDelegate.shared.spaceManager,
+              manager.displayOrderMode == .custom else {
+            return
+        }
+
+        let selectedDisplayID = launcherDisplayID ?? manager.currentDisplayID
+        displayOrderReorderTask?.cancel()
+        isReorderingLauncherDisplayGroup = true
+        var didMove = false
+        withAnimation(LauncherAnimation.displayReorder) {
+            didMove = manager.moveCustomDisplay(selectedDisplayID, by: offset)
+            if didMove {
+                isShowingDisplayOrderPreview = true
+            }
+        }
+        guard didMove else {
+            isReorderingLauncherDisplayGroup = false
+            return
+        }
+        scheduleDisplayOrderPreviewDismissal()
+        displayOrderReorderTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.isReorderingLauncherDisplayGroup = false
+            self.displayOrderReorderTask = nil
+        }
+    }
+
+    func dismissDisplayOrderPreview() {
+        displayOrderPreviewDismissTask?.cancel()
+        displayOrderPreviewDismissTask = nil
+        guard isShowingDisplayOrderPreview else { return }
+        withAnimation(.easeInOut(duration: 0.22)) {
+            isShowingDisplayOrderPreview = false
+        }
+    }
+
+    private func scheduleDisplayOrderPreviewDismissal() {
+        displayOrderPreviewDismissTask?.cancel()
+
+        displayOrderPreviewDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(.easeInOut(duration: 0.22)) {
+                self.isShowingDisplayOrderPreview = false
+            }
+            self.displayOrderPreviewDismissTask = nil
+        }
     }
 
     private func ensureSelectedDisplayGroupMatchesSpaceBarQuery() {
@@ -524,6 +663,7 @@ enum LauncherOptionItem: String, Identifiable {
     
     let allCommands: [LauncherCommand] = [
         LauncherCommand(type: .switchToDesktop, title: NSLocalizedString("Switch Desktop", comment: ""), subtitle: NSLocalizedString("Select a desktop to switch to", comment: ""), iconName: "rectangle.dock", hasSubpage: true),
+        LauncherCommand(type: .arrangeDisplays, title: NSLocalizedString("Arrange Displays", comment: ""), subtitle: NSLocalizedString("Enable Custom order; select a display with ↑/↓, then reorder with ⌘⇧↑/↓", comment: ""), iconName: "display.2", hasSubpage: false),
         LauncherCommand(type: .moveWindow, title: NSLocalizedString("Move Window", comment: ""), subtitle: NSLocalizedString("Move the active window to a selected space", comment: ""), iconName: "macwindow.and.cursorarrow", hasSubpage: true),
         LauncherCommand(type: .listWindows, title: NSLocalizedString("List Windows", comment: ""), subtitle: NSLocalizedString("Search and manage open application windows", comment: ""), iconName: "macwindow", hasSubpage: true),
         LauncherCommand(type: .batchMoveWindows, title: NSLocalizedString("Manage Windows", comment: ""), subtitle: NSLocalizedString("Stage and execute window operations across desktops", comment: ""), iconName: "macwindow.on.rectangle", hasSubpage: true),
