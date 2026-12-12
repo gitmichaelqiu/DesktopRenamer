@@ -2,7 +2,6 @@ import SwiftUI
 
 @MainActor
 struct LauncherSettingsView: View {
-    @EnvironmentObject var spaceManager: SpaceManager
     @ObservedObject var viewModel = LauncherWindowController.shared.viewModel
     @StateObject private var permissionManager = PermissionManager.shared
     @EnvironmentObject var navigationState: SettingsNavigationState
@@ -28,14 +27,6 @@ struct LauncherSettingsView: View {
                         }
                     }
                     .settingsVisibilityTransition()
-                }
-
-                SettingsSection("Window Movement") {
-                    SettingsRow("Automatically return to original space") {
-                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
                 }
 
                 if viewModel.showWindowsWhenLauncherOpens && !viewModel.automaticallyRankCommands {
