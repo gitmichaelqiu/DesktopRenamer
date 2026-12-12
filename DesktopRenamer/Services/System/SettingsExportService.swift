@@ -120,6 +120,7 @@ struct ExportedSettings: Codable {
     struct SwitchingSettings: Codable {
         let returnToOriginalAfterBatchMove: Bool
         let autoRearrangeFullscreenSpaces: Bool
+        let restoreSpaceOrderAfterDisplayDisconnect: Bool?
         let autoRestoreWindowsOnUnlock: Bool
         let grabOffsetX: Double
         let grabOffsetY: Double
@@ -136,6 +137,7 @@ struct ExportedSettings: Codable {
         init(spaceManager: SpaceManager, gestureManager: GestureManager) {
             returnToOriginalAfterBatchMove = spaceManager.returnToOriginalAfterBatchMove
             autoRearrangeFullscreenSpaces = spaceManager.autoRearrangeFullscreenSpaces
+            restoreSpaceOrderAfterDisplayDisconnect = spaceManager.restoreSpaceOrderAfterDisplayDisconnect
             autoRestoreWindowsOnUnlock = spaceManager.autoRestoreWindowsOnUnlock
             grabOffsetX = spaceManager.grabOffsetX
             grabOffsetY = spaceManager.grabOffsetY
@@ -392,6 +394,7 @@ enum SettingsImportService {
 
         spaceManager.returnToOriginalAfterBatchMove = settings.switching.returnToOriginalAfterBatchMove
         spaceManager.autoRearrangeFullscreenSpaces = settings.switching.autoRearrangeFullscreenSpaces
+        spaceManager.restoreSpaceOrderAfterDisplayDisconnect = settings.switching.restoreSpaceOrderAfterDisplayDisconnect ?? true
         spaceManager.autoRestoreWindowsOnUnlock = settings.switching.autoRestoreWindowsOnUnlock
         spaceManager.grabOffsetX = settings.switching.grabOffsetX
         spaceManager.grabOffsetY = settings.switching.grabOffsetY

@@ -104,7 +104,7 @@ In the classic launcher, choose **Arrange Displays** to focus the space bar and 
 
 ## Desktop order after display disconnect
 
-When a display is connected, DesktopRenamer remembers the current desktop order. If macOS changes that order when the display is disconnected, DesktopRenamer restores it after the original display setup returns.
+When a display is connected, DesktopRenamer remembers the current desktop order. If macOS changes that order when the display is disconnected, DesktopRenamer restores it after the original display setup returns. This behavior is enabled by default and can be changed in Settings → Spaces → Space Arrangement.
 
 ## 🤝 Companion Apps
 

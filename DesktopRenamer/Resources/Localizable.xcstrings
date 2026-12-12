@@ -3314,6 +3314,26 @@
         }
       }
     },
+    "Restore space order after disconnecting a display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开显示器后恢复桌面顺序"
+          }
+        }
+      }
+    },
+    "Return spaces to their previous order if macOS rearranges them when a display is disconnected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 macOS 在断开显示器后重新排列桌面，则将其恢复到之前的顺序。"
+          }
+        }
+      }
+    },
     "Return to original spaces after window actions" : {
 
     },

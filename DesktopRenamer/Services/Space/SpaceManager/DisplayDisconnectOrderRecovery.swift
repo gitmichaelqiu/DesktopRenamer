@@ -26,6 +26,12 @@ extension SpaceManager {
         )
 
         cancelDisplayDisconnectOrderWork()
+        guard restoreSpaceOrderAfterDisplayDisconnect else {
+            if displayDisconnectSpaceOrderSnapshot != nil {
+                clearDisplayDisconnectSpaceOrderSnapshot(reason: "automatic recovery is disabled")
+            }
+            return currentDisplayIDs
+        }
         guard currentDisplayIDs.count > previousDisplayIDs.count,
               currentDisplayIDs.isSuperset(of: previousDisplayIDs) else {
             if currentDisplayIDs.isSubset(of: previousDisplayIDs) {
@@ -447,7 +453,7 @@ extension SpaceManager {
         refreshSpaceState()
     }
 
-    private func clearDisplayDisconnectSpaceOrderSnapshot(reason: String) {
+    func clearDisplayDisconnectSpaceOrderSnapshot(reason: String) {
         cancelDisplayDisconnectOrderWork()
         displayDisconnectSpaceOrderSnapshot = nil
         isRestoringDisplaySpaceOrder = false

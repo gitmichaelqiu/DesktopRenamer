@@ -164,11 +164,14 @@ extension SpaceManager {
             stableDisplaySpaceOrder = snapshot
             connectedDisplayUUIDs = Set(snapshot.displayIDs.map { $0.uppercased() })
         }
-        if let data = UserDefaults.standard.data(forKey: SpaceManager.displayDisconnectSpaceOrderSnapshotKey),
+        if restoreSpaceOrderAfterDisplayDisconnect,
+           let data = UserDefaults.standard.data(forKey: SpaceManager.displayDisconnectSpaceOrderSnapshotKey),
            let snapshot = try? JSONDecoder().decode(DisplayDisconnectSpaceOrderSnapshot.self, from: data),
            snapshot.version == DisplayDisconnectSpaceOrderSnapshot.currentVersion,
            !snapshot.baselineDisplayIDs.isEmpty {
             displayDisconnectSpaceOrderSnapshot = snapshot
+        } else {
+            UserDefaults.standard.removeObject(forKey: SpaceManager.displayDisconnectSpaceOrderSnapshotKey)
         }
         if (nameCache.isEmpty || indexCache.isEmpty) && !spaceNameDict.isEmpty {
             var displayDesktopCounters: [String: Int] = [:]

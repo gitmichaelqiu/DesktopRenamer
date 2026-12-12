@@ -18,6 +18,7 @@ class SpaceManager: ObservableObject {
     static let autoRearrangeFullscreenSpacesKey = "com.michaelqiu.desktoprenamer.autoRearrangeFullscreenSpaces"
     static let displayOrderModeKey = "com.michaelqiu.desktoprenamer.displayOrderMode"
     static let customDisplayOrderKey = "com.michaelqiu.desktoprenamer.customDisplayOrder"
+    static let restoreSpaceOrderAfterDisplayDisconnectKey = "com.michaelqiu.desktoprenamer.restoreSpaceOrderAfterDisplayDisconnect"
     static let displayDisconnectSpaceOrderSnapshotKey = "com.michaelqiu.desktoprenamer.displayDisconnectSpaceOrderSnapshot"
     static let stableDisplaySpaceOrderKey = "com.michaelqiu.desktoprenamer.stableDisplaySpaceOrder"
     
@@ -131,6 +132,18 @@ class SpaceManager: ObservableObject {
         }
     }
 
+    @Published var restoreSpaceOrderAfterDisplayDisconnect: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                restoreSpaceOrderAfterDisplayDisconnect,
+                forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey
+            )
+            if !restoreSpaceOrderAfterDisplayDisconnect {
+                clearDisplayDisconnectSpaceOrderSnapshot(reason: "automatic recovery was disabled")
+            }
+        }
+    }
+
     @Published var autoRestoreWindowsOnUnlock: Bool {
         didSet {
             UserDefaults.standard.set(autoRestoreWindowsOnUnlock, forKey: SpaceManager.autoRestoreWindowsOnUnlockKey)
@@ -171,6 +184,9 @@ class SpaceManager: ObservableObject {
         self.customDisplayOrder = UserDefaults.standard.stringArray(forKey: SpaceManager.customDisplayOrderKey) ?? []
         self.returnToOriginalAfterBatchMove = UserDefaults.standard.object(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey) == nil ? true : UserDefaults.standard.bool(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey)
         self.autoRearrangeFullscreenSpaces = UserDefaults.standard.bool(forKey: SpaceManager.autoRearrangeFullscreenSpacesKey)
+        self.restoreSpaceOrderAfterDisplayDisconnect = UserDefaults.standard.object(forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey) == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey)
         self.autoRestoreWindowsOnUnlock = UserDefaults.standard.bool(forKey: SpaceManager.autoRestoreWindowsOnUnlockKey)
 
         if let savedLocked = UserDefaults.standard.stringArray(forKey: SpaceManager.lockedSpaceIDsKey) {
