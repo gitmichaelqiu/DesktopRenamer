@@ -35,22 +35,30 @@ struct SwitchSettingsView: View {
                             Divider()
 
                             SettingsRow("Gesture type", helperText: "With 3 fingers selected, 4 fingers can still trigger the native swipe.") {
-                                Picker("", selection: $gestureManager.fingerCount) {
-                                    Text("3 Fingers").tag(3)
-                                    Text("4 Fingers").tag(4)
-                                }
-                                .labelsHidden()
+                                SettingsTabPicker(
+                                    selection: $gestureManager.fingerCount,
+                                    options: [3, 4],
+                                    title: { count in
+                                        count == 3 ? String(localized: "3 Fingers") : String(localized: "4 Fingers")
+                                    },
+                                    accessibilityLabel: "Gesture type"
+                                )
                             }
 
                             Divider()
 
                             SettingsRow("Switch display with") {
-                                Picker("", selection: $gestureManager.switchOverride) {
-                                    Text("Cursor").tag(GestureManager.SwitchOverrideMode.cursor)
-                                    Text("Active Window").tag(
-                                        GestureManager.SwitchOverrideMode.activeWindow)
-                                }
-                                .labelsHidden()
+                                SettingsTabPicker(
+                                    selection: $gestureManager.switchOverride,
+                                    options: GestureManager.SwitchOverrideMode.allCases,
+                                    title: { mode in
+                                        switch mode {
+                                        case .cursor: String(localized: "Cursor")
+                                        case .activeWindow: String(localized: "Active Window")
+                                        }
+                                    },
+                                    accessibilityLabel: "Switch display with"
+                                )
                             }
 
                             Divider()
