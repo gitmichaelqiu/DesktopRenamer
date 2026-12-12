@@ -17,29 +17,20 @@ struct LauncherSettingsView: View {
                             .toggleStyle(.switch)
                             .labelsHidden()
                     }
-
-                    Divider()
-
-                    SettingsRow(
-                        "Automatically return to original space"
-                    ) {
-                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-                }
-                
-                SettingsSection("Launcher Commands Ranking") {
-                    SettingsRow(
-                        "Automatically rank commands",
-                    ) {
-                        Toggle("", isOn: $viewModel.automaticallyRankCommands)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
                 }
 
-                if !viewModel.automaticallyRankCommands {
+                if viewModel.showWindowsWhenLauncherOpens {
+                    SettingsSection("Launcher Commands Ranking") {
+                        SettingsRow("Automatically rank commands") {
+                            Toggle("", isOn: $viewModel.automaticallyRankCommands)
+                                .toggleStyle(.switch)
+                                .labelsHidden()
+                        }
+                    }
+                    .settingsVisibilityTransition()
+                }
+
+                if viewModel.showWindowsWhenLauncherOpens && !viewModel.automaticallyRankCommands {
                     SettingsSection(nil) {
                         VStack(spacing: 0) {
                             HStack(spacing: 10) {
@@ -53,9 +44,9 @@ struct LauncherSettingsView: View {
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            
+
                             Divider()
-                            
+
                             if orderedCommands.isEmpty {
                                 Text("No commands found")
                                     .font(.caption)
@@ -70,8 +61,17 @@ struct LauncherSettingsView: View {
                     }
                     .settingsVisibilityTransition()
                 }
+
+                SettingsSection("Window Movement") {
+                    SettingsRow("Automatically return to original space") {
+                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(for: viewModel.showWindowsWhenLauncherOpens)
             .settingsVisibilityAnimation(for: viewModel.automaticallyRankCommands)
             .settingsVisibilityAnimation(for: viewModel.launcherManualCommandOrder)
             .onAppear {
@@ -85,7 +85,7 @@ struct LauncherSettingsView: View {
             .environment(\.settingsTab, .launcher)
         }
     }
-    
+
     private var orderedCommands: [LauncherCommand] {
         viewModel.manualCommandOrder.compactMap { id in
             viewModel.allCommands.first(where: { $0.id == id })
