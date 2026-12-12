@@ -30,6 +30,14 @@ struct LauncherSettingsView: View {
                     .settingsVisibilityTransition()
                 }
 
+                SettingsSection("Window Movement") {
+                    SettingsRow("Automatically return to original space") {
+                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+                }
+
                 if viewModel.showWindowsWhenLauncherOpens && !viewModel.automaticallyRankCommands {
                     SettingsSection(nil) {
                         VStack(spacing: 0) {
@@ -60,14 +68,6 @@ struct LauncherSettingsView: View {
                         }
                     }
                     .settingsVisibilityTransition()
-                }
-
-                SettingsSection("Window Movement") {
-                    SettingsRow("Automatically return to original space") {
-                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
