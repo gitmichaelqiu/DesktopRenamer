@@ -18,6 +18,8 @@ class SpaceManager: ObservableObject {
     static let autoRearrangeFullscreenSpacesKey = "com.michaelqiu.desktoprenamer.autoRearrangeFullscreenSpaces"
     static let displayOrderModeKey = "com.michaelqiu.desktoprenamer.displayOrderMode"
     static let customDisplayOrderKey = "com.michaelqiu.desktoprenamer.customDisplayOrder"
+    static let displayDisconnectSpaceOrderSnapshotKey = "com.michaelqiu.desktoprenamer.displayDisconnectSpaceOrderSnapshot"
+    static let stableDisplaySpaceOrderKey = "com.michaelqiu.desktoprenamer.stableDisplaySpaceOrder"
     
     @Published var currentSpaceUUID: String = ""
     @Published var currentRawSpaceUUID: String = ""
@@ -71,6 +73,11 @@ class SpaceManager: ObservableObject {
     var monitorSpaceChangeGeneration = 0
     var screenParametersWorkItem: DispatchWorkItem?
     var screenParameterRefreshPendingAfterSettings = false
+    var displayDisconnectOrderWorkItem: DispatchWorkItem?
+    var displayDisconnectOrderGeneration = 0
+    var isRestoringDisplaySpaceOrder = false
+    var displayDisconnectSpaceOrderSnapshot: DisplayDisconnectSpaceOrderSnapshot?
+    var stableDisplaySpaceOrder: StableDisplaySpaceOrder?
     
     // Display Cache
     @Published var connectedDisplayUUIDs: Set<String> = []
@@ -220,6 +227,7 @@ class SpaceManager: ObservableObject {
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemDidWake), name: NSWorkspace.didWakeNotification, object: nil)
         
+        prepareDisplayDisconnectSnapshotForTopologyChange()
         refreshConnectedDisplays()
         startPeriodicSpaceLayoutCheck()
         refreshSpaceState()
@@ -273,6 +281,7 @@ class SpaceManager: ObservableObject {
         spaceChangeRetryWorkItem?.cancel()
         monitorSpaceChangeWorkItem?.cancel()
         screenParametersWorkItem?.cancel()
+        displayDisconnectOrderWorkItem?.cancel()
         if Thread.isMainThread {
             SpaceHelper.stopMonitoring()
         } else {
@@ -314,6 +323,7 @@ class SpaceManager: ObservableObject {
         isSystemSleeping = true
         wakeRecoveryWorkItem?.cancel()
         wakeRecoveryWorkItem = nil
+        cancelDisplayDisconnectOrderWork()
         cancelPendingMonitorSpaceChange()
         cancelSpaceChangeRetry()
         stopPeriodicSpaceLayoutCheck()
@@ -342,6 +352,7 @@ class SpaceManager: ObservableObject {
             } onAuthoritativeChange: { [weak self] spacesByDisplay in
                 self?.handleAuthoritativeSpaceChange(spacesByDisplay)
             }
+            self.prepareDisplayDisconnectSnapshotForTopologyChange()
             self.refreshConnectedDisplays()
             self.startPeriodicSpaceLayoutCheck()
             self.refreshSpaceState()
@@ -378,6 +389,8 @@ class SpaceManager: ObservableObject {
             )
             return
         }
+
+        prepareDisplayDisconnectSnapshotForTopologyChange()
 
         print("SpaceManager: Screen parameters changed. Waiting for display topology to settle...")
         screenParametersWorkItem?.cancel()

@@ -332,6 +332,8 @@ extension SpaceManager {
                 saveData()
             }
 
+            observeDisplayDisconnectOrder(newSpaceList)
+
             if self.autoRearrangeFullscreenSpaces,
                let sourceSpace = self.spaceNameDict.first(where: { $0.id == previousUUID && !$0.isFullscreen }) {
                 for fullscreenSpace in newlyCreatedFullscreenSpaces where fullscreenSpace.displayID == sourceSpace.displayID {

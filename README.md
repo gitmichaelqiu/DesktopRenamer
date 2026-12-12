@@ -102,6 +102,10 @@ You can switch on/off the API in Settings → General → Advanced.
 
 In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.
 
+## Desktop order after display disconnect
+
+When a display is connected, DesktopRenamer remembers the current desktop order. If macOS changes that order when the display is disconnected, DesktopRenamer restores it after the original display setup returns.
+
 ## 🤝 Companion Apps
 
 <img src="https://github.com/gitmichaelqiu/SpaceSwitcher/blob/main/SpaceSwitcher/Resources/SpaceSwitcherIcon_Default.png?raw=true" width="120"/>
