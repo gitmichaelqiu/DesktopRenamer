@@ -142,14 +142,6 @@ struct SwitchSettingsView: View {
                         step: 1.0,
                         valueString: { String(format: "%.0f px", $0) }
                     )
-
-                    Divider()
-
-                    SettingsRow("Automatically return to original space") {
-                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
                 }
 
                 SettingsSection(nil) {

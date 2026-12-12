@@ -2,6 +2,7 @@ import SwiftUI
 
 @MainActor
 struct LauncherSettingsView: View {
+    @EnvironmentObject var spaceManager: SpaceManager
     @ObservedObject var viewModel = LauncherWindowController.shared.viewModel
     @StateObject private var permissionManager = PermissionManager.shared
     @EnvironmentObject var navigationState: SettingsNavigationState
@@ -13,6 +14,17 @@ struct LauncherSettingsView: View {
                 SettingsSection("Launcher Settings") {
                     SettingsRow("Use a separate window management launcher") {
                         Toggle("", isOn: $viewModel.showWindowsWhenLauncherOpens)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+
+                    Divider()
+
+                    SettingsRow(
+                        "Return to original spaces after window actions",
+                        helperText: "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching."
+                    ) {
+                        Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
                             .toggleStyle(.switch)
                             .labelsHidden()
                     }
