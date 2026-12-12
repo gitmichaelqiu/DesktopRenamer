@@ -522,16 +522,6 @@
         }
       }
     },
-    "Automatically return to original space" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动返回原桌面"
-          }
-        }
-      }
-    },
     "Back" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3324,6 +3314,9 @@
         }
       }
     },
+    "Return to original spaces after window actions" : {
+
+    },
     "Review" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5325,6 +5318,9 @@
           }
         }
       }
+    },
+    "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching." : {
+
     },
     "When opening an app switches spaces, return its window to the original space." : {
       "localizations" : {
