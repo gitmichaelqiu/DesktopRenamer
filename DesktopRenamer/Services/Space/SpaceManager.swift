@@ -1,12 +1,8 @@
 import Foundation
 import AppKit
 import SwiftUI
-import WidgetKit
 
 class SpaceManager: ObservableObject {
-    // App group ID for sharing data with the widget extension
-    static let appGroupId = "group.com.michaelqiu.DesktopRenamer"
-    
     static let spacesKey = "com.michaelqiu.desktoprenamer.spaces"
     static let nameCacheKey = "com.michaelqiu.desktoprenamer.namecache"
     static let indexCacheKey = "com.michaelqiu.desktoprenamer.indexcache"
@@ -47,9 +43,6 @@ class SpaceManager: ObservableObject {
     
     @Published var currentNcCount: Int = 0
     @Published var currentIsDesktop: Bool = false
-    
-    // Widget Debouncer
-    var widgetUpdateWorkItem: DispatchWorkItem?
     
     // Stabilization state for system wake events
     var lastWakeTime: Date = .distantPast
@@ -229,8 +222,6 @@ class SpaceManager: ObservableObject {
         
         refreshConnectedDisplays()
         startPeriodicSpaceLayoutCheck()
-        // Publish the initial widget snapshot after the first live-space scan.
-        // The widget can be requested before any user-driven space change.
         refreshSpaceState()
     }
     

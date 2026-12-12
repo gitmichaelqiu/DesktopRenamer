@@ -2,7 +2,6 @@
 set -euo pipefail
 
 LEGACY_BUNDLE_IDENTIFIER="com.michaelqiu.DesktopRenamer"
-LEGACY_WIDGET_BUNDLE_IDENTIFIER="com.michaelqiu.DesktopRenamer.DesktopRenamerWidget"
 DEFAULT_STAGING_PATH="/Applications/DesktopRenamer-Migration.app"
 DEFAULT_OUTPUT_DIRECTORY="tmp/DesktopRenamer-bridge-release"
 
@@ -282,10 +281,8 @@ APP_INFO_PLIST="$BRIDGE_APP_PATH/Contents/Info.plist"
 [[ "$(read_plist_value "$APP_INFO_PLIST" DesktopRenamerReleaseTag)" == "$RELEASE_TAG" ]] \
     || die "bridge app release tag does not match the build input"
 
-WIDGET_INFO_PLIST="$BRIDGE_APP_PATH/Contents/PlugIns/DesktopRenamerWidgetExtension.appex/Contents/Info.plist"
-[[ -f "$WIDGET_INFO_PLIST" ]] || die "bridge archive did not contain its widget extension"
-[[ "$(read_plist_value "$WIDGET_INFO_PLIST" CFBundleIdentifier)" == "$LEGACY_WIDGET_BUNDLE_IDENTIFIER" ]] \
-    || die "bridge widget has the wrong bundle identifier"
+WIDGET_APP="$BRIDGE_APP_PATH/Contents/PlugIns/DesktopRenamerWidgetExtension.appex"
+[[ ! -e "$WIDGET_APP" ]] || die "bridge app unexpectedly contains the removed widget extension"
 
 if ! codesign --verify --deep --strict "$BRIDGE_APP_PATH" >/dev/null 2>&1; then
     if ((MANUAL_APPROVAL == 1)); then

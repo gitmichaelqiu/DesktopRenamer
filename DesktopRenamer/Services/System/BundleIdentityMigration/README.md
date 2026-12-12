@@ -7,7 +7,6 @@ the application manually:
 | Component | Legacy identifier | Current identifier |
 | --- | --- | --- |
 | Application | `com.michaelqiu.DesktopRenamer` | `dev.mqiu.DesktopRenamer` |
-| Widget | `com.michaelqiu.DesktopRenamer.DesktopRenamerWidget` | `dev.mqiu.DesktopRenamer.DesktopRenamerWidget` |
 
 The migration is implemented as a one-time legacy bridge. Normal builds using
 `dev.mqiu.DesktopRenamer` do not enter the bridge flow.
@@ -93,8 +92,8 @@ Scripts/build-migration-package.sh \
 ```
 
 `--version` is the app build number (`CFBundleVersion`), not the marketing
-version. The script verifies the app and widget identifiers, verifies the
-shared Sparkle feed, creates the `.pkg`, and prints the SHA-256 checksum.
+version. The script verifies the app identifier and shared Sparkle feed,
+creates the `.pkg`, and prints the SHA-256 checksum.
 With Developer ID mode, it also signs, notarizes, and staples the package.
 
 Upload the resulting package to its final HTTPS URL before building the
@@ -120,8 +119,8 @@ Scripts/build-bridge-release.sh \
 ```
 
 This uses the `DesktopRenamerBridge` scheme and the `Bridge` configuration.
-The resulting app retains the legacy application and widget identifiers so
-Sparkle can update existing installations.
+The resulting app retains the legacy application identifier so Sparkle can
+update existing installations.
 
 ### 3. Verify before publishing
 

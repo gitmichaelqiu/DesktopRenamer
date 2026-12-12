@@ -3,6 +3,20 @@
     <channel>
         <title>DesktopRenamer</title>
         <item>
+            <title>1.17.2</title>
+            <pubDate>Sat, 12 Dec 2026 11:10:18 +0800</pubDate>
+            <sparkle:fullReleaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.17.2</sparkle:fullReleaseNotesLink>
+            <sparkle:channel>dev-mqiu</sparkle:channel>
+            <desktoprenamer:targetBundleIdentifier>dev.mqiu.DesktopRenamer</desktoprenamer:targetBundleIdentifier>
+            <sparkle:version>48</sparkle:version>
+            <sparkle:shortVersionString>1.17.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.17.2/DesktopRenamer.1.17.2.dmg" length="64504464" type="application/octet-stream" sparkle:edSignature="3htpnHN9Wk7PwQTjWd+M7+Lm6KGUeUBfvojMdwDvUGqajpBpcdfuU00fcCYnPE4Vk+pkb6soP7/TkdYedcGwAw=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/gitmichaelqiu/DesktopRenamer/releases/download/v1.17.2/DesktopRenamer48-47.delta" sparkle:deltaFrom="47" length="861778" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976448" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="DCBACK+tIn7KHI/X9jlVEXbmn8sWy1HxqeXiTDT94ZqT9PKjfieDNrQLSBFMvQ2c4vaErfTxWCpu4tHYt+CeDQ=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>1.17.1</title>
             <pubDate>Tue, 08 Dec 2026 17:25:26 +0800</pubDate>
             <sparkle:fullReleaseNotesLink>https://github.com/gitmichaelqiu/DesktopRenamer/releases/tag/v1.17.1</sparkle:fullReleaseNotesLink>

@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import SwiftUI
-import WidgetKit
 
 extension SpaceManager {
 
@@ -45,7 +44,6 @@ extension SpaceManager {
             self.indexCache.removeAll()
             self.saveData()
             self.refreshSpaceState()
-            self.scheduleWidgetUpdate()
         }
     }
     
@@ -83,7 +81,6 @@ extension SpaceManager {
                 }
             }
             saveData()
-            scheduleWidgetUpdate()
         }
     }
     

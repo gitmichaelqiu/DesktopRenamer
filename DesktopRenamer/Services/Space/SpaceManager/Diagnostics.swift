@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import SwiftUI
-import WidgetKit
 
 extension SpaceManager {
 
