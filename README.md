@@ -1,4 +1,4 @@
-<!-- v1.6.1 -->
+<!-- v1.17.0 -->
 
 <h1 align="center">
   <img src="./DesktopRenamer/Resources/DesktopRenamerIcon_Default.png" width="25%" alt=""/>  
@@ -6,30 +6,30 @@
   <p align="center">DesktopRenamer</p>
 </h1>
 <h3>
-<p align="center"><i>Renamer Your Experiences</i></p>
+<p align="center"><i>Rename Your Experiences</i></p>
 </h3>
 
 <table align="center" border="0" cellpadding="0" cellspacing="0">
   <tr>
     <td align="center">
-      <img src="./DesktopRenamer/Resources/Demo/DesktopRenamer_v1-6-0_Rename.png" width="300"/><br>
+      <img src="./DesktopRenamer/Resources/Demo/Images/DesktopRenamer_v1-6-0_Rename.png" width="300"/><br>
       <i>Rename desktop label in menubar</i>
     </td>
     <td align="center">
-      <img src="./DesktopRenamer/Resources/Demo/DesktopRenamer_v1-6-0_MCPreview.png" width="300"/><br>
+      <img src="./DesktopRenamer/Resources/Demo/Images/DesktopRenamer_v1-6-0_MCPreview.png" width="300"/><br>
       <i>Check the names in Mission Control</i>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="./DesktopRenamer/Resources/Demo/DesktopRenamer_v1-6-0_SLW.png" width="300"/><br>
+      <img src="./DesktopRenamer/Resources/Demo/Images/DesktopRenamer_v1-6-0_SLW.png" width="300"/><br>
       <i>Liquid Glass design</i>
     </td>
     <td align="center">
-      <img src="./DesktopRenamer/Resources/Demo/DesktopRenamer_v1-5-0_API.png" width="500"/><br>
+      <img src="./DesktopRenamer/Resources/Demo/Images/DesktopRenamer_v1-5-0_API.png" width="500"/><br>
       <i>
         Open
-        <a href="https://github.com/gitmichaelqiu/DesktopRenamer/wiki/DesktopRenamer-API-Guide">
+        <a href="https://docs.desktoprenamer.mqiu.dev/">
         <b>SpaceAPI</b>
         </a>
         to other apps
@@ -38,31 +38,69 @@
   </tr>
 </table>
 
+https://github.com/user-attachments/assets/2f1ad8b6-c003-4086-ae88-b0ed87ee4dd1
+
+https://github.com/user-attachments/assets/14342066-9e8b-4f76-8633-caf45aca1893
+
+<p align="center">
+  <video src="./DesktopRenamer/Resources/Demo/Videos/RaycastBatchMove.mp4" width="100%" controls></video>
+</p>
+
+Switch desktops faster with ProMotion.
+
 **DesktopRenamer** is a macOS menubar app that shows your **customized** name of the current desktop.
 
 ## 📦 Installation
 
-You do **NOT** have to disable *SIP* or things like that. Your macOS must be at least **macOS 13.0 Ventura**. All you need to do is:
+### Direct Download
+
+You do **NOT** have to disable *SIP*. Your macOS must be at least **macOS 13.0 Ventura**.
 
 1. Download the package from [Releases](https://github.com/gitmichaelqiu/DesktopRenamer/releases/)
 2. Drag the app to the *Applications* folder
 3. All set!
 
+### Homebrew
+
+You can also choose to download it from Homebrew:
+
+```bash
+brew install --cask gitmichaelqiu/tap/desktoprenamer
+```
+
+### Open App
+
 Because I do **NOT** have an Apple developer account for the app releases, you may receive alerts such as "Developer is not verified".
 
 To resolve this, go to System Settings → the bottom of Privacy & Security → Open DesktopRenamer.
 
-## 🛜 API
+### Raycast Extension
 
-This app provides an API to acquire space ID and names.
+<a href="https://www.raycast.com/michael_qiu/desktoprenamer" title="Install desktoprenamer Raycast Extension"><img src="https://www.raycast.com/michael_qiu/desktoprenamer/install_button@2x.png?v=1.1" height="64" style="height: 64px;" alt="" /></a>
 
-Check [Developer API Guide](https://github.com/gitmichaelqiu/DesktopRenamer/wiki/DesktopRenamer-API-Guide) for details.
+### Troubleshooting
 
-You can switch on/off the API in Settings → Advanced.
+> [!NOTE]
+> If this still does not work for you and you encounter issue of "DesktopRenamer can't be opened", please open your terminal and execute this line:
+>
+> ```bash
+> codesign --force -s - /Applications/DesktopRenamer.app
+> ```
+>
+> Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
+
+## 🛜 API & Apple Script
+
+DesktopRenamer provides multiple ways to interact with it:
+
+- [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) documents persistent DesktopRenamer space IDs and ManagedSpaceID migration compatibility; see the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes.
+- The SpaceAPI version is available through AppleScript (`get api version`) and SpaceAPI responses, independently of the app version.
+
+You can switch on/off the API in Settings → General → Advanced.
 
 ## 🤝 Companion Apps
 
-<img src="./DesktopRenamer/Resources/SpaceSwitcherIcon_Default.png" width="120"/>
+<img src="https://github.com/gitmichaelqiu/SpaceSwitcher/blob/main/SpaceSwitcher/Resources/SpaceSwitcherIcon_Default.png?raw=true" width="120"/>
 
 [SpaceSwitcher](https://github.com/gitmichaelqiu/SpaceSwitcher) allows you to control which app and set of dock to display in each space.
 
@@ -70,12 +108,27 @@ You can switch on/off the API in Settings → Advanced.
 
 You are welcome to create issues/suggestions in [GitHub Issues](https://github.com/gitmichaelqiu/DesktopRenamer/issues).
 
-For the issue that all of the spaces are marked as "Fullscreen", please check the [Troubleshoot](./Troubleshoot.md).
+If you are curious what I am doing on the project, go to the Issues page. The pinned issues are what I am focusing.
 
-If you have encountered any other bugs, please generate a bug report in DesktopRenamer Settings → General. This will help a lot for analyzing the bugs!
+## 🙏 Acknowlegements
+
+This app uses the following packages:
+
+- [HotKey by @soffes](https://github.com/soffes/HotKey)
+- [Sparkle by @sparkle-project](https://github.com/sparkle-project/Sparkle)
+
+Many thanks to all of these wonderful developers!
+
+See [Acknowledgements.pdf](https://github.com/gitmichaelqiu/DesktopRenamer/blob/main/DesktopRenamer/Resources/Acknowledgements/Acknowledgements.pdf) for licenses.
 
 ## ⭐ Support This Project
 
 You can simply click on the **Star** to support this project for free. Thank you for your support!
 
-[![Star History Chart](https://api.star-history.com/svg?repos=gitmichaelqiu/DesktopRenamer&type=date&legend=top-left)](https://www.star-history.com/#gitmichaelqiu/DesktopRenamer&type=date&legend=top-left)
+<a href="https://www.star-history.com/?type=date&legend=top-left&repos=gitmichaelqiu%2FDesktopRenamer">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=gitmichaelqiu/DesktopRenamer&type=date&theme=dark&legend=top-left&sealed_token=SlB6XMb-xB5ZOuVg9ffHN1FHBtXnXz1t6JNcX-1URygva-p2fIbnMbgA-HxOkgEk9xgjwidgyfFYFHyOv1G3KJ6Gswr_zuFvlomB2RMgNWLgKJiGxVw4mw" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=gitmichaelqiu/DesktopRenamer&type=date&legend=top-left&sealed_token=SlB6XMb-xB5ZOuVg9ffHN1FHBtXnXz1t6JNcX-1URygva-p2fIbnMbgA-HxOkgEk9xgjwidgyfFYFHyOv1G3KJ6Gswr_zuFvlomB2RMgNWLgKJiGxVw4mw" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=gitmichaelqiu/DesktopRenamer&type=date&legend=top-left&sealed_token=SlB6XMb-xB5ZOuVg9ffHN1FHBtXnXz1t6JNcX-1URygva-p2fIbnMbgA-HxOkgEk9xgjwidgyfFYFHyOv1G3KJ6Gswr_zuFvlomB2RMgNWLgKJiGxVw4mw" />
+ </picture>
+</a>

@@ -1,0 +1,484 @@
+import Foundation
+import AppKit
+import SwiftUI
+
+class LauncherNSPanel: NSPanel {
+    weak var focusedTextField: FocusTextField?
+    weak var launcherTextField: FocusTextField?
+    weak var submenuTextField: FocusTextField?
+    weak var spaceBarTextField: FocusTextField?
+
+    override var canBecomeKey: Bool {
+        return true
+    }
+    
+    override var canBecomeMain: Bool {
+        return true
+    }
+}
+
+class LauncherWindowController: NSWindowController, NSWindowDelegate {
+    static let shared = LauncherWindowController()
+
+    private static let submenuNavigationKeyCodes: Set<UInt16> = [
+        36,  // Return
+        48,  // Tab
+        53,  // Escape
+        76,  // Keypad Enter
+        123, // Left arrow
+        124, // Right arrow
+        125, // Down arrow
+        126, // Up arrow
+    ]
+
+    private static let launcherNumberByKeyCode: [UInt16: Int] = [
+        18: 1, 19: 2, 20: 3, 21: 4, 23: 5,
+        22: 6, 26: 7, 28: 8, 25: 9,
+    ]
+    private static let launcherRowNumberKeyCodes: Set<UInt16> = Set(launcherNumberByKeyCode.keys)
+    
+    let viewModel = LauncherViewModel()
+    
+    private var flagsChangedMonitor: Any?
+    private var keyDownMonitor: Any?
+    private var isHiding = false
+    
+    init() {
+        let panel = LauncherNSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 750, height: 475),
+            styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        
+        panel.isMovableByWindowBackground = false
+        panel.isReleasedWhenClosed = false
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = false
+        panel.acceptsMouseMovedEvents = true
+        // The launcher follows the Space that is active when it is presented.
+        // It must not remain attached to the Space where the panel was first
+        // created, because activating it there can switch the user's Space.
+        panel.collectionBehavior = [
+            .moveToActiveSpace,
+            .fullScreenAuxiliary,
+            .ignoresCycle,
+        ]
+        
+        super.init(window: panel)
+        panel.delegate = self
+        
+        // Setup SwiftUI View
+        self.viewModel.onClose = { [weak self] in
+            self?.hide()
+        }
+        
+        let launcherView = LauncherView(viewModel: self.viewModel)
+        let hostingView = NSHostingView(rootView: launcherView)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 750, height: 475)
+        hostingView.wantsLayer = true
+        hostingView.layer?.cornerRadius = 26
+        hostingView.layer?.masksToBounds = true
+        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        hostingView.sizingOptions = []
+        
+        panel.contentView = hostingView
+        panel.contentView?.wantsLayer = true
+        panel.contentView?.layer?.backgroundColor = NSColor.clear.cgColor
+        
+        flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard let self = self else { return event }
+            let hasCommand = event.modifierFlags.contains(.command)
+
+            self.viewModel.updateCommandModifier(isPressed: hasCommand)
+            return event
+        }
+
+        keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self,
+                  let panel = self.window as? LauncherNSPanel,
+                  panel.isKeyWindow
+            else {
+                return event
+            }
+
+            if self.handleLauncherShortcut(event) {
+                return nil
+            }
+
+            if self.viewModel.handleCommandKActionShortcut(event) {
+                return nil
+            }
+
+            let focusedTextField = panel.focusedTextField
+            let focusedFieldIsActive = focusedTextField?.window === panel &&
+                (panel.firstResponder === focusedTextField || panel.firstResponder === focusedTextField?.currentEditor())
+            let submenuFieldIsFocused = focusedFieldIsActive && focusedTextField?.isSubmenuField == true
+
+            if self.viewModel.isSubmenuOpen,
+               !submenuFieldIsFocused,
+               event.keyCode == 48 {
+                self.viewModel.requestSubmenuFieldFocus()
+                return nil
+            }
+
+            if !focusedFieldIsActive, event.keyCode == 48 {
+                if self.viewModel.isSubmenuOpen {
+                    self.viewModel.requestSubmenuFieldFocus()
+                } else if self.viewModel.activeCommand == nil {
+                    self.viewModel.handleTabKey()
+                }
+                return nil
+            }
+
+            if self.viewModel.isSubmenuOpen,
+               !submenuFieldIsFocused,
+               !Self.submenuNavigationKeyCodes.contains(event.keyCode) {
+                return nil
+            }
+
+            guard let focusedTextField,
+                  focusedFieldIsActive
+            else {
+                if let preferredTextField = self.preferredTextField(for: panel) {
+                    if preferredTextField.makeFirstResponderAndHandleKeyEvent(event, in: panel) {
+                        return nil
+                    }
+                }
+                self.viewModel.requestCurrentFieldFocus()
+                return event
+            }
+
+            return focusedTextField.handleKeyEquivalent(event) ? nil : event
+        }
+    }
+
+    private func preferredTextField(for panel: LauncherNSPanel) -> FocusTextField? {
+        let textField: FocusTextField?
+        if viewModel.isSubmenuOpen {
+            textField = panel.submenuTextField
+        } else if viewModel.isBottomBarFocused {
+            textField = panel.spaceBarTextField
+        } else {
+            textField = panel.launcherTextField
+        }
+
+        guard let textField, textField.window === panel else { return nil }
+        return textField
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        if let monitor = flagsChangedMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+        if let monitor = keyDownMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+    }
+    
+    func show() {
+        guard let panel = window as? LauncherNSPanel else { return }
+        let traceID = SpaceHelper.debugTraceID()
+        SpaceHelper.debugTrace(
+            traceID,
+            "launcher show begin visible=\(panel.isVisible), key=\(panel.isKeyWindow), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: panel.windowNumber).sorted()), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), collectionBehavior=\(panel.collectionBehavior.rawValue)"
+        )
+        
+        // Capture previously active window before we activate the launcher and take focus
+        viewModel.previouslyActiveWindow = SpaceHelper.getActiveWindowInfo()
+        
+        // Center on screen with cursor
+        centerOnActiveScreen()
+        // Reset state
+        viewModel.resetForPresentation()
+        viewModel.prepareDisplayContextForPresentation(cursorDisplayID: SpaceHelper.getCursorDisplayID())
+        if viewModel.showWindowsWhenLauncherOpens,
+           let windowsCommand = viewModel.allCommands.first(where: { $0.type == .listWindows }) {
+            viewModel.activeCommand = windowsCommand
+        }
+        
+        // A nonactivating panel can become key for text input without making
+        // DesktopRenamer the active application. Activating the app here can
+        // make WindowServer select the Space where this panel was last shown.
+        panel.makeKeyAndOrderFront(nil)
+        SpaceHelper.debugTrace(
+            traceID,
+            "launcher show end visible=\(panel.isVisible), key=\(panel.isKeyWindow), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: panel.windowNumber).sorted()), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+        )
+        
+        // Post a notification to force focus
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self,
+                  self.window?.isVisible == true,
+                  !self.viewModel.isBottomBarFocused,
+                  !self.viewModel.isSubmenuOpen else { return }
+            self.viewModel.requestLauncherFieldFocus()
+        }
+    }
+    
+    func hide() {
+        guard !isHiding else { return }
+        isHiding = true
+        defer { isHiding = false }
+
+        let traceID = SpaceHelper.debugTraceID()
+        let panel = window
+        SpaceHelper.debugTrace(
+            traceID,
+            "launcher hide begin visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+        )
+        window?.orderOut(nil)
+        viewModel.resetForPresentation()
+        viewModel.updateCommandModifier(isPressed: false)
+        viewModel.previouslyActiveWindow = nil
+        SpaceHelper.debugTrace(
+            traceID,
+            "launcher hide end visible=\(panel?.isVisible ?? false), key=\(panel?.isKeyWindow ?? false), windowSpaces=\(panel.map { SpaceHelper.getWindowCurrentSpaces(windowID: $0.windowNumber).sorted() } ?? []), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+        )
+    }
+
+    private func handleLauncherShortcut(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown else { return false }
+
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let isCommandKShortcut = event.keyCode == 40 || characters == "k"
+        let isSpaceBarFocused = viewModel.isBottomBarFocused || isSpaceBarTextFieldFirstResponder
+
+        if event.keyCode == 43,
+           modifiers.contains(.command),
+           !modifiers.contains(.option),
+           !modifiers.contains(.control) {
+            hide()
+            AppDelegate.shared.statusBarController?.openSettingsWindow(
+                tab: modifiers.contains(.shift) ? .launcher : .general
+            )
+            return true
+        }
+
+        let isCommandOnlyShortcut = modifiers.contains(.command) &&
+            modifiers.subtracting([.command, .numericPad, .function]).isEmpty
+
+        if isSpaceBarFocused,
+           !viewModel.isSubmenuOpen,
+           modifiers.contains(.command),
+           modifiers.subtracting([.command, .option, .numericPad, .function]).isEmpty,
+           let number = Self.launcherShortcutNumber(for: event) {
+            viewModel.executeSpaceBarNumberShortcut(
+                number,
+                movesWindow: modifiers.contains(.option)
+            )
+            return true
+        }
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, isCommandKShortcut {
+            if viewModel.isCommandKPanelOpen {
+                viewModel.commandKTargetWindow = nil
+                viewModel.commandKTargetSpace = nil
+                return true
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.showSelectedSpaceBarActions()
+            return true
+        }
+
+        if isSpaceBarFocused, isCommandOnlyShortcut, characters == "r" {
+            if viewModel.commandKTargetSpace != nil {
+                return false
+            }
+
+            guard !viewModel.isSubmenuOpen else { return true }
+            viewModel.renameSelectedSpaceBarSpace()
+            return true
+        }
+
+        // The space bar owns its own keyboard interactions. Consume launcher
+        // action shortcuts here before they can reach launcher action handlers.
+        if isSpaceBarFocused, shouldIgnoreLauncherShortcutWhileSpaceBarFocused(event) {
+            return true
+        }
+
+        if isCommandKShortcut,
+           modifiers.contains(.command),
+           modifiers.contains(.shift),
+           modifiers.subtracting([.command, .shift, .numericPad, .function]).isEmpty,
+           (viewModel.activeCommand == nil || viewModel.activeCommand?.type == .listWindows ||
+            viewModel.isLauncherOptionsMenuOpen),
+           viewModel.stagingWindow == nil {
+            viewModel.toggleLauncherOptionsMenu()
+            return true
+        }
+
+        let isSpaceRearrangementShortcut = viewModel.activeCommand?.type == .switchToDesktop &&
+            !viewModel.isSubmenuOpen &&
+            !modifiers.contains(.option) && !modifiers.contains(.control) &&
+            modifiers.contains(.command) && modifiers.contains(.shift) &&
+            (event.keyCode == 126 || event.keyCode == 125)
+
+        if isSpaceRearrangementShortcut {
+            viewModel.rearrangeSelectedDesktop(direction: event.keyCode == 126 ? .up : .down)
+            return true
+        }
+
+        guard !viewModel.isLauncherBusy else { return true }
+
+        guard modifiers.contains(.command),
+              modifiers.subtracting([.command, .numericPad, .function]).isEmpty else {
+            return false
+        }
+
+        if isCommandKShortcut {
+            if viewModel.isLauncherOptionsMenuOpen {
+                guard (viewModel.activeCommand?.type == .batchMoveWindows ||
+                       viewModel.activeCommand?.type == .listWindows ||
+                       viewModel.activeCommand?.type == .switchToDesktop),
+                      viewModel.stagingWindow == nil else {
+                    return true
+                }
+
+                viewModel.isLauncherOptionsMenuOpen = false
+                viewModel.showCommandKPanel()
+                return true
+            }
+
+            if viewModel.isCommandKPanelOpen {
+                viewModel.commandKTargetWindow = nil
+                viewModel.commandKTargetSpace = nil
+                return true
+            }
+
+            guard (viewModel.activeCommand?.type == .batchMoveWindows ||
+                   viewModel.activeCommand?.type == .listWindows ||
+                   viewModel.activeCommand?.type == .switchToDesktop),
+                  viewModel.stagingWindow == nil,
+                  !viewModel.isSubmenuOpen else {
+                return false
+            }
+            viewModel.showCommandKPanel()
+            return true
+        }
+
+        guard let number = Self.launcherShortcutNumber(for: event),
+              (1...9).contains(number) else {
+            return false
+        }
+
+        if viewModel.isCommandKPanelOpen {
+            let index = number - 1
+            guard viewModel.commandKActions.indices.contains(index) else { return true }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeCommandKAction()
+        } else if viewModel.isLauncherOptionsMenuOpen {
+            let index = number - 1
+            guard viewModel.filteredLauncherOptions.indices.contains(index) else { return true }
+            viewModel.commandKSelectedIndex = index
+            viewModel.executeLauncherOptionsSelection(at: index)
+        } else if viewModel.isSpaceMenuOpen {
+            let index = number - 1
+            guard viewModel.spaceMenuSpaces.indices.contains(index) else { return true }
+            viewModel.spaceMenuSelectedIndex = index
+            viewModel.executeSpaceMenuSelection()
+        } else {
+            viewModel.executeNthRowAction(number - 1)
+        }
+        return true
+    }
+
+    private static func launcherShortcutNumber(for event: NSEvent) -> Int? {
+        if let number = launcherNumberByKeyCode[event.keyCode] {
+            return number
+        }
+
+        guard let characters = event.charactersIgnoringModifiers,
+              characters.count == 1,
+              let number = Int(characters),
+              (1...9).contains(number) else {
+            return nil
+        }
+        return number
+    }
+
+    private var isSpaceBarTextFieldFirstResponder: Bool {
+        guard let panel = window as? LauncherNSPanel,
+              let textField = panel.spaceBarTextField,
+              textField.window === panel else {
+            return false
+        }
+
+        return panel.firstResponder === textField ||
+            panel.firstResponder === textField.currentEditor()
+    }
+
+    private func shouldIgnoreLauncherShortcutWhileSpaceBarFocused(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        let hasCommand = modifiers.contains(.command)
+        let hasShift = modifiers.contains(.shift)
+        let hasOption = modifiers.contains(.option)
+        let hasControl = modifiers.contains(.control)
+
+        if hasCommand && !hasOption && !hasControl {
+            let isCommandNumber = Self.launcherRowNumberKeyCodes.contains(event.keyCode) ||
+                (characters.count == 1 && Int(characters).map { (1...9).contains($0) } == true)
+            let canTargetSpaceActions = viewModel.commandKTargetSpace != nil ||
+                (viewModel.isBottomBarFocused && !viewModel.isSubmenuOpen)
+            let spaceRearrangementKeyCodes = viewModel.isBottomBarFocused ? [123, 124] : [125, 126]
+            let isSpaceActionShortcut = canTargetSpaceActions &&
+                ((["l", "z", "r"].contains(characters) && !hasShift) ||
+                 (hasShift && spaceRearrangementKeyCodes.contains(Int(event.keyCode))))
+            let isWindowOrMenuAction = ["k", "t", "l", "r"].contains(characters) && !isSpaceActionShortcut
+            let isSpaceRearrangement = hasShift && [123, 124, 125, 126].contains(Int(event.keyCode)) &&
+                !isSpaceActionShortcut
+
+            if isCommandNumber || isWindowOrMenuAction || isSpaceRearrangement {
+                return true
+            }
+        }
+
+        let hasOnlyControlAndShift = hasControl && hasShift && !hasCommand && !hasOption &&
+            modifiers.subtracting([.control, .shift, .numericPad, .function]).isEmpty
+        return hasOnlyControlAndShift && ["w", "m", "r", "f", "h", "q"].contains(characters)
+    }
+    
+    func toggle() {
+        if window?.isVisible == true {
+            hide()
+        } else {
+            show()
+        }
+    }
+    
+    private func centerOnActiveScreen() {
+        guard let panel = window else { return }
+        
+        // Find screen with cursor
+        let cursorPoint = NSEvent.mouseLocation
+        let screens = NSScreen.screens
+        let mouseScreen = screens.first(where: { NSMouseInRect(cursorPoint, $0.frame, false) }) ?? NSScreen.main ?? screens.first
+        
+        guard let screen = mouseScreen else { return }
+        
+        let screenFrame = screen.visibleFrame
+        let windowFrame = panel.frame
+        
+        let x = screenFrame.origin.x + (screenFrame.width - windowFrame.width) / 2
+        // Spotlight placement: 65% up the screen height
+        let y = screenFrame.origin.y + (screenFrame.height - windowFrame.height) * 0.65
+        
+        panel.setFrameOrigin(NSPoint(x: x, y: y))
+    }
+    
+    // NSWindowDelegate method: Auto-hide when focus is lost
+    func windowDidResignKey(_ notification: Notification) {
+        hide()
+    }
+}

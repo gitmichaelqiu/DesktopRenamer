@@ -2,15 +2,27 @@ import SwiftUI
 
 struct SpaceEditView: View {
     @ObservedObject var spaceManager: SpaceManager
-    @ObservedObject var labelManager: SpaceLabelManager
+    @EnvironmentObject var navigationState: SettingsNavigationState
+    @Environment(\.isSettingsPreRendering) private var isPreRendering
     
     var body: some View {
         VStack(spacing: 0) {
-            if spaceManager.spaceNameDict.isEmpty {
-                emptyStateView
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    SettingsSection("Space Arrangement") {
+                        SettingsRow(
+                            "Keep full-screen spaces next to source desktop"
+                        ) {
+                            Toggle("", isOn: $spaceManager.autoRearrangeFullscreenSpaces)
+                                .toggleStyle(.switch)
+                                .labelsHidden()
+                        }
+                    }
+
+                    if spaceManager.spaceNameDict.isEmpty {
+                        emptyStateView
+                            .settingsVisibilityTransition()
+                    } else {
                         ForEach(groupedDisplayIDs, id: \.self) { displayID in
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(resolveDisplayName(for: displayID))
@@ -19,27 +31,27 @@ struct SpaceEditView: View {
                                 
                                 spacesStack(for: displayID)
                                     .cornerRadius(8)
-                                    .padding(.bottom, 10)
                             }
+                            .settingsVisibilityTransition()
                         }
                     }
-                    .padding()
-                    .padding(.bottom, 40)
                 }
+                .padding()
+                .padding(.bottom, 40)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: spaceManager.spaceNameDict)
-    }
-    
-    private var sectionBackgroundColor: Color {
-        let nsColor = NSColor(name: nil) { appearance in
-            if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-                return NSColor(calibratedWhite: 0.20, alpha: 1.0)
-            } else {
-                return NSColor(calibratedWhite: 1.00, alpha: 1.0)
+        .settingsVisibilityAnimation(for: spaceManager.spaceNameDict)
+        .onAppear {
+            navigationState.register(title: "Settings.Spaces.Edit.Name", tab: .space, keywords: ["rename", "name", "title", "label", "custom", "edit"])
+            navigationState.register(title: "Settings.Spaces.Edit.Actions", tab: .space, keywords: ["reorder", "arrange", "display", "monitor", "position"])
+        }
+        .onDisappear {
+            if !isPreRendering {
+                navigationState.unregister(title: "Settings.Spaces.Edit.Name", tab: .space)
+                navigationState.unregister(title: "Settings.Spaces.Edit.Actions", tab: .space)
             }
         }
-        return Color(nsColor: nsColor)
+        .environment(\.settingsTab, .space)
     }
     
     private var groupedDisplayIDs: [String] {
@@ -54,30 +66,38 @@ struct SpaceEditView: View {
     }
     
     private func resolveDisplayName(for displayID: String) -> String {
+        // Handle "Main" legacy identifier.
         if displayID == "Main" { return "Main Display" }
-        if displayID.contains("(") && displayID.contains(")") {
-             if let lastParenIndex = displayID.lastIndex(of: "(") {
-                return String(displayID[..<lastParenIndex]).trimmingCharacters(in: .whitespaces)
-            }
-        }
+        
+        // Attempt to match screen by UUID.
         for screen in NSScreen.screens {
             if let screenNumber = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
                 let cgsID = screenNumber.uint32Value
                 if let uuidRef = CGDisplayCreateUUIDFromDisplayID(cgsID) {
                     let uuid = uuidRef.takeRetainedValue()
-                    let uuidString = CFUUIDCreateString(nil, uuid) as String?
-                    if let uuidStr = uuidString, uuidStr.caseInsensitiveCompare(displayID) == .orderedSame {
-                        return screen.localizedName
+                    if let uuidStr = CFUUIDCreateString(nil, uuid) as String? {
+                        // Check if the input is a UUID and it matches this screen
+                        if uuidStr.caseInsensitiveCompare(displayID) == .orderedSame {
+                            return screen.localizedName
+                        }
                     }
                 }
             }
         }
+        
+        // Fallback for legacy "Name (ID)" format.
+        if displayID.contains("(") && displayID.contains(")") {
+             if let lastParenIndex = displayID.lastIndex(of: "(") {
+                return String(displayID[..<lastParenIndex]).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        
         return displayID
     }
     
     private func spaces(for displayID: String) -> [DesktopSpace] {
-        // Filter out fullscreen spaces so they are not editable in settings
-        spaceManager.spaceNameDict
+        // Filter to regular desktops only; fullscreen apps are excluded from manual editing.
+        return spaceManager.spaceNameDict
             .filter { $0.displayID == displayID && !$0.isFullscreen }
             .sorted { $0.num < $1.num }
     }
@@ -85,9 +105,14 @@ struct SpaceEditView: View {
     private func spacesStack(for displayID: String) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
+                Color.clear.frame(width: 16)
                 Text("#").frame(width: 30, alignment: .leading)
-                Text(NSLocalizedString("Settings.Spaces.Edit.Name", comment: "")).frame(maxWidth: .infinity, alignment: .leading)
-                Text(NSLocalizedString("Settings.Spaces.Edit.Actions", comment: "")).frame(width: 60, alignment: .trailing)
+                Text(NSLocalizedString("Settings.Spaces.Edit.Name", comment: ""))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .id("Settings.Spaces.Edit.Name")
+                Text(NSLocalizedString("Settings.Spaces.Edit.Actions", comment: ""))
+                    .frame(width: 40, alignment: .trailing)
+                    .id("Settings.Spaces.Edit.Actions")
             }
             .font(.caption)
             .foregroundColor(.secondary)
@@ -103,28 +128,15 @@ struct SpaceEditView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .padding(10)
+                    .settingsVisibilityTransition()
             } else {
-                ForEach(displaySpaces) { space in
-                    VStack(spacing: 0) {
-                        HStack(spacing: 10) {
-                            spaceNumberView(for: space).frame(width: 30, alignment: .leading)
-                            spaceNameEditor(for: space).frame(maxWidth: .infinity)
-                            actionButtons(for: space, in: displaySpaces).frame(width: 60, alignment: .trailing)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        
-                        if space.id != displaySpaces.last?.id {
-                            Divider().padding(.leading, 12)
-                        }
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
+                spaceRows(displaySpaces)
+                    .settingsVisibilityTransition()
             }
         }
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(sectionBackgroundColor.opacity(0.6))
+                .fill(SettingsSectionStyle.backgroundColor.opacity(0.6))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial))
         )
     }
@@ -150,46 +162,34 @@ struct SpaceEditView: View {
             defaultName(for: space),
             text: Binding(
                 get: { spaceManager.spaceNameDict.first(where: { $0.id == space.id })?.customName ?? space.customName },
-                set: { newValue in updateSpaceName(space, newValue) }
+                set: { newValue in 
+                    let sanitized = newValue.replacingOccurrences(of: "~", with: "")
+                    updateSpaceName(space, sanitized) 
+                }
             )
         )
         .textFieldStyle(.roundedBorder)
     }
     
-    private func actionButtons(for space: DesktopSpace, in displayList: [DesktopSpace]) -> some View {
+    private func actionButtons(for space: DesktopSpace) -> some View {
         HStack(spacing: 4) {
-            moveUpButton(for: space, list: displayList)
-            moveDownButton(for: space, list: displayList)
-            deleteButton(for: space)
+            lockButton(for: space)
         }
         .buttonStyle(.borderless)
     }
-    
-    private func moveUpButton(for space: DesktopSpace, list: [DesktopSpace]) -> some View {
-        let isFirst = list.first?.id == space.id
-        return Button(action: { moveRowUp(space) }) {
-            Image(systemName: "chevron.up").frame(width: 16, height: 16)
+
+    private func lockButton(for space: DesktopSpace) -> some View {
+        let isLocked = spaceManager.lockedSpaceIDs.contains(space.id)
+        return Button(action: {
+            spaceManager.toggleLockSpace(space.id)
+        }) {
+            Image(systemName: isLocked ? "lock.fill" : "lock.open")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(isLocked ? .accentColor : .secondary)
+                .frame(width: 16, height: 16)
         }
-        .disabled(isFirst || spaceManager.detectionMethod == .automatic)
-        .opacity(isFirst || spaceManager.detectionMethod == .automatic ? 0.3 : 1.0)
-    }
-    
-    private func moveDownButton(for space: DesktopSpace, list: [DesktopSpace]) -> some View {
-        let isLast = list.last?.id == space.id
-        return Button(action: { moveRowDown(space) }) {
-            Image(systemName: "chevron.down").frame(width: 16, height: 16)
-        }
-        .disabled(isLast || spaceManager.detectionMethod == .automatic)
-        .opacity(isLast || spaceManager.detectionMethod == .automatic ? 0.3 : 1.0)
-    }
-    
-    private func deleteButton(for space: DesktopSpace) -> some View {
-        Button(action: { deleteRow(space) }) {
-            Image(systemName: "trash").frame(width: 16, height: 16)
-                .foregroundColor(isCurrentSpace(space) ? Color.secondary : .red)
-        }
-        .disabled(isCurrentSpace(space) || spaceManager.detectionMethod == .automatic)
-        .opacity(isCurrentSpace(space) || spaceManager.detectionMethod == .automatic ? 0.3 : 1.0)
+        .disabled(space.isFullscreen)
+        .help(isLocked ? "Unlock space" : "Lock current space")
     }
     
     private func spaceNumberText(for space: DesktopSpace) -> String {
@@ -204,58 +204,95 @@ struct SpaceEditView: View {
         space.id == spaceManager.currentSpaceUUID
     }
     
-    private func moveRowUp(_ space: DesktopSpace) {
-        guard spaceManager.detectionMethod != .automatic else { return }
-        var allSpaces = spaceManager.spaceNameDict
-        let siblings = allSpaces.filter { $0.displayID == space.displayID }.sorted { $0.num < $1.num }
-        guard let currentIndex = siblings.firstIndex(where: { $0.id == space.id }), currentIndex > 0 else { return }
-        let prevSpace = siblings[currentIndex - 1]
-        if let idx1 = allSpaces.firstIndex(where: { $0.id == space.id }), let idx2 = allSpaces.firstIndex(where: { $0.id == prevSpace.id }) {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                let tempNum = allSpaces[idx1].num
-                allSpaces[idx1].num = allSpaces[idx2].num
-                allSpaces[idx2].num = tempNum
-                saveAndRefresh(allSpaces)
-            }
-        }
-    }
-    
-    private func moveRowDown(_ space: DesktopSpace) {
-        guard spaceManager.detectionMethod != .automatic else { return }
-        var allSpaces = spaceManager.spaceNameDict
-        let siblings = allSpaces.filter { $0.displayID == space.displayID }.sorted { $0.num < $1.num }
-        guard let currentIndex = siblings.firstIndex(where: { $0.id == space.id }), currentIndex < siblings.count - 1 else { return }
-        let nextSpace = siblings[currentIndex + 1]
-        if let idx1 = allSpaces.firstIndex(where: { $0.id == space.id }), let idx2 = allSpaces.firstIndex(where: { $0.id == nextSpace.id }) {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                let tempNum = allSpaces[idx1].num
-                allSpaces[idx1].num = allSpaces[idx2].num
-                allSpaces[idx2].num = tempNum
-                saveAndRefresh(allSpaces)
-            }
-        }
-    }
-    
-    private func deleteRow(_ space: DesktopSpace) {
-        guard spaceManager.detectionMethod != .automatic else { return }
-        withAnimation(.easeInOut(duration: 0.2)) {
-            var allSpaces = spaceManager.spaceNameDict
-            allSpaces.removeAll(where: { $0.id == space.id })
-            let displayID = space.displayID
-            var siblings = allSpaces.filter { $0.displayID == displayID }.sorted { $0.num < $1.num }
-            for (index, _) in siblings.enumerated() { siblings[index].num = index + 1 }
-            allSpaces.removeAll(where: { $0.displayID == displayID })
-            allSpaces.append(contentsOf: siblings)
-            saveAndRefresh(allSpaces)
-        }
-    }
     
     private func updateSpaceName(_ space: DesktopSpace, _ newName: String) {
         spaceManager.renameSpace(space.id, to: newName)
     }
-    
-    private func saveAndRefresh(_ newSpaces: [DesktopSpace]) {
-        spaceManager.spaceNameDict = newSpaces
-        spaceManager.saveSpaces()
+
+    private func spaceRows(_ spaces: [DesktopSpace]) -> some View {
+        ReorderableSettingsList(
+            items: spaces,
+            rowContent: { space, context in
+                spaceRow(for: space, isLast: context.isLast)
+            },
+            dragPreview: { space in
+                dragPreview(for: space)
+            },
+            moveBefore: { sourceID, targetID in
+                guard let target = spaces.first(where: { $0.id == targetID }) else { return false }
+                return rearrange(sourceID, before: target, in: spaces)
+            },
+            moveToEnd: { sourceID in
+                rearrangeToEnd(sourceID, in: spaces)
+            }
+        )
+    }
+
+    private func spaceRow(for space: DesktopSpace, isLast: Bool) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 16)
+                    .accessibilityLabel("Drag to rearrange")
+                spaceNumberView(for: space).frame(width: 30, alignment: .leading)
+                spaceNameEditor(for: space).frame(maxWidth: .infinity)
+                actionButtons(for: space).frame(width: 20, alignment: .trailing)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+
+            if !isLast {
+                Divider().padding(.leading, 12)
+            }
+        }
+    }
+
+    private func dragPreview(for space: DesktopSpace) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .frame(width: 16)
+            Text(spaceNumberText(for: space))
+                .font(.system(.body, design: .monospaced))
+                .foregroundColor(.secondary)
+                .frame(width: 30, alignment: .leading)
+            Text(space.customName.isEmpty ? defaultName(for: space) : space.customName)
+                .font(.body)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minWidth: 320, alignment: .leading)
+        .contentShape(.dragPreview, Rectangle())
+    }
+
+    private func rearrange(_ sourceID: String, before target: DesktopSpace, in spaces: [DesktopSpace]) -> Bool {
+        SpaceRearrangementService.shared.rearrange(
+            sourceID: sourceID,
+            before: target.id,
+            orderedSpaceIDs: spaces.map(\.id),
+            displayID: target.displayID
+        ) { result in
+            if case .success = result {
+                spaceManager.refreshSpaceState()
+            }
+        }
+        return true
+    }
+
+    private func rearrangeToEnd(_ sourceID: String, in spaces: [DesktopSpace]) {
+        SpaceRearrangementService.shared.rearrangeToEnd(
+            sourceID: sourceID,
+            orderedSpaceIDs: spaces.map(\.id),
+            displayID: spaces.first?.displayID
+        ) { result in
+            if case .success = result {
+                spaceManager.refreshSpaceState()
+            }
+        }
     }
 }

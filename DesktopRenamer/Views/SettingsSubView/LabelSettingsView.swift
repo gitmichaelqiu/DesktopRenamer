@@ -2,32 +2,53 @@ import SwiftUI
 
 struct LabelSettingsView: View {
     @ObservedObject var labelManager: SpaceLabelManager
-    
+
+    private var isLiquidGlassAvailable: Bool {
+        if #available(macOS 26.0, *) {
+            return true
+        }
+        return false
+    }
+
     var body: some View {
-        ScrollView {
+        SettingsContainer(.labels) {
             VStack(alignment: .leading, spacing: 20) {
-                SettingsSection("Enable Labels") {
-                    SettingsRow("Settings.General.General.ShowLabels") {
-                        Toggle("", isOn: $labelManager.isEnabled)
-                            .labelsHidden()
+                SettingsSection("Preview Labels") {
+                    SettingsRow(
+                        "Show preview labels",
+                        demoVideoName: "MissionControl"
+                    ) {
+                        Toggle("", isOn: $labelManager.showPreviewLabels)
                             .toggleStyle(.switch)
+                            .labelsHidden()
                     }
-                }
-                
-                if labelManager.isEnabled {
-                    SettingsSection("Preview Labels") {
-                        SettingsRow(
-                            "Show preview labels",
-                            helperText: "The large label visible in Mission Control."
-                        ) {
-                            Toggle("", isOn: $labelManager.showPreviewLabels)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                        }
-                        
-                        if labelManager.showPreviewLabels {
+
+                    if labelManager.showPreviewLabels {
+                        SettingsVisibilityGroup {
                             Divider()
-                            
+
+                            SettingsRow(
+                                "Hide when switching spaces",
+                            ) {
+                                Toggle("", isOn: $labelManager.hideWhenSwitching)
+                                    .toggleStyle(.switch)
+                                    .labelsHidden()
+                            }
+
+                            Divider()
+
+                            if isLiquidGlassAvailable {
+                                SettingsRow(
+                                    "Disable Liquid Glass effects",
+                                ) {
+                                    Toggle("", isOn: $labelManager.disablePreviewLiquidGlass)
+                                        .toggleStyle(.switch)
+                                        .labelsHidden()
+                                }
+
+                                Divider()
+                            }
+
                             SliderSettingsRow(
                                 "Font size",
                                 value: $labelManager.previewFontScale,
@@ -36,9 +57,9 @@ struct LabelSettingsView: View {
                                 step: 0.10,
                                 valueString: { String(format: "%.2fx", $0) }
                             )
-                            
+
                             Divider()
-                            
+
                             SliderSettingsRow(
                                 "Window size",
                                 value: $labelManager.previewPaddingScale,
@@ -49,32 +70,45 @@ struct LabelSettingsView: View {
                             )
                         }
                     }
-                    
-                    SettingsSection("Active Space Labels") {
-                        // Main Toggle
-                        SettingsRow(
-                            "Show active space labels",
-                            helperText: "The hidden label that slides into the corner of the active desktop."
-                        ) {
-                            Toggle("", isOn: $labelManager.showActiveLabels)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                        }
-                        
-                        if labelManager.showActiveLabels {
+                }
+
+                SettingsSection("Active Space Labels") {
+                    // Visibility toggle for active space labels.
+                    SettingsRow(
+                        "Show active space labels",
+                        demoVideoName: "ActiveLabel"
+                    ) {
+                        Toggle("", isOn: $labelManager.showActiveLabels)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+
+                    if labelManager.showActiveLabels {
+                        SettingsVisibilityGroup {
                             Divider()
-                            
+
                             SettingsRow(
-                                "Keep visible on desktop",
-                                helperText: "If enabled, the label stays on the desktop instead of hiding.\n\nTip: You can drag the window to the screen edge to shrink it into a 'Picture-in-Picture' mode."
+                                "Keep visible on space",
                             ) {
                                 Toggle("", isOn: $labelManager.showOnDesktop)
                                     .toggleStyle(.switch)
                                     .labelsHidden()
                             }
-                            
-                            Divider()
-                            
+
+                            Divider();
+
+                            if isLiquidGlassAvailable {
+                                SettingsRow(
+                                    "Disable Liquid Glass effects",
+                                ) {
+                                    Toggle("", isOn: $labelManager.disableActiveLiquidGlass)
+                                        .toggleStyle(.switch)
+                                        .labelsHidden()
+                                }
+
+                                Divider()
+                            }
+
                             SliderSettingsRow(
                                 "Font size",
                                 value: $labelManager.activeFontScale,
@@ -83,9 +117,9 @@ struct LabelSettingsView: View {
                                 step: 0.10,
                                 valueString: { String(format: "%.2fx", $0) }
                             )
-                            
+
                             Divider()
-                            
+
                             SliderSettingsRow(
                                 "Window size",
                                 value: $labelManager.activePaddingScale,
@@ -97,11 +131,13 @@ struct LabelSettingsView: View {
                         }
                     }
                 }
+
             }
-            .padding()
-            .animation(.easeInOut(duration: 0.2), value: labelManager.showActiveLabels)
-            .animation(.easeInOut(duration: 0.2), value: labelManager.showPreviewLabels)
-            .animation(.easeInOut(duration: 0.2), value: labelManager.isEnabled)
+            .settingsVisibilityAnimation(for: labelManager.showActiveLabels)
+            .settingsVisibilityAnimation(for: labelManager.showPreviewLabels)
+            .settingsVisibilityAnimation(for: labelManager.disableActiveLiquidGlass)
+            .settingsVisibilityAnimation(for: labelManager.disablePreviewLiquidGlass)
+            .environment(\.settingsTab, .labels)
         }
     }
 }

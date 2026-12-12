@@ -12,6 +12,29 @@
       },
       "shouldTranslate" : false
     },
+    " + Number" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " + 数字"
+          }
+        }
+      }
+    },
+    "—" : {
+      "shouldTranslate" : false
+    },
+    "(No Title)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（无标题）"
+          }
+        }
+      }
+    },
     "#" : {
       "localizations" : {
         "zh-Hans" : {
@@ -23,16 +46,104 @@
       },
       "shouldTranslate" : false
     },
-    "%@" : {
+    "%@ — %@ failed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@"
+            "value" : "%1$@的%2$@操作失败"
           }
         }
-      },
+      }
+    },
+    "%@ · Fullscreen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 全屏"
+          }
+        }
+      }
+    },
+    "%@ · Space %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Space %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 桌面 %2$lld"
+          }
+        }
+      }
+    },
+    "%@ would like to use AppleScript with DesktopRenamer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 想要通过 AppleScript 控制 DesktopRenamer。"
+          }
+        }
+      }
+    },
+    "%@ would like to use SpaceAPI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 想要使用 SpaceAPI。"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
       "shouldTranslate" : false
+    },
+    "%lld events captured." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已捕获%lld个事件。"
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个项目"
+          }
+        }
+      }
+    },
+    "%lld windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个窗口"
+          }
+        }
+      }
     },
     "© %@ Michael Yicheng Qiu" : {
       "localizations" : {
@@ -51,26 +162,6 @@
     "◉" : {
       "shouldTranslate" : false
     },
-    "1. Go through desktops" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1. 遍历桌面"
-          }
-        }
-      }
-    },
-    "2. Go through fullscreen" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2. 遍历全屏"
-          }
-        }
-      }
-    },
     "3 Fingers" : {
       "localizations" : {
         "zh-Hans" : {
@@ -87,6 +178,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "4指"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 天"
+          }
+        }
+      }
+    },
+    "24 hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小时"
+          }
+        }
+      }
+    },
+    "A space rearrangement is already in progress." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面正在重新排列。"
+          }
+        }
+      }
+    },
+    "Access for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的访问权限"
+          }
+        }
+      }
+    },
+    "Access Policy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问策略"
+          }
+        }
+      }
+    },
+    "Accessibility" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能"
+          }
+        }
+      }
+    },
+    "Accessibility permission" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能权限"
+          }
+        }
+      }
+    },
+    "Accessibility permission not granted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能权限未授予"
+          }
+        }
+      }
+    },
+    "Acknowledgements" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "致谢"
+          }
+        }
+      }
+    },
+    "Action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
+    "Active Space Label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前桌面标签"
+          }
+        }
+      }
+    },
+    "Active Space Label: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前桌面标签：%@"
           }
         }
       }
@@ -111,72 +332,132 @@
         }
       }
     },
-    "Add" : {
+    "Activity period" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加"
+            "value" : "活动时间范围"
           }
         }
       }
     },
-    "Add it as a space in\nSettings → General → Add spaces" : {
+    "Activity Period" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在设置 → 通用 → 添加桌面中添加"
+            "value" : "活动时间范围"
           }
         }
       }
     },
-    "Add New Spaces" : {
+    "Add an app" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加新桌面"
+            "value" : "添加应用"
           }
         }
       }
     },
-    "Add spaces" : {
+    "Add App Exception" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加桌面"
+            "value" : "添加App特例"
           }
         }
       }
     },
-    "Adjust Fullscreen Threshold" : {
+    "Add app exception..." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "调整全屏参数"
+            "value" : "添加App特例..."
           }
         }
       }
     },
-    "Adjust the threshold for metric-based detection." : {
+    "Add Exception" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "调整桌面/全屏检测参数"
+            "value" : "添加特例"
           }
         }
       }
     },
-    "Allow other apps to get space names." : {
+    "Adjust where the pointer grabs a window when moving it between spaces." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许其他应用访问桌面名称。"
+            "value" : "调整指针抓取窗口的位置，用于在桌面之间移动窗口。"
+          }
+        }
+      }
+    },
+    "Allow only approved apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅允许已批准的应用"
+          }
+        }
+      }
+    },
+    "App access levels apply to both restricted APIs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用访问级别同时适用于受限的 API。"
+          }
+        }
+      }
+    },
+    "App Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用权限"
+          }
+        }
+      }
+    },
+    "AppleScript access was not approved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleScript 访问未获批准。"
+          }
+        }
+      }
+    },
+    "Approve" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准"
+          }
+        }
+      }
+    },
+    "Approve an App for SpaceAPI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准应用使用 SpaceAPI"
           }
         }
       }
@@ -191,28 +472,82 @@
         }
       }
     },
-    "Automatic" : {
+    "Automatically download updates" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动"
+            "value" : "自动下载更新"
           }
         }
       }
     },
-    "Bug Report Log Collection" : {
+    "Automatically rank commands" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bug Report Collection"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "收集 Bug 报告"
+            "value" : "自动排序指令"
+          }
+        }
+      }
+    },
+    "Automatically restore windows when unlocking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁桌面时自动恢复窗口"
+          }
+        }
+      }
+    },
+    "Automatically return to original space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动返回原桌面"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        }
+      }
+    },
+    "Batch action updates such as “Moving Mail to Desktop 2” and “Closing Mail.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量操作的进度消息，例如“正在将 Mail 移动到桌面 2”和“正在关闭 Mail”。"
+          }
+        }
+      }
+    },
+    "Batch Move Windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量移动窗口"
+          }
+        }
+      }
+    },
+    "Batch operations cancelled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量操作已取消。"
           }
         }
       }
@@ -251,12 +586,12 @@
         }
       }
     },
-    "By doing so, you can turn DesktopRenamer into a completely silent API app." : {
+    "Bypass native macOS animation lag. Enable trackpad overrides or hotkeys for instant, zero-delay switching." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以将 DesktopRenamer 设置为纯 API 后台。"
+            "value" : "修复 macOS 原生桌面切换延迟。启用手势或快捷键覆盖换来更加快捷的切换体验。"
           }
         }
       }
@@ -271,12 +606,260 @@
         }
       }
     },
-    "Choose how the app determines if a space is a Desktop or a Fullscreen App.\n\nAutomatic: No extra actions required.\n\nMetric-based: Based on the thresold of a metric. May not work for multiple displays.\n\nManual: All spaces that are not added will be treated as fullscreen." : {
+    "Check out these other productivity tools we've built." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择桌面/全屏检测方式。\n\n自动：无需额外操作。\n\n参数：通过桌面/全屏参数检测。当多个显示器连接时，可能无法工作。\n\n手动：所有未添加桌面都会作为全屏处理。"
+            "value" : "看看我们所开发的其他效率工具。"
+          }
+        }
+      }
+    },
+    "Choose a valid signed app or ad-hoc development app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择有效的已签名应用或临时签名开发应用。"
+          }
+        }
+      }
+    },
+    "Choose a valid space." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择有效的桌面。"
+          }
+        }
+      }
+    },
+    "Choose Application..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择App…"
+          }
+        }
+      }
+    },
+    "Choose Raycast or the built-in launcher to manage your Spaces and windows." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 Raycast 或内置启动器来管理桌面和窗口。"
+          }
+        }
+      }
+    },
+    "Choose the access level to grant." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择要授予的访问权限。"
+          }
+        }
+      }
+    },
+    "Choose the app that may use SpaceAPI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择允许使用 SpaceAPI 的应用。"
+          }
+        }
+      }
+    },
+    "Choose two different spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择两个不同的桌面。"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择…"
+          }
+        }
+      }
+    },
+    "Clean Restoration Queues (%d)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除恢复队列 (%d)"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
+    "Clear SpaceAPI usage history?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除 SpaceAPI 使用记录？"
+          }
+        }
+      }
+    },
+    "Click a space in the menu bar to jump right to it.\nHold the Option (⌥) key to instantly teleport your active window." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单中点击一个桌面以直接切换。\n长按 Option 键以移动当前窗口。"
+          }
+        }
+      }
+    },
+    "Click Save Report to generate the full diagnostic log." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击保存报告以生成完整诊断报告。"
+          }
+        }
+      }
+    },
+    "Click Start to begin recording system events." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击开始以记录系统事件。"
+          }
+        }
+      }
+    },
+    "Click to switch, Option+Click to move active window." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击切换，Option+点击移动窗口。"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Closed %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭%@"
+          }
+        }
+      }
+    },
+    "Closing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在关闭%@"
+          }
+        }
+      }
+    },
+    "Command %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指令 %lld"
+          }
+        }
+      }
+    },
+    "Completed %lld operation(s)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成%lld项操作"
+          }
+        }
+      }
+    },
+    "Completed %lld operation(s), skipped %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成%1$lld项操作，跳过%2$lld项"
+          }
+        }
+      }
+    },
+    "Confirm & Execute Batch Move (%lld windows)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm & Execute Batch Move (%lld window)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm & Execute Batch Move (%lld windows)"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认 & 执行批量移动 (%lld 个窗口)"
+          }
+        }
+      }
+    },
+    "Confirmations such as “Switched to Desktop 2,” “Completed 3 operations,” or “Active Space Label: Disabled.”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认消息，例如“已切换到桌面 2”、“已完成 3 项操作”或“当前桌面标签：已禁用”。"
           }
         }
       }
@@ -291,38 +874,152 @@
         }
       }
     },
-    "Controls how much distance the fingers have to move before switching the desktop." : {
+    "Could not close %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控制触发切换的手指移动距离。"
+            "value" : "无法关闭%@"
           }
         }
       }
     },
-    "Create windows that only appear in Mission Control to display space names.\n\nMay not work when multiple displays are connected." : {
+    "Could not create the native space rearrangement operation." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show space names in Mission Control.\n\nThey will not be created before you access the spaces."
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在调度中心显示桌面名称。\n\n只有在访问至少一次对应桌面时才会显示。"
+            "value" : "无法创建原生桌面重排操作。"
           }
         }
       }
     },
-    "Current Metric: %lld" : {
+    "Could not enter Full Screen for %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前指标：%lld"
+            "value" : "无法为%@进入全屏"
+          }
+        }
+      }
+    },
+    "Could not exit Full Screen for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法为%@退出全屏"
+          }
+        }
+      }
+    },
+    "Could not focus %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法聚焦到%@"
+          }
+        }
+      }
+    },
+    "Could not hide %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法隐藏%@"
+          }
+        }
+      }
+    },
+    "Could not initialize the native space rearrangement operation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法初始化原生桌面重排操作。"
+          }
+        }
+      }
+    },
+    "Could not minimize %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法最小化%@"
+          }
+        }
+      }
+    },
+    "Could not move %@ to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将%@移动到%@"
+          }
+        }
+      }
+    },
+    "Could not quit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法退出%@"
+          }
+        }
+      }
+    },
+    "Could not switch to the selected space." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法切换到所选桌面。"
+          }
+        }
+      }
+    },
+    "Could not unhide %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Could not unminimize %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Crystal Clear Labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面标签"
+          }
+        }
+      }
+    },
+    "Current space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前桌面"
           }
         }
       }
@@ -337,15 +1034,248 @@
         }
       }
     },
-    "Desktop" : {
-      "shouldTranslate" : false
-    },
-    "Enable Labels" : {
+    "Cursor is on an interactive control (%@)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用标签"
+            "value" : "光标在App的交互区域(%@)"
+          }
+        }
+      }
+    },
+    "Cursor is too low (likely inside window content area)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标太低 (可能在窗口的内容区域)"
+          }
+        }
+      }
+    },
+    "Customize HUD messages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 HUD 消息"
+          }
+        }
+      }
+    },
+    "Customize…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
+          }
+        }
+      }
+    },
+    "Delete Exception" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除特例"
+          }
+        }
+      }
+    },
+    "Desktop" : {
+      "shouldTranslate" : false
+    },
+    "DesktopRenamer" : {
+      "shouldTranslate" : false
+    },
+    "DesktopRenamer needs these permissions to manage windows and Spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DesktopRenamer需要这些权限来管理窗口和桌面空间。"
+          }
+        }
+      }
+    },
+    "DesktopRenamer's GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DesktopRenamer的GitHub"
+          }
+        }
+      }
+    },
+    "DesktopRenamer's website" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DesktopRenamer的网站"
+          }
+        }
+      }
+    },
+    "Detailed activity will appear after the next request." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录下一次请求后，将显示详细活动。"
+          }
+        }
+      }
+    },
+    "Development builds must be approved again after rebuilding." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发版本每次重新构建后都必须再次批准。"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access permission" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制与数据访问权限"
+          }
+        }
+      }
+    },
+    "Device Control and Data Access permission not granted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授予设备控制与数据访问权限"
+          }
+        }
+      }
+    },
+    "Diagnostic report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断报告"
+          }
+        }
+      }
+    },
+    "Diagnostic Report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断报告"
+          }
+        }
+      }
+    },
+    "Disable Liquid Glass effects" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "禁用液态玻璃"
+          }
+        }
+      }
+    },
+    "Disabled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已禁用"
+          }
+        }
+      }
+    },
+    "Discover More Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多 App"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Don't Allow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "Drag to rearrange" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以重新排列"
+          }
+        }
+      }
+    },
+    "Drag window slightly before switching" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在切换窗口前轻微拖动"
+          }
+        }
+      }
+    },
+    "Edit Exception" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑特例"
           }
         }
       }
@@ -360,8 +1290,160 @@
         }
       }
     },
+    "Enabled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用"
+          }
+        }
+      }
+    },
+    "Enter Full Screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入全屏"
+          }
+        }
+      }
+    },
+    "Entered Full Screen for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为%@进入全屏"
+          }
+        }
+      }
+    },
+    "Entering Full Screen for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在为%@进入全屏"
+          }
+        }
+      }
+    },
+    "Error locating exception" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载特例出错"
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误"
+          }
+        }
+      }
+    },
+    "Event Log (%lld recorded, ring buffer: %lld lines)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event Log (%1$lld recorded, ring buffer: %2$lld lines)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件记录 (已记录%1$lld行, 缓存: %2$lld行)"
+          }
+        }
+      }
+    },
+    "Exceptions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特例"
+          }
+        }
+      }
+    },
+    "Execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行"
+          }
+        }
+      }
+    },
+    "Executing action..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行指令..."
+          }
+        }
+      }
+    },
+    "Executing batch window moves..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行批量窗口移动..."
+          }
+        }
+      }
+    },
+    "Exit Full Screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出全屏"
+          }
+        }
+      }
+    },
+    "Exited Full Screen for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为%@退出全屏"
+          }
+        }
+      }
+    },
+    "Exiting Full Screen for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在为%@退出全屏"
+          }
+        }
+      }
+    },
     "Factory Reset" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Factory reset"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -370,38 +1452,52 @@
         }
       }
     },
-    "Fix" : {
+    "Failed Actions" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修复"
+            "value" : "失败的操作"
           }
         }
       }
     },
-    "Fix automatic detection" : {
+    "Failed to Save Report" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修复自动检测"
+            "value" : "报告保存失败"
           }
         }
       }
     },
-    "Fix this issue in\nSettings → General → Fix automatic space detection" : {
+    "Failures such as “Could not move Mail to Desktop 2” or “Batch operations cancelled.”" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fix this issue in\nSettings → General → Fix metric detection"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在设置 → 通用 → 修复参数检测"
+            "value" : "失败消息，例如“无法将 Mail 移动到桌面 2”或“批量操作已取消”。"
+          }
+        }
+      }
+    },
+    "Faster Switching Override" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更快的切换"
+          }
+        }
+      }
+    },
+    "Focus" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换"
           }
         }
       }
@@ -416,22 +1512,32 @@
         }
       }
     },
-    "Fullscreen detection method" : {
+    "Force refresh all space name labels on displays" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全屏检测方式"
+            "value" : "强制刷新显示器上的所有桌面名称标签"
           }
         }
       }
     },
-    "Generate bug report" : {
+    "Full Screen" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生成 Bug 报告"
+            "value" : "全屏"
+          }
+        }
+      }
+    },
+    "Fullscreen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏"
           }
         }
       }
@@ -446,6 +1552,92 @@
         }
       }
     },
+    "Get Started" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始使用"
+          }
+        }
+      }
+    },
+    "GitHub / Support" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub / 支持"
+          }
+        }
+      }
+    },
+    "GitHub Issues" : {
+      "comment" : "A button that opens a GitHub issue page.",
+      "isCommentAutoGenerated" : true,
+      "shouldTranslate" : false
+    },
+    "Grab offset X" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抓取 X 坐标"
+          }
+        }
+      }
+    },
+    "Grab offset Y" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抓取 Y 坐标"
+          }
+        }
+      }
+    },
+    "Grant" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权"
+          }
+        }
+      }
+    },
+    "Hidden" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
+    },
+    "Hidden %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隐藏%@"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
+    },
     "Hide menubar icon" : {
       "localizations" : {
         "zh-Hans" : {
@@ -456,28 +1648,72 @@
         }
       }
     },
-    "If enabled, the label stays on the desktop instead of hiding.\n\nTip: You can drag the window to the screen edge to shrink it into a 'Picture-in-Picture' mode." : {
+    "Hide when switching spaces" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If enabled, the label stays on the desktop instead of hiding.\n\nTip: You can drag the window to the screen edge to shrink it."
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果启用，标签将会在桌面可见区域显示。\n\n提示：你可以将标签拖至桌面边缘以最小化。"
+            "value" : "切换时隐藏"
           }
         }
       }
     },
-    "If you want to use Control + Arrow, disable the system's one in Settings → Keyboard → Keyboard Shortcuts... → Mission Control." : {
+    "Hiding %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果使用 Control + 箭头切换，需要在系统设置 → 键盘 → 键盘快捷键 → 调度中心中关闭系统快捷键。"
+            "value" : "正在隐藏%@"
+          }
+        }
+      }
+    },
+    "HUD Customization" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD 自定义设置"
+          }
+        }
+      }
+    },
+    "If you use Control + Arrow shortcuts, disable the matching Mission Control shortcuts in System Settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果使用 Control + 箭头快捷键，请在系统设置中关闭对应的调度中心快捷键。"
+          }
+        }
+      }
+    },
+    "Information" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信息"
+          }
+        }
+      }
+    },
+    "Install Extension" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装扩展"
+          }
+        }
+      }
+    },
+    "Keep full-screen spaces next to source desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将全屏桌面放在源桌面旁边"
           }
         }
       }
@@ -492,12 +1728,150 @@
         }
       }
     },
-    "Keyboard Shortcuts" : {
+    "Keep Visible on Desktop" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "键盘快捷键"
+            "value" : "显示在桌面"
+          }
+        }
+      }
+    },
+    "Keep visible on desktop: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持在桌面可见：%@"
+          }
+        }
+      }
+    },
+    "Keep visible on space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在桌面可见"
+          }
+        }
+      }
+    },
+    "Last 7 days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 7 天"
+          }
+        }
+      }
+    },
+    "Last 24 hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小时"
+          }
+        }
+      }
+    },
+    "Last request" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次请求"
+          }
+        }
+      }
+    },
+    "Launch the app again to reveal settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次打开App以显示设置。"
+          }
+        }
+      }
+    },
+    "Launcher Commands Ranking" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher Commands Ranking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器指令排序"
+          }
+        }
+      }
+    },
+    "Launcher Options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher Options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器选项"
+          }
+        }
+      }
+    },
+    "Launcher Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器设置"
+          }
+        }
+      }
+    },
+    "Launcher..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器…"
+          }
+        }
+      }
+    },
+    "Launchers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器"
+          }
+        }
+      }
+    },
+    "Let other apps access your space names." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许其他应用访问桌面名称。"
           }
         }
       }
@@ -507,7 +1881,117 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Option 键模拟右键。"
+            "value" : "用 Option 键模拟右键。"
+          }
+        }
+      }
+    },
+    "Lifetime requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累计请求数"
+          }
+        }
+      }
+    },
+    "Likely working: Draggable (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能可用：可以拖拽 (%@)"
+          }
+        }
+      }
+    },
+    "Links" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接"
+          }
+        }
+      }
+    },
+    "List Windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口列表"
+          }
+        }
+      }
+    },
+    "Lock All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定全部"
+          }
+        }
+      }
+    },
+    "Lock current space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定当前桌面"
+          }
+        }
+      }
+    },
+    "Lock Current Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定当前桌面"
+          }
+        }
+      }
+    },
+    "Lock Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定桌面"
+          }
+        }
+      }
+    },
+    "Lock Your Spaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定您的桌面"
+          }
+        }
+      }
+    },
+    "Manage Windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理窗口"
+          }
+        }
+      }
+    },
+    "Manage…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理…"
           }
         }
       }
@@ -517,44 +2001,17 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手动"
+            "value" : "使用手册"
           }
         }
       }
     },
-    "Manually register new desktop spaces." : {
+    "Media Suite" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手动添加新桌面。"
-          }
-        }
-      }
-    },
-    "Max Metric: %lld" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大指标: %lld"
-          }
-        }
-      }
-    },
-    "Menu.About" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About DesktopRenamer"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于 DesktopRenamer"
+            "value" : "媒体套件"
           }
         }
       }
@@ -610,49 +2067,103 @@
         }
       }
     },
-    "Menu.ShowLabels" : {
-      "extractionState" : "manual",
+    "Menu.ShowActiveLabels" : {
+      "comment" : "Toggle active labels",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Space Label Windows"
+            "value" : "Show Active Space Labels"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示桌面标签窗口"
+            "value" : "显示当前桌面标签"
           }
         }
       }
     },
-    "Metric-based" : {
+    "Menu.ShowPreviewLabels" : {
+      "comment" : "Toggle preview labels",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Preview Labels"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "参数"
+            "value" : "显示预览标签"
           }
         }
       }
     },
-    "Metric: %lld" : {
+    "Message Types" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "指标：%lld"
+            "value" : "消息类型"
           }
         }
       }
     },
-    "Min Metric: %lld" : {
+    "Migrate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migrate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迁移"
+          }
+        }
+      }
+    },
+    "Minimize" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最小指标：%lld"
+            "value" : "最小化"
+          }
+        }
+      }
+    },
+    "Minimized" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小化"
+          }
+        }
+      }
+    },
+    "Minimized %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已最小化%@"
+          }
+        }
+      }
+    },
+    "Minimizing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在最小化%@"
           }
         }
       }
@@ -667,55 +2178,500 @@
         }
       }
     },
+    "Move" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动"
+          }
+        }
+      }
+    },
+    "Move all windows of an app to another Space in one command." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一键将应用的所有窗口移动到另一个桌面。"
+          }
+        }
+      }
+    },
+    "Move Space Down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向下移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向左移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向右移动桌面"
+          }
+        }
+      }
+    },
+    "Move Space Up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向上移动桌面"
+          }
+        }
+      }
+    },
+    "Move the active window to a selected space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将当前活跃窗口移动到选中的桌面"
+          }
+        }
+      }
+    },
+    "Move to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动至%@"
+          }
+        }
+      }
+    },
+    "Move to..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入移动队列…"
+          }
+        }
+      }
+    },
+    "Move Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动窗口"
+          }
+        }
+      }
+    },
+    "Move window to next display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至下个显示器"
+          }
+        }
+      }
+    },
+    "Move window to next space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至下个桌面"
+          }
+        }
+      }
+    },
+    "Move window to previous display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至上个显示器"
+          }
+        }
+      }
+    },
+    "Move window to previous space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至上个桌面"
+          }
+        }
+      }
+    },
+    "Move window to space number" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至桌面n"
+          }
+        }
+      }
+    },
+    "Move window to..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口移至…"
+          }
+        }
+      }
+    },
+    "Move window when holding Option" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住Option以移动窗口"
+          }
+        }
+      }
+    },
+    "Move: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动: %@"
+          }
+        }
+      }
+    },
+    "Moved %@ to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将%@移动到%@"
+          }
+        }
+      }
+    },
+    "Moving %@ to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在将%@移动到%@"
+          }
+        }
+      }
+    },
+    "Moving window failed for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动%@窗口失败"
+          }
+        }
+      }
+    },
+    "My GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author’s GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者的GitHub"
+          }
+        }
+      }
+    },
+    "My website" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author’s website"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者的网站"
+          }
+        }
+      }
+    },
+    "New Space Name..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新桌面名称..."
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "No Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无权访问"
+          }
+        }
+      }
+    },
+    "No actions found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到指令"
+          }
+        }
+      }
+    },
+    "No app usage recorded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无应用使用记录"
+          }
+        }
+      }
+    },
+    "No commands found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无相关指令"
+          }
+        }
+      }
+    },
+    "No commands matched your search query." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有指令符合搜索。"
+          }
+        }
+      }
+    },
     "No editable spaces (fullscreen only)" : {
-      "shouldTranslate" : false
-    },
-    "No new spaces detected yet..." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未监测到新桌面…"
+            "value" : "无可编辑桌面（只有全屏）"
           }
         }
       }
     },
-    "Not a fullscreen?" : {
+    "No per-app exceptions defined. Standard grab offsets will be used for all apps." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不是全屏？"
+            "value" : "无App特例。标准抓取位置会用于所有App。"
           }
         }
       }
     },
-    "Not a space?" : {
+    "No requests in this period." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不是桌面？"
+            "value" : "此时间段内没有请求。"
           }
         }
       }
     },
-    "Not enough data collected." : {
+    "No results" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未收集到足够信息。"
+            "value" : "无结果"
           }
         }
       }
     },
-    "Please go through all spaces that may be helpful in analyzing the bug. The log is updating in real-time." : {
+    "No spaces found" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请遍历所有可能对分析 Bug 有用的桌面。以下报告实时更新。"
+            "value" : "未找到桌面"
+          }
+        }
+      }
+    },
+    "No visible window found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到可用窗口"
+          }
+        }
+      }
+    },
+    "No visible window found for %@. Please open a window of the app and make it visible." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到%@的可用窗口。请打开一个该App的窗口并让它可见。"
+          }
+        }
+      }
+    },
+    "Notices such as “Space Labels Reloaded” after reloading labels." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载桌面标签后显示的通知，例如“桌面标签已重新加载”。"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确定"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        }
+      }
+    },
+    "Open a GitHub issue and attach the saved file to report the problem." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开GitHub并提交问题。"
+          }
+        }
+      }
+    },
+    "Open launcher" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开启动器"
+          }
+        }
+      }
+    },
+    "Option + Click to Move" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option + 点击以移动窗口"
+          }
+        }
+      }
+    },
+    "Partial results such as “Completed 2 operations, skipped 1,” and window move warnings with Add Exception or Edit Exception buttons." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分完成的结果，例如“已完成 2 项操作，跳过 1 项”；以及带有“添加例外”或“编辑例外”按钮的窗口移动警告。"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
+          }
+        }
+      }
+    },
+    "Pin space label on desktop or hide on apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将桌面标签固定在桌面上，或在打开应用时隐藏"
+          }
+        }
+      }
+    },
+    "Prevent applications or macOS from automatically switching spaces. Keep your workspace focused by locking important desktops." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防止应用程序或 macOS 自动切换桌面。通过锁定重要桌面来保持您的工作区专注。"
+          }
+        }
+      }
+    },
+    "Preview Label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览标签"
           }
         }
       }
@@ -730,22 +2686,223 @@
         }
       }
     },
-    "Recorded: %lld" : {
+    "Preview Position" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已记录：%lld"
+            "value" : "预览位置"
           }
         }
       }
     },
-    "Remove it in\nSettings → Spaces\n(Switch to other space first)" : {
+    "Preview Space Labels: %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在设置 → 桌面中移除。需要先回到其他桌面。"
+            "value" : "预览桌面标签：%@"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度"
+          }
+        }
+      }
+    },
+    "Quickly give your desktop spaces a custom name directly from the menu bar." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速在菜单栏重命名桌面。"
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出"
+          }
+        }
+      }
+    },
+    "Quit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已退出%@"
+          }
+        }
+      }
+    },
+    "Quitting %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在退出%@"
+          }
+        }
+      }
+    },
+    "Read" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取"
+          }
+        }
+      }
+    },
+    "Read & Write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读写"
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读"
+          }
+        }
+      }
+    },
+    "Real-time video enhancing player." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时视频增强播放器。"
+          }
+        }
+      }
+    },
+    "Record SpaceAPI usage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录 SpaceAPI 使用情况"
+          }
+        }
+      }
+    },
+    "Recording complete!" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录完成！"
+          }
+        }
+      }
+    },
+    "Recording system events..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录系统事件..."
+          }
+        }
+      }
+    },
+    "Reload space labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载桌面标签"
+          }
+        }
+      }
+    },
+    "Reload Space Labels" : {
+      "comment" : "Reload Space Label Windows to fix glitches",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载桌面标签"
+          }
+        }
+      }
+    },
+    "Remove app" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除应用"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名"
+          }
+        }
+      }
+    },
+    "Rename at Menu Bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏重命名"
+          }
+        }
+      }
+    },
+    "Rename Current Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名当前桌面"
+          }
+        }
+      }
+    },
+    "Rename Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名桌面"
+          }
+        }
+      }
+    },
+    "Rename the current space to a new label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名当前桌面空间的标签名称"
           }
         }
       }
@@ -784,15 +2941,145 @@
         }
       }
     },
-    "Renamer" : {
-      "shouldTranslate" : false
-    },
-    "Replaces system switch gestures with instant space switching.\n\nRequired: You must disable 'Swipe between full screen apps' in System Settings → Trackpad → More Gestures or change to different number of fingers to prevent conflicts.\n\nNotice, you must click at the fullscreen app to make it active to avoid issues when leaving the app." : {
+    "Renamed space to \"%@\"" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "替换缓慢的系统切换手势，使用 DesktopRenamer 的更快切换方法。\n\n要求：必须在系统设置 → 触控板 → 更多手势中取消默认的切换手势或选择不同数量的手指。\n\n在你切换到全屏App时，请点击App以保证切出App时不会出现问题。"
+            "value" : "已将桌面重命名为“%@”"
+          }
+        }
+      }
+    },
+    "Renamer" : {
+      "shouldTranslate" : false
+    },
+    "Report an issue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈"
+          }
+        }
+      }
+    },
+    "Report on GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告至GitHub"
+          }
+        }
+      }
+    },
+    "Reproduce the bug, then click Stop." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重现bug并点击提交"
+          }
+        }
+      }
+    },
+    "Request Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求类型"
+          }
+        }
+      }
+    },
+    "requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次请求"
+          }
+        }
+      }
+    },
+    "Requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求次数"
+          }
+        }
+      }
+    },
+    "requests /" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求 /"
+          }
+        }
+      }
+    },
+    "Requests per day" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日请求数"
+          }
+        }
+      }
+    },
+    "Requests per hour" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每小时请求数"
+          }
+        }
+      }
+    },
+    "Require Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
+          }
+        }
+      }
+    },
+    "Required for keyboard shortcuts and moving windows between spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘快捷键和在桌面之间移动窗口所需。"
+          }
+        }
+      }
+    },
+    "Required to identify the active window when moving it between spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在桌面之间移动窗口时识别当前窗口所需。"
+          }
+        }
+      }
+    },
+    "Requires %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 %@。"
           }
         }
       }
@@ -817,6 +3104,16 @@
         }
       }
     },
+    "Reset SpaceAPI access?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重置 SpaceAPI 访问权限吗？"
+          }
+        }
+      }
+    },
     "Reset to default" : {
       "localizations" : {
         "zh-Hans" : {
@@ -827,17 +3124,157 @@
         }
       }
     },
-    "Save" : {
+    "Reset to Defaults" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存"
+            "value" : "恢复默认值"
           }
         }
       }
     },
-    "Save Log" : {
+    "Reset…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置…"
+          }
+        }
+      }
+    },
+    "Resetting the unreadable policy clears app permissions. SpaceAPI and AppleScript stay restricted until access is configured again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置无法读取的策略会清除应用权限。在重新配置访问权限前，SpaceAPI 和 AppleScript 仍会受到限制。"
+          }
+        }
+      }
+    },
+    "Resetting the unreadable policy clears the approved app list. SpaceAPI stays restricted until you approve apps again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置无法读取的策略会清除已批准列表。在重新批准应用之前，SpaceAPI 将保持受限状态。"
+          }
+        }
+      }
+    },
+    "Restart" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启"
+          }
+        }
+      }
+    },
+    "Restart DesktopRenamer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启DesktopRenamer"
+          }
+        }
+      }
+    },
+    "Restarting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启中..."
+          }
+        }
+      }
+    },
+    "Restore Moved Windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复锁定窗口"
+          }
+        }
+      }
+    },
+    "Restore to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复至%@"
+          }
+        }
+      }
+    },
+    "Restore to..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复至..."
+          }
+        }
+      }
+    },
+    "Restore windows moved by lock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复被锁定移动的窗口"
+          }
+        }
+      }
+    },
+    "Restore Windows Moved by Lock (%d)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复被锁定移动的窗口 (%d)"
+          }
+        }
+      }
+    },
+    "Review" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览"
+          }
+        }
+      }
+    },
+    "Review onboarding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看介绍"
+          }
+        }
+      }
+    },
+    "Run ↵" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行 ↵"
+          }
+        }
+      }
+    },
+    "Save Report" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -847,12 +3284,195 @@
         }
       }
     },
-    "Select a category" : {
+    "Screen Recording" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择一个类别"
+            "value" : "屏幕录制"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "comment" : "Label shown before the space search input when the space bar is focused.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索"
+          }
+        }
+      }
+    },
+    "Search and manage open application windows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索并管理打开的应用窗口"
+          }
+        }
+      }
+    },
+    "Search commands..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索指令..."
+          }
+        }
+      }
+    },
+    "Search for actions..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索指令..."
+          }
+        }
+      }
+    },
+    "Search items..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索项目..."
+          }
+        }
+      }
+    },
+    "Search options..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search options..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索选项..."
+          }
+        }
+      }
+    },
+    "Search spaces..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索桌面..."
+          }
+        }
+      }
+    },
+    "Search target space..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索目标桌面..."
+          }
+        }
+      }
+    },
+    "Secure storage for the SpaceAPI access policy is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用 SpaceAPI 访问策略的安全存储。"
+          }
+        }
+      }
+    },
+    "See large, aesthetic name labels when you enter Mission Control, and discreet active labels when you switch spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位于调度中心的大而美标签，以及当前桌面的小标签。"
+          }
+        }
+      }
+    },
+    "Select a desktop to switch to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要切换的桌面"
+          }
+        }
+      }
+    },
+    "Select an active application below to add it as an exception." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择正在运行的App定义特例。"
+          }
+        }
+      }
+    },
+    "Select Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择桌面"
+          }
+        }
+      }
+    },
+    "Set Aerial wallpapers in each space and in each theme." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为每个桌面和每种主题设置 Aerial 壁纸。"
+          }
+        }
+      }
+    },
+    "Set to 0 to switch instantly without the macOS animation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为 0 可跳过 macOS 动画并即时切换。"
+          }
+        }
+      }
+    },
+    "Sets how far you need to move your fingers before switching." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置切换前手指需要移动的距离。"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
           }
         }
       }
@@ -870,40 +3490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于"
-          }
-        }
-      }
-    },
-    "Settings.About.Description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer allows you to give custom names to macOS workspaces."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer 允许您为 macOS 工作空间设置自定义名称。"
-          }
-        }
-      }
-    },
-    "Settings.About.Repo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub Repository"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 仓库"
           }
         }
       }
@@ -942,81 +3528,13 @@
         }
       }
     },
-    "Settings.General.Advanced.APITest" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API Test"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 测试"
-          }
-        }
-      }
-    },
-    "Settings.General.Advanced.APITest.All" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有"
-          }
-        }
-      }
-    },
-    "Settings.General.Advanced.APITest.Current" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Current"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前"
-          }
-        }
-      }
-    },
-    "Settings.General.Advanced.APITest.Return" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Return Value:"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回值:"
-          }
-        }
-      }
-    },
     "Settings.General.Advanced.EnableAPI" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable space API"
+            "value" : "Enable SpaceAPI"
           }
         },
         "zh-Hans" : {
@@ -1027,19 +3545,121 @@
         }
       }
     },
-    "Settings.General.General" : {
+    "Settings.General.Advanced.ManageSpaceAPIAccess" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "General"
+            "value" : "Manage SpaceAPI access"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通用"
+            "value" : "管理 SpaceAPI 访问权限"
+          }
+        }
+      }
+    },
+    "Settings.General.Export" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings Export"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出设置"
+          }
+        }
+      }
+    },
+    "Settings.General.Export.Button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出…"
+          }
+        }
+      }
+    },
+    "Settings.General.Export.Error.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Export Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导出设置"
+          }
+        }
+      }
+    },
+    "Settings.General.Export.Error.Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings export is temporarily unavailable. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法导出设置，请重试。"
+          }
+        }
+      }
+    },
+    "Settings.General.Export.Helper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exports preferences and space names. SpaceAPI settings and usage history are excluded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出偏好设置和自定义桌面名称，不包括SpaceAPI 设置和使用记录。"
+          }
+        }
+      }
+    },
+    "Settings.General.Export.Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出设置"
           }
         }
       }
@@ -1061,83 +3681,189 @@
         }
       }
     },
-    "Settings.General.General.LaunchAtLogin.Error" : {
+    "Settings.General.Import.Button" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Failed to toggle launch at login"
+            "value" : "Import…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法设置登录时启动"
+            "value" : "导入…"
           }
         }
       }
     },
-    "Settings.General.General.ShowLabels" : {
+    "Settings.General.Import.Confirm.Button" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show space label windows"
+            "value" : "Import"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用桌面标签窗口"
+            "value" : "导入"
           }
         }
       }
     },
-    "Settings.General.GeneralLaunchAtLogin.Error.info" : {
+    "Settings.General.Import.Confirm.Message" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not update login items"
+            "value" : "%1$lld custom space names will be restored; %2$lld could not be matched and will be skipped. Settings in the file will replace their current values. SpaceAPI access, usage history, system permissions, and display-specific label positions are not included."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法更新启动项"
+            "value" : "将恢复 %1$lld 个自定义桌面名称；无法匹配的 %2$lld 个名称将跳过。文件中的设置将替换当前值。SpaceAPI 访问权限、使用记录、系统权限和特定显示器的标签位置不会导入。"
           }
         }
       }
     },
-    "Settings.General.Method.Auto" : {
+    "Settings.General.Import.Confirm.Title" : {
+      "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Settings?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动"
+            "value" : "导入设置？"
           }
         }
       }
     },
-    "Settings.General.Method.Manual" : {
+    "Settings.General.Import.Error.Invalid" : {
+      "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not a valid DesktopRenamer settings export."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手动"
+            "value" : "此文件不是有效的 DesktopRenamer 设置导出文件。"
           }
         }
       }
     },
-    "Settings.General.Method.Metric" : {
+    "Settings.General.Import.Error.Read" : {
+      "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected settings file could not be read."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "参数"
+            "value" : "无法读取所选设置文件。"
+          }
+        }
+      }
+    },
+    "Settings.General.Import.Error.Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Import Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入设置"
+          }
+        }
+      }
+    },
+    "Settings.General.Import.Error.TooLarge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This settings file is too large to import."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置文件过大，无法导入。"
+          }
+        }
+      }
+    },
+    "Settings.General.Import.Error.Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings import is temporarily unavailable. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法导入设置，请重试。"
+          }
+        }
+      }
+    },
+    "Settings.General.Import.Error.Version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This settings file uses an unsupported format version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置文件使用了不受支持的格式版本。"
+          }
+        }
+      }
+    },
+    "Settings.General.Import.Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入设置"
           }
         }
       }
@@ -1210,40 +3936,6 @@
         }
       }
     },
-    "Settings.General.Reset.Body" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset all desktop names"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置所有桌面名称"
-          }
-        }
-      }
-    },
-    "Settings.General.Reset.Button" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置"
-          }
-        }
-      }
-    },
     "Settings.General.Reset.Success.Info" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1278,6 +3970,23 @@
         }
       }
     },
+    "Settings.General.Transfer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings Transfer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置传输"
+          }
+        }
+      }
+    },
     "Settings.General.Update" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1291,244 +4000,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.AutoCheck" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically check for updates"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动检查更新"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Button.Cancel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Button.Update" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update & Quit"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新并退出"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Msg" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " v%@ → v%@ is available.\nOpen the release page to download and install?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "v%@ → v%@ 已就绪。\n是否打开发布页面下载并安装？"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Notif.Msg" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "v%@ → v%@ is available. Click to open the release page."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "v%@ → v%@ 已就绪。点击以打开发布页面。"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Notif.Title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer Update Available"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer 有可用更新"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Available.Title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update Available"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新可用"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Failed.Msg" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer could not connect to the update server. Please check your network."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer 无法连接至更新服务器，请检查网络连接。"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Failed.Notif.Msg" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not connect to the update server. Please check your network."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接至更新服务器，请检查网络连接。"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Failed.Notif.Title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer Update Check Failed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DesktopRenamer 检查更新失败"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.Failed.Title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update Check Failed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查更新失败"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.ManualCheck" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for updates"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检查更新"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.UpToDate.Msg" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are running the latest version (%@)."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您正在使用最新版本 (%@)。"
-          }
-        }
-      }
-    },
-    "Settings.General.Update.UpToDate.Title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to Date"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新版"
           }
         }
       }
@@ -1617,6 +4088,38 @@
         }
       }
     },
+    "Settings.Launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器"
+          }
+        }
+      }
+    },
+    "Settings.Launcher.Command.Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指令"
+          }
+        }
+      }
+    },
     "Settings.Shortcuts.Hotkey.PressNew" : {
       "comment" : "Press new shortcut…",
       "localizations" : {
@@ -1651,6 +4154,23 @@
         }
       }
     },
+    "Settings.SpaceAPI.UsageStatistics.Helper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stores request counts for 7 days and a lifetime total. Request contents are never saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存最近 7 天的请求数量和累计总数，不会记录请求内容。"
+          }
+        }
+      }
+    },
     "Settings.Spaces" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1664,23 +4184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d spaces"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d个桌面"
           }
         }
       }
@@ -1731,7 +4234,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您的桌面空间将显示在此处"
+            "value" : "你的桌面空间将显示在此处"
           }
         }
       }
@@ -1749,108 +4252,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可用桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.Delete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete desktop"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.Delete.Cannot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cannot delete current desktop"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法删除当前桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.MoveDown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move desktop down"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下移桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.MoveDown.Cannot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cannot move down current desktop"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法下移当前桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.MoveUp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move desktop up"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上移桌面"
-          }
-        }
-      }
-    },
-    "Settings.Spaces.Edit.Help.MoveUp.Cannot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cannot move up current desktop"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法上移当前桌面"
           }
         }
       }
@@ -1888,12 +4289,104 @@
         }
       }
     },
+    "Shortcuts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        }
+      }
+    },
     "Show active space labels" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示当前桌面标签"
+          }
+        }
+      }
+    },
+    "Show Active Space Labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示当前桌面标签"
+          }
+        }
+      }
+    },
+    "Show Demo Videos" : {
+      "comment" : "A menu command that shows or hides demo videos.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展示演示视频"
+          }
+        }
+      }
+    },
+    "Show demo videos in settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中展示演示视频"
+          }
+        }
+      }
+    },
+    "Show failed actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看失败的操作"
+          }
+        }
+      }
+    },
+    "Show HUD" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 HUD"
+          }
+        }
+      }
+    },
+    "Show on Desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在桌面显示"
+          }
+        }
+      }
+    },
+    "Show or hide the active space label overlay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏当前桌面的标签悬浮窗"
+          }
+        }
+      }
+    },
+    "Show or hide the preview space labels overlay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏预览桌面的标签悬浮窗"
           }
         }
       }
@@ -1908,12 +4401,102 @@
         }
       }
     },
+    "Show Preview Labels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示预览标签"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        }
+      }
+    },
+    "Some older clients only work when access is unrestricted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某些较旧的客户端只有在不限制 SpaceAPI 访问时才能使用。"
+          }
+        }
+      }
+    },
     "Space %lld" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面 %lld"
+          }
+        }
+      }
+    },
+    "Space Arrangement" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面排列"
+          }
+        }
+      }
+    },
+    "Space Labels Reloaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面标签已重新加载"
+          }
+        }
+      }
+    },
+    "Space Lock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面锁定"
+          }
+        }
+      }
+    },
+    "Space Navigation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面导航"
+          }
+        }
+      }
+    },
+    "Space rearrangement timed out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面重排超时。"
+          }
+        }
+      }
+    },
+    "Space rearrangement was cancelled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面重排已取消。"
           }
         }
       }
@@ -1935,32 +4518,135 @@
         }
       }
     },
-    "Start" : {
+    "SpaceAPI Access" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始"
+            "value" : "SpaceAPI 访问权限"
           }
         }
       }
     },
-    "Stop" : {
+    "SpaceAPI access policy could not be verified. Access remains restricted." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止"
+            "value" : "无法验证 SpaceAPI 访问策略。访问仍受到限制。"
           }
         }
       }
     },
-    "Suggested Threshold: %lld" : {
+    "SpaceAPI v%@" : {
+      "shouldTranslate" : false
+    },
+    "Stage" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建议参数：%lld"
+            "value" : "暂存"
+          }
+        }
+      }
+    },
+    "Stage and execute window operations across desktops" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对所有桌面的窗口进行管理。"
+          }
+        }
+      }
+    },
+    "Stage: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存：%@"
+          }
+        }
+      }
+    },
+    "Staged Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存操作"
+          }
+        }
+      }
+    },
+    "Staged Moves (Pending)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存的移动（待执行）"
+          }
+        }
+      }
+    },
+    "Start Recording" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始记录"
+          }
+        }
+      }
+    },
+    "Stop Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止预览"
+          }
+        }
+      }
+    },
+    "Stop Recording" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止记录"
+          }
+        }
+      }
+    },
+    "Success" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功"
+          }
+        }
+      }
+    },
+    "Switch & Move" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换 & 移动"
+          }
+        }
+      }
+    },
+    "Switch Desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换桌面"
           }
         }
       }
@@ -1970,7 +4656,17 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换有…的屏幕"
+            "value" : "切换屏幕条件"
+          }
+        }
+      }
+    },
+    "Switch duration" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换时长"
           }
         }
       }
@@ -1991,129 +4687,278 @@
         }
       }
     },
-    "Switch to left space" : {
+    "Switch Space" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换至左桌面"
+            "value" : "切换桌面"
           }
         }
       }
     },
-    "Switch to right space" : {
+    "Switch to next space" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换至右桌面"
+            "value" : "切换至下个桌面"
           }
         }
       }
     },
-    "Switch to the desktops you want to add.\nThey will appear in the list below." : {
+    "Switch to previous space" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "短暂停留在你需要添加的桌面中。\n它们会出现在以下列表。"
+            "value" : "切换至上个桌面"
           }
         }
       }
     },
-    "Thank You!" : {
+    "Switch to space number" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "感谢！"
+            "value" : "切换至桌面n"
           }
         }
       }
     },
-    "The automatic method does not work on your device, please switch to the manual method." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动检测在此设备上无法工作，请切换至手动模式。"
-          }
-        }
-      }
-    },
-    "The bug report log has been successfully saved. This will greatly help in fixing issues!" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bug 报告已保存。这将对解决 Bug 提供重要帮助！"
-          }
-        }
-      }
-    },
-    "The hidden label that slides into the corner of the active desktop." : {
+    "Switch to... (press ⌥ for more)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The hidden label that slides into the corner of the active desktop. Only appears in Mission Control."
+            "value" : "Switch to… (press ⌥ to move window)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在桌面角落的隐藏标签。仅在调度中心显示"
+            "value" : "切换到… (按下⌥移动窗口)"
           }
         }
       }
     },
-    "The large label visible in Mission Control." : {
-      "comment" : "The large label visible in Mission Control.",
+    "Switched to %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "调度中心预览的大标签。"
+            "value" : "已切换到%@"
           }
         }
       }
     },
-    "There are no parameters to adjust for Automatic detection.\nIf the issue still happens, switch to other methods." : {
+    "Take back control of your macOS spaces." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动检测没有可调节参数。如果问题持续发生，请使用其他检测方式。"
+            "value" : "优雅地使用Mac桌面。"
           }
         }
       }
     },
-    "This generates a log that is helpful for the developers to debug." : {
+    "Thank you!" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会创建一个对解决 Bug 很有帮助的日志。"
+            "value" : "万分感谢！"
           }
         }
       }
     },
-    "This is the key parameter in the detection of fullscreen.\n\nAt the right hand side, you can acquire a suggested value. You need to go requested desktops or fullscreen (not necessarily all of them). During this process, do not stop at the spaces that do not match the request.\n\nThe threshold should be between the two extreme values shown." : {
+    "The AppleScript access decision could not be saved. Access remains restricted." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是检测全屏的核心参数。\n\n在右边，你可以获取一个推荐的值。你需要遍历要求的桌面/全屏（不一定要全部遍历）。在以上过程中，不要停在未要求的桌面中。\n\n参数取值在给出的两个指标之间。"
+            "value" : "无法保存 AppleScript 访问决定。访问仍受限制。"
           }
         }
       }
     },
-    "Threshold Value" : {
+    "The AppleScript access policy could not be verified. Access remains restricted." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "参数"
+            "value" : "无法验证 AppleScript 访问策略。访问仍受限制。"
+          }
+        }
+      }
+    },
+    "The backend completed without producing the requested space order." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端完成了操作，但未生成请求的桌面顺序。"
+          }
+        }
+      }
+    },
+    "The calling app could not be identified. AppleScript access remains restricted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别调用应用。AppleScript 访问仍受限制。"
+          }
+        }
+      }
+    },
+    "The calling app could not be verified. AppleScript access remains restricted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证调用应用。AppleScript 访问仍受限制。"
+          }
+        }
+      }
+    },
+    "The native space rearrangement bridge is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原生桌面重排桥接不可用。"
+          }
+        }
+      }
+    },
+    "The native space rearrangement operation is unavailable on this macOS version." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 macOS 版本不支持原生桌面重排操作。"
+          }
+        }
+      }
+    },
+    "The SpaceAPI access policy could not be verified. Access remains restricted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证 SpaceAPI 访问策略，访问限制仍保持启用。"
+          }
+        }
+      }
+    },
+    "Then reproduce the bug you encountered." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重现遇到的问题。"
+          }
+        }
+      }
+    },
+    "This app is not allowed to make changes using AppleScript." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此应用无权通过 AppleScript 更改内容。"
+          }
+        }
+      }
+    },
+    "This app is not allowed to use AppleScript with DesktopRenamer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此应用无权通过 AppleScript 使用 DesktopRenamer。"
+          }
+        }
+      }
+    },
+    "This macOS version does not expose the native space rearrangement operation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 macOS 版本未提供原生桌面重排操作。"
+          }
+        }
+      }
+    },
+    "This removes all recorded SpaceAPI usage counts and history." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除所有已记录的 SpaceAPI 请求次数和历史记录。"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间"
+          }
+        }
+      }
+    },
+    "Toggle Active Space Label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换显示当前桌面标签"
+          }
+        }
+      }
+    },
+    "Toggle Active Space Label Visibility" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换当前桌面标签是否可见"
+          }
+        }
+      }
+    },
+    "Toggle lock for current space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换当前桌面锁定"
+          }
+        }
+      }
+    },
+    "Toggle Preview Space Label" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换显示预览桌面标签"
+          }
+        }
+      }
+    },
+    "total requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求总数"
           }
         }
       }
@@ -2128,12 +4973,234 @@
         }
       }
     },
-    "Troubleshoot Space Detection" : {
+    "Type a new name above and press Enter to save" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "排查桌面检测"
+            "value" : "输入新名称并回车"
+          }
+        }
+      }
+    },
+    "Unclassified" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未分类"
+          }
+        }
+      }
+    },
+    "Unhidden %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Unhide" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消隐藏"
+          }
+        }
+      }
+    },
+    "Unhiding %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消隐藏%@"
+          }
+        }
+      }
+    },
+    "Unlock All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁全部"
+          }
+        }
+      }
+    },
+    "Unlock Current Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁当前桌面"
+          }
+        }
+      }
+    },
+    "Unlock space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁桌面"
+          }
+        }
+      }
+    },
+    "Unlock Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁桌面"
+          }
+        }
+      }
+    },
+    "Unminimize" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消最小化"
+          }
+        }
+      }
+    },
+    "Unminimized %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Unminimizing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Unstage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消暂存"
+          }
+        }
+      }
+    },
+    "Usage history" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用记录"
+          }
+        }
+      }
+    },
+    "Usage Statistics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用统计"
+          }
+        }
+      }
+    },
+    "Use ← → ↑ ↓ to fine-tune, Esc to exit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 ← → ↑ ↓ 调整位置, Esc 退出"
+          }
+        }
+      }
+    },
+    "Use a separate window management launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a separate window management launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用独立的窗口管理启动器"
+          }
+        }
+      }
+    },
+    "Use evenly paced progress updates instead of the default macOS animation curve." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用均匀节奏的进度更新，而不是 macOS 默认动画曲线。"
+          }
+        }
+      }
+    },
+    "Use instant space switching for trackpad gestures. Disable ‘Swipe between full-screen apps’ in System Settings → Trackpad → More Gestures to avoid conflicts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用触控板手势即时切换桌面。请在系统设置 → 触控板 → 更多手势中关闭“在全屏应用之间轻扫”以避免冲突。"
+          }
+        }
+      }
+    },
+    "Use linear animation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用线性动画"
+          }
+        }
+      }
+    },
+    "Use this for apps whose windows need a small drag before they can be moved, such as WeChat." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于窗口需要轻微拖动后才能移动的应用，例如微信。"
+          }
+        }
+      }
+    },
+    "Use Unified Launcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Unified Launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用统一启动器"
           }
         }
       }
@@ -2146,14 +5213,65 @@
             "value" : "v%@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
-    "Value" : {
+    "View usage activity" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "值"
+            "value" : "查看使用活动"
+          }
+        }
+      }
+    },
+    "Warnings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告"
+          }
+        }
+      }
+    },
+    "Welcome to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎使用"
+          }
+        }
+      }
+    },
+    "When opening an app switches spaces, return its window to the original space." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开应用导致切换桌面时，将其窗口移回原桌面。"
+          }
+        }
+      }
+    },
+    "Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口"
+          }
+        }
+      }
+    },
+    "Window Movement" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口移动"
           }
         }
       }
@@ -2168,19 +5286,59 @@
         }
       }
     },
-    "Window.Settings.Title" : {
-      "extractionState" : "manual",
+    "With 3 fingers selected, 4 fingers can still trigger the native swipe." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 3 指后，仍可用 4 指触发系统手势。"
+          }
+        }
+      }
+    },
+    "Workflow Suite" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作流套件"
+          }
+        }
+      }
+    },
+    "Write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写入"
+          }
+        }
+      }
+    },
+    "X: %lld px, Y: %lld px" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DesktopRenamer Settings"
+            "value" : "X: %1$lld px, Y: %2$lld px"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DesktopRenamer 设置"
+            "value" : "X：%1$lld 像素，Y：%2$lld 像素"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "Your diagnostic report has been saved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断报告已保存。"
           }
         }
       }

@@ -14,89 +14,215 @@ struct AboutView: View {
         return String(year)
     }
 
+    @Environment(\.colorScheme) var colorScheme
+    @EnvironmentObject var navigationState: SettingsNavigationState
+    @Environment(\.isSettingsPreRendering) private var isPreRendering
+
+    var iconSuffix: String {
+        colorScheme == .dark ? "_Dark" : "_Default"
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                // MARK: - App Header
-                VStack(spacing: 12) {
-                    if let nsImage = NSApplication.shared.applicationIconImage {
-                        Image(nsImage: nsImage)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 120, height: 120)
-                            .shadow(radius: 5)
+        SettingsContainer(.about) {
+            VStack(alignment: .leading, spacing: 32) {
+                // Header Section
+                HStack(spacing: 20) {
+                    if let nsImage = NSImage(named: "DesktopRenamerIcon\(iconSuffix)")
+                        ?? NSApplication.shared.applicationIconImage {
+                        ZStack {
+                            Image(nsImage: nsImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 88, height: 88)
+                        }
+                        .frame(width: 100, height: 100)
+                            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
                     }
 
-                    VStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(appName)
-                            .font(.system(size: 28, weight: .bold))
-
+                            .font(.custom("Syncopate-Bold", size: 24))
+                        
                         Text("v\(appVersion)")
                             .font(.title3)
                             .foregroundColor(.secondary)
+
+                        Text(String(format: NSLocalizedString("SpaceAPI v%@", comment: ""), DesktopRenamerAPIVersion.current))
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        
+                        Text("© \(currentYear) Michael Yicheng Qiu")
+                            .font(.footnote)
+                            .foregroundColor(.secondary.opacity(0.8))
                     }
                 }
-                .padding(.top, 20)
 
-                Text(NSLocalizedString("Settings.About.Description", comment: "Description"))
-                    .multilineTextAlignment(.center)
-                    .font(.body)
-                    .lineSpacing(4)
-                    .padding(.horizontal, 30)
-                    .frame(maxWidth: 500)
 
-                Divider()
-                    .padding(.horizontal, 40)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Links")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    VStack(alignment: .leading, spacing: 8) {
+                        AboutLinkRow(title: NSLocalizedString("Manual", comment: ""), url: "https://manual.desktoprenamer.mqiu.dev/")
+                        AboutLinkRow(title: NSLocalizedString("Report an issue", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer/issues")
+                        AboutLinkRow(title: NSLocalizedString("DesktopRenamer's website", comment: ""), url: "https://desktoprenamer.mqiu.dev")
+                        AboutLinkRow(title: NSLocalizedString("DesktopRenamer's GitHub", comment: ""), url: "https://github.com/gitmichaelqiu/DesktopRenamer")
+                        AboutLinkRow(title: NSLocalizedString("My website", comment: ""), url: "https://mqiu.dev")
+                        AboutLinkRow(title: NSLocalizedString("My GitHub", comment: ""), url: "https://github.com/gitmichaelqiu")
+                    }
+                }
+                .id("GitHub / Support")
 
-                // MARK: - More Apps Section
-                VStack(spacing: 16) {
+                // More Apps Section
+                VStack(alignment: .leading, spacing: 16) {
                     Text("More Apps")
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    HStack(alignment: .top, spacing: 20) {
-                        // OptClicker
-                        OtherAppCard(
-                            imageName: "OptClickerIcon_Default",
-                            appName: "OptClicker",
-                            description: NSLocalizedString("Let you right-click with the Option key.", comment: ""),
-                            url: "https://github.com/gitmichaelqiu/OptClicker"
-                        )
-                        
-                        // SpaceSwitcher
-                        OtherAppCard(
-                            imageName: "SpaceSwitcherIcon_Default",
-                            appName: "SpaceSwitcher",
-                            description: NSLocalizedString("Control which app and dock to show in each space.", comment: ""),
-                            url: "https://github.com/gitmichaelqiu/SpaceSwitcher"
-                        )
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Workflow Suite")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.secondary)
+
+                            VStack(spacing: 12) {
+                                OtherAppRow(
+                                    imageName: "OptClickerIcon\(iconSuffix)",
+                                    appName: "OptClicker",
+                                    description: NSLocalizedString("Let you right-click with the Option key.", comment: ""),
+                                    url: "https://optclicker.mqiu.dev"
+                                )
+
+                                OtherAppRow(
+                                    imageName: "SpaceSwitcherIcon\(iconSuffix)",
+                                    appName: "SpaceSwitcher",
+                                    description: NSLocalizedString("Control which app and dock to show in each space.", comment: ""),
+                                    url: "https://spaceswitcher.mqiu.dev"
+                                )
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Media Suite")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.secondary)
+
+                            VStack(spacing: 12) {
+                                OtherAppRow(
+                                    imageName: "VTPlayerIcon\(iconSuffix)",
+                                    appName: "VTPlayer",
+                                    description: NSLocalizedString("Real-time video enhancing player.", comment: ""),
+                                    url: "https://vtplayer.mqiu.dev"
+                                )
+
+                                OtherAppRow(
+                                    imageName: "WallPainterIcon\(iconSuffix)",
+                                    appName: "WallPainter",
+                                    description: NSLocalizedString("Set Aerial wallpapers in each space and in each theme.", comment: ""),
+                                    url: "https://wallpainter.mqiu.dev"
+                                )
+                            }
+                        }
                     }
-                    .padding(.horizontal)
-                    .padding(.bottom, 10) // Extra padding for shadow/glow space
                 }
 
-                Divider()
-                    .padding(.horizontal, 40)
-
-                // MARK: - Footer
-                VStack(spacing: 10) {
-                    Link(NSLocalizedString("Settings.About.Repo", comment: "GitHub Repo"),
-                         destination: URL(string: "https://github.com/gitmichaelqiu/DesktopRenamer")!)
-                    .font(.body)
-                    .foregroundColor(.accentColor)
-
-                    Text("© \(currentYear) Michael Yicheng Qiu")
-                        .font(.footnote)
-                        .foregroundColor(.gray)
+                // Acknowledgements Section
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Acknowledgements")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    AboutButtonRow(title: "Acknowledgements.pdf", action: openAcknowledgements)
                 }
-                .padding(.bottom, 40)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            navigationState.register(title: "GitHub / Support", tab: .about, keywords: ["github", "website", "developer", "contact", "support"])
+        }
+        .onDisappear {
+            if !isPreRendering {
+                navigationState.unregister(title: "GitHub / Support", tab: .about)
+            }
+        }
+    }
+
+    private func openAcknowledgements() {
+        if let path = Bundle.main.path(forResource: "Acknowledgements", ofType: "pdf") {
+            let url = URL(fileURLWithPath: path)
+            NSWorkspace.shared.open(url)
         }
     }
 }
 
-struct OtherAppCard: View {
+struct AboutLinkRow: View {
+    let title: String
+    let url: String
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Link(destination: URL(string: url)!) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .foregroundColor(isHovering ? .accentColor : .secondary)
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.caption2)
+                    .foregroundColor(.secondary.opacity(0.5))
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.1)) {
+                isHovering = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+    }
+}
+
+struct AboutButtonRow: View {
+    let title: String
+    let action: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .foregroundColor(isHovering ? .accentColor : .secondary)
+                Spacer()
+                Image(systemName: "doc.fill")
+                    .font(.caption2)
+                    .foregroundColor(.secondary.opacity(0.5))
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.1)) {
+                isHovering = hovering
+            }
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+    }
+}
+
+struct OtherAppRow: View {
     let imageName: String
     let appName: String
     let description: String
@@ -106,64 +232,53 @@ struct OtherAppCard: View {
     
     var body: some View {
         Link(destination: URL(string: url)!) {
-            VStack(spacing: 10) {
+            HStack(spacing: 16) {
                 // Icon
-                if let nsImage = NSImage(named: imageName) {
-                    Image(nsImage: nsImage)
+                ZStack {
+                    Image(imageName)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(width: 55, height: 55)
-                        .shadow(radius: 2)
-                } else {
-                    Image(systemName: "app.dashed")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 50, height: 50)
-                        .foregroundColor(.secondary)
+                        .frame(width: 44, height: 44)
                 }
+                .shadow(color: .black.opacity(isHovering ? 0.2 : 0.1), radius: isHovering ? 6 : 2, x: 0, y: 2)
+                .scaleEffect(isHovering ? 1.05 : 1.0)
                 
-                // Text Content
-                VStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(appName)
-                        .font(.headline)
+                        .font(.custom("Syncopate-Bold", size: 17))
                         .foregroundColor(.primary)
                     
                     Text(description)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .frame(height: 40, alignment: .top)
+                        .lineLimit(2)
+                }
+                
+                Spacer()
+                
+                if isHovering {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.accentColor)
+                        .settingsVisibilityTransition(from: .leading)
                 }
             }
             .padding(12)
-            .frame(width: 160)
+            .contentShape(Rectangle())
             .background(
-                ZStack {
-                    // 1. Base Card Background
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color(NSColor.controlBackgroundColor))
-                    
-                    // 2. Idle Border: Subtle gray stroke to define shape when not hovering
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-                    
-                    // 3. Hover Ring: Accent color overlay that fades in
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.accentColor.opacity(isHovering ? 1.0 : 0.0), lineWidth: 2)
-                }
-                // Shadow Logic:
-                // 1. Base shadow (Slightly stronger now for better separation)
-                .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
-                // 2. Glow shadow (Fades in on hover)
-                .shadow(color: .accentColor.opacity(isHovering ? 0.5 : 0.0), radius: 10, x: 0, y: 0)
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isHovering ? Color.accentColor.opacity(0.05) : Color.clear)
             )
-            .scaleEffect(isHovering ? 1.03 : 1.0)
-            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovering)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isHovering ? Color.accentColor.opacity(0.2) : Color.clear, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            isHovering = hovering
+            withAnimation(SettingsVisibilityMotion.animation) {
+                isHovering = hovering
+            }
             if hovering {
                 NSCursor.pointingHand.push()
             } else {

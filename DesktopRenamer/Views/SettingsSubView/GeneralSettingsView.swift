@@ -1,504 +1,187 @@
-import SwiftUI
-import ServiceManagement
 import AppKit
-
-// [APITester Class remains unchanged...]
-class APITester: ObservableObject {
-    @Published var responseText: String = ""
-    
-    init() {
-        NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentSpaceResponse(_:)), name: SpaceAPI.returnActiveSpace, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(handleAllSpacesResponse(_:)), name: SpaceAPI.returnSpaceList, object: nil)
-    }
-    
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-    
-    func sendCurrentSpaceRequest() {
-        responseText = "Requesting current space..."
-        DistributedNotificationCenter.default().postNotificationName(SpaceAPI.getActiveSpace, object: nil, userInfo: nil, deliverImmediately: true)
-    }
-    
-    func sendAllSpacesRequest() {
-        responseText = "Requesting all spaces..."
-        DistributedNotificationCenter.default().postNotificationName(SpaceAPI.getSpaceList, object: nil, userInfo: nil, deliverImmediately: true)
-    }
-    
-    @objc private func handleCurrentSpaceResponse(_ notification: Notification) {
-        DispatchQueue.main.async {
-            guard let userInfo = notification.userInfo else { self.responseText = "Received empty response"; return }
-            let name = userInfo["spaceName"] as? String ?? "N/A"
-            let num = (userInfo["spaceNumber"] as? NSNumber)?.intValue ?? (userInfo["spaceNumber"] as? Int) ?? -1
-            let uuid = userInfo["spaceUUID"] as? String ?? "N/A"
-            self.responseText = "Current Space:\nName: \(name)\n#: \(num)\nUUID: \(uuid)"
-        }
-    }
-    
-    @objc private func handleAllSpacesResponse(_ notification: Notification) {
-        DispatchQueue.main.async {
-            guard let userInfo = notification.userInfo, let spaces = userInfo["spaces"] as? [[String: Any]] else { self.responseText = "Received empty space list"; return }
-            var result = "All Spaces (\(spaces.count)):\n"
-            for space in spaces {
-                let name = space["spaceName"] as? String ?? "N/A"
-                let num = (space["spaceNumber"] as? NSNumber)?.intValue ?? -1
-                let uuid = (space["spaceUUID"] as? String)?.prefix(8) ?? "N/A"
-                result += "#\(num): \(name) [\(uuid).. ]\n"
-            }
-            self.responseText = result
-        }
-    }
-}
-
-struct ThresholdAdjustmentView: View {
-    @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.presentationMode) var presentationMode
-    
-    @State private var thresholdValue: Int = SpaceHelper.fullscreenThreshold
-    
-    @State private var recordedDesktops: [String: Int] = [:]
-    @State private var recordedFullscreens: [String: Int] = [:]
-    
-    @State private var isRecordingDesktops = false
-    @State private var isRecordingFullscreen = false
-    
-    @State private var suggestionText: String = ""
-    @State private var suggestionIsError: Bool = false
-    @State private var showingHelperPopover = false
-    
-    
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            HStack(spacing: 4) {
-                Text("Adjust Fullscreen Threshold")
-                    .font(.headline)
-                
-                Button {
-                    showingHelperPopover.toggle()
-                } label: {
-                    Image(systemName: "questionmark.circle.fill")
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                }
-                .buttonStyle(.plain)
-                .popover(isPresented: $showingHelperPopover, arrowEdge: .top) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("This is the key parameter in the detection of fullscreen.\n\nAt the right hand side, you can acquire a suggested value. You need to go requested desktops or fullscreen (not necessarily all of them). During this process, do not stop at the spaces that do not match the request.\n\nThe threshold should be between the two extreme values shown.")
-                            .font(.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(15)
-                    .frame(minWidth: 200, maxWidth: 300)
-                }
-            }
-            
-            HStack(alignment: .top, spacing: 30) {
-                // LEFT: Manual Edit
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Threshold Value")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    TextField("Value", value: $thresholdValue, formatter: NumberFormatter())
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 80)
-                    
-                    Text("Current Metric: \(spaceManager.currentNcCount)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                }
-                .frame(width: 150)
-                
-                Divider()
-                
-                // RIGHT: Debug/Calibration
-                VStack(alignment: .leading, spacing: 15) {
-                    // Step 1: Desktops
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("1. Go through desktops")
-                            .font(.subheadline)
-                        
-                        HStack {
-                            Button(isRecordingDesktops ? "Stop" : "Start") {
-                                toggleDesktopRecording()
-                            }
-                            .disabled(isRecordingFullscreen)
-                            
-                            if !recordedDesktops.isEmpty {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Recorded: \(recordedDesktops.count)")
-                                    if let min = recordedDesktops.values.min() {
-                                        Text("Min Metric: \(min)")
-                                            .foregroundColor(.blue)
-                                    }
-                                }
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-                    
-                    // Step 2: Fullscreens
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("2. Go through fullscreen")
-                            .font(.subheadline)
-                        
-                        HStack {
-                            Button(isRecordingFullscreen ? "Stop" : "Start") {
-                                toggleFullscreenRecording()
-                            }
-                            .disabled(recordedDesktops.isEmpty || isRecordingDesktops)
-                            
-                            if !recordedFullscreens.isEmpty {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Recorded: \(recordedFullscreens.count)")
-                                    if let max = recordedFullscreens.values.max() {
-                                        Text("Max Metric: \(max)")
-                                            .foregroundColor(.orange)
-                                    }
-                                }
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-                    
-                    // Suggestion Result
-                    if !suggestionText.isEmpty {
-                        Text(suggestionText)
-                            .font(.caption)
-                            .foregroundColor(suggestionIsError ? .red : .blue)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .frame(width: 200)
-            }
-            .padding()
-            
-            HStack {
-                Button("Cancel") {
-                    presentationMode.wrappedValue.dismiss()
-                }
-                Spacer()
-                Button("Save") {
-                    SpaceHelper.fullscreenThreshold = thresholdValue
-                    // REFRESH: Immediately re-evaluate the current space with the new threshold
-                    spaceManager.refreshSpaceState()
-                    presentationMode.wrappedValue.dismiss()
-                }
-                .keyboardShortcut(.return)
-                .buttonStyle(.borderedProminent)
-            }
-        }
-        .padding()
-        .frame(width: 450)
-        // CHANGE: Listen to currentRawSpaceUUID to ensure we capture actual data even if logic thinks it's fullscreen
-        .onReceive(spaceManager.$currentRawSpaceUUID) { uuid in
-            recordData(uuid: uuid, ncCnt: spaceManager.currentNcCount)
-        }
-    }
-    
-    private func toggleDesktopRecording() {
-        if isRecordingDesktops {
-            isRecordingDesktops = false
-        } else {
-            recordedDesktops.removeAll()
-            suggestionText = ""
-            isRecordingDesktops = true
-            recordData(uuid: spaceManager.currentRawSpaceUUID, ncCnt: spaceManager.currentNcCount)
-        }
-    }
-    
-    private func toggleFullscreenRecording() {
-        if isRecordingFullscreen {
-            isRecordingFullscreen = false
-            calculateSuggestion()
-        } else {
-            recordedFullscreens.removeAll()
-            isRecordingFullscreen = true
-            recordData(uuid: spaceManager.currentRawSpaceUUID, ncCnt: spaceManager.currentNcCount)
-        }
-    }
-    
-    private func recordData(uuid: String, ncCnt: Int) {
-        if isRecordingDesktops {
-            recordedDesktops[uuid] = ncCnt
-        } else if isRecordingFullscreen {
-            if recordedDesktops[uuid] == nil {
-                recordedFullscreens[uuid] = ncCnt
-            }
-        }
-    }
-    
-    private func calculateSuggestion() {
-        guard !recordedDesktops.isEmpty, !recordedFullscreens.isEmpty else {
-            suggestionText = NSLocalizedString("Not enough data collected.", comment: "")
-            suggestionIsError = true
-            return
-        }
-        
-        let minDesktop = recordedDesktops.values.min() ?? 0
-        let maxFullscreen = recordedFullscreens.values.max() ?? 0
-        
-        if minDesktop > maxFullscreen {
-            suggestionText = String(format: NSLocalizedString("Suggested Threshold: %lld", comment: ""), maxFullscreen)
-            suggestionIsError = false
-            thresholdValue = maxFullscreen
-        } else {
-            suggestionText = NSLocalizedString("The automatic method does not work on your device, please switch to the manual method.", comment: "")
-            suggestionIsError = true
-        }
-    }
-}
-
-struct AddSpacesView: View {
-    @ObservedObject var spaceManager: SpaceManager
-    @Environment(\.presentationMode) var presentationMode
-    
-    // Make sure it conforms to Equatable for firstIndex(of:)
-    struct SpaceCandidate: Identifiable, Equatable {
-        let id = UUID()
-        let spaceUUID: String
-        let ncCnt: Int
-    }
-    
-    @State private var candidates: [SpaceCandidate] = []
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            Text("Add New Spaces")
-                .font(.headline)
-            
-            Text("Switch to the desktops you want to add.\nThey will appear in the list below.")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            
-            // REPLACED List with ScrollView + VStack for guaranteed animations
-            ScrollView {
-                VStack(spacing: 0) {
-                    if candidates.isEmpty {
-                        Text("No new spaces detected yet...")
-                            .foregroundColor(.secondary)
-                            .italic()
-                            .padding(.top, 40)
-                    } else {
-                        let existingCount = spaceManager.spaceNameDict.count
-                        
-                        // Use direct collection to maintain view identity
-                        ForEach(candidates) { candidate in
-                            // Calculate index dynamically
-                            let index = candidates.firstIndex(of: candidate) ?? 0
-                            
-                            VStack(spacing: 0) {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Space \(existingCount + index + 1)")
-                                            .fontWeight(.medium)
-                                        
-                                        Text("\(candidate.spaceUUID)")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                            .monospaced()
-                                        
-                                        Text("Metric: \(candidate.ncCnt)")
-                                            .font(.caption2)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    
-                                    Spacer()
-                                    
-                                    Button(action: {
-                                        removeCandidate(candidate)
-                                    }) {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundColor(.red)
-                                            .font(.title2)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 12)
-                                
-                                Divider()
-                            }
-                            .background(Color(NSColor.controlBackgroundColor))
-                            // ANIMATION TRANSITION
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .frame(height: 250)
-            .background(Color(NSColor.controlBackgroundColor))
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-            )
-            
-            HStack(spacing: 20) {
-                Button("Cancel") {
-                    presentationMode.wrappedValue.dismiss()
-                }
-                .keyboardShortcut(.escape)
-                
-                Spacer()
-                
-                Button("Add") {
-                    confirmAdditions()
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(candidates.isEmpty)
-                .keyboardShortcut(.return)
-            }
-        }
-        .padding()
-        .frame(width: 450)
-        .onReceive(spaceManager.$currentRawSpaceUUID) { uuid in
-            checkForNewSpace(uuid: uuid, ncCnt: spaceManager.currentNcCount)
-        }
-    }
-    
-    private func checkForNewSpace(uuid: String, ncCnt: Int) {
-        if uuid != "FULLSCREEN",
-           !spaceManager.spaceNameDict.contains(where: { $0.id == uuid }),
-           !candidates.contains(where: { $0.spaceUUID == uuid }) {
-            
-            let newCandidate = SpaceCandidate(spaceUUID: uuid, ncCnt: ncCnt)
-            
-            // Explicit animation block
-            withAnimation(.easeInOut(duration: 0.2)) {
-                candidates.append(newCandidate)
-            }
-        }
-    }
-    
-    private func removeCandidate(_ candidate: SpaceCandidate) {
-        if let index = candidates.firstIndex(of: candidate) {
-            // Explicit animation block
-            withAnimation(.easeInOut(duration: 0.25)) {
-                _ = candidates.remove(at: index)
-            }
-        }
-    }
-    
-    private func confirmAdditions() {
-        for candidate in candidates {
-            spaceManager.addManualSpace(candidate.spaceUUID)
-        }
-        presentationMode.wrappedValue.dismiss()
-    }
-}
+import ServiceManagement
+import SwiftUI
+import UniformTypeIdentifiers
 
 struct GeneralSettingsView: View {
     @ObservedObject var spaceManager: SpaceManager
     @ObservedObject var labelManager: SpaceLabelManager
-    
+
     @StateObject private var apiTester = APITester()
-    
+
     @State private var launchAtLogin: Bool = false
-    @State private var autoCheckUpdate: Bool = UpdateManager.isAutoCheckEnabled
+    @State private var autoCheckUpdate: Bool = UpdateManager.shared.updaterController.updater.automaticallyChecksForUpdates
+    @State private var autoDownloadUpdate: Bool = UpdateManager.shared.updaterController.updater.automaticallyDownloadsUpdates
+    @AppStorage("ShowDemoVideos") private var showDemoVideos = true
+    @AppStorage(HUDWindowController.isEnabledPreferenceKey) private var isHUDEnabled = true
+    @State private var showHUDCustomization = false
     @State private var isResetting: Bool = false
     @State private var isAPIEnabled: Bool = SpaceManager.isAPIEnabled
     @State private var isStatusBarHidden: Bool = StatusBarController.isStatusBarHidden
-    
-    @State private var showLogSheet: Bool = false
-    @State private var showThresholdSheet: Bool = false
-    @State private var showAddSpacesSheet: Bool = false
-    
+    @State private var showDiagnosticSheet: Bool = false
+    @State private var showSpaceAPIAccessSettings: Bool = false
+    @State private var showSettingsFileError: Bool = false
+    @State private var settingsFileErrorTitle: String = ""
+    @State private var settingsFileError: String = ""
+
+
     var body: some View {
-        ScrollView {
+        SettingsContainer(.general) {
             VStack(alignment: .leading, spacing: 20) {
-                // [General Section omitted for brevity]
-                SettingsSection("Settings.General.General") {
-                     SettingsRow("Settings.General.General.ShowLabels", helperText: "Create windows that only appear in Mission Control to display space names.\n\nMay not work when multiple displays are connected.") {
-                        Toggle("", isOn: $labelManager.isEnabled)
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                    }
-                    Divider()
-                    SettingsRow("Hide menubar icon", helperText: "By doing so, you can turn DesktopRenamer into a completely silent API app.") {
+                SettingsSection("Settings.General") {
+                    SettingsRow(
+                        "Hide menubar icon",
+                        helperText:
+                            "Launch the app again to reveal settings."
+                    ) {
                         Toggle("", isOn: $isStatusBarHidden)
                             .labelsHidden()
                             .toggleStyle(.switch)
-                            .onChange(of: isStatusBarHidden) { _ in StatusBarController.toggleStatusBar() }
+                            .onChange(of: isStatusBarHidden) { isHidden in
+                                if StatusBarController.isStatusBarHidden != isHidden {
+                                    StatusBarController.toggleStatusBar()
+                                }
+                            }
                     }
+
                     Divider()
+
                     SettingsRow("Settings.General.General.LaunchAtLogin") {
                         Toggle("", isOn: $launchAtLogin)
                             .labelsHidden()
                             .toggleStyle(.switch)
                             .onChange(of: launchAtLogin) { value in toggleLaunchAtLogin(value) }
                     }
-                }
-                
-                SettingsSection("Settings.General.Updates") {
-                    SettingsRow("Settings.General.Updates.AutoCheckUpdate") {
-                        Toggle("", isOn: $autoCheckUpdate).labelsHidden().toggleStyle(.switch)
-                            .onChange(of: autoCheckUpdate) { value in UpdateManager.isAutoCheckEnabled = value }
-                    }
-                    Divider()
-                    SettingsRow("Settings.General.Updates.ManualCheck") {
-                        Button(NSLocalizedString("Settings.General.Updates.Button", comment: "")) { checkForUpdate() }
-                    }
-                }
-                
-                SettingsSection("Settings.General.Advanced") {
-                    SettingsRow("Fullscreen detection method", helperText: "Choose how the app determines if a space is a Desktop or a Fullscreen App.\n\nAutomatic: No extra actions required.\n\nMetric-based: Based on the thresold of a metric. May not work for multiple displays.\n\nManual: All spaces that are not added will be treated as fullscreen.") {
-                        Picker("", selection: $spaceManager.detectionMethod) {
-                            Text("Automatic").tag(DetectionMethod.automatic)
-                            Text("Metric-based").tag(DetectionMethod.metric)
-                            Text("Manual").tag(DetectionMethod.manual)
-                        }
-                        .labelsHidden()
-                    }
-                    
-                    if spaceManager.detectionMethod == .metric {
-                        Divider()
-                        SettingsRow("Fix automatic detection", helperText: "Adjust the threshold for metric-based detection.") {
-                            Button("Fix") {
-                                showThresholdSheet = true
-                            }
-                        }
-                    } else if spaceManager.detectionMethod == .manual {
-                        Divider()
-                        SettingsRow("Add spaces", helperText: "Manually register new desktop spaces.") {
-                            Button("Add") {
-                                showAddSpacesSheet = true
-                            }
-                        }
-                    } else {
-                        // Automatic mode doesn't need extra buttons
-                    }
-                    
-                    Divider()
-                    
-                    if spaceManager.detectionMethod == .metric {
-                        SettingsRow("Generate bug report", helperText: "This generates a log that is helpful for the developers to debug.") {
-                            Button(action: {
-                                if spaceManager.isBugReportActive { spaceManager.stopBugReportLogging() }
-                                else { spaceManager.startBugReportLogging(); showLogSheet = true }
-                            }) {
-                                Text(spaceManager.isBugReportActive ? "Stop" : "Start")
-                            }
-                            .keyboardShortcut("b")
-                        }
-                        
-                        Divider()
-                    }
-                    
-                    SettingsRow("Settings.General.Advanced.EnableAPI", helperText: "Allow other apps to get space names.") {
-                        Toggle("", isOn: $isAPIEnabled).labelsHidden().toggleStyle(.switch)
-                            .onChange(of: isAPIEnabled) { _ in spaceManager.spaceAPI?.toggleAPIState() }
-                    }
-                    
+
                     Divider()
 
+                    SettingsRow("Show HUD") {
+                        Toggle("", isOn: $isHUDEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .onChange(of: isHUDEnabled) { isEnabled in
+                                HUDWindowController.shared.handleEnabledPreferenceChange(isEnabled)
+                            }
+                    }
+
+                    if isHUDEnabled {
+                        SettingsVisibilityGroup {
+                            Divider()
+
+                            SettingsRow("Customize HUD messages") {
+                                Button("Customize…") {
+                                    showHUDCustomization = true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SettingsSection("Settings.General.Updates") {
+                    if !DesktopRenamerIdentity.isLegacyBridge {
+                        SettingsRow("Settings.General.Updates.AutoCheckUpdate") {
+                            Toggle("", isOn: $autoCheckUpdate).labelsHidden().toggleStyle(.switch)
+                                .onChange(of: autoCheckUpdate) { value in
+                                    UpdateManager.shared.updaterController.updater.automaticallyChecksForUpdates = value
+                                }
+                        }
+                        Divider()
+
+                        if autoCheckUpdate {
+                            SettingsVisibilityGroup {
+                                SettingsRow("Automatically download updates") {
+                                    Toggle("", isOn: $autoDownloadUpdate).labelsHidden().toggleStyle(.switch)
+                                        .onChange(of: autoDownloadUpdate) { value in
+                                            UpdateManager.shared.updaterController.updater.automaticallyDownloadsUpdates = value
+                                        }
+                                }
+                                Divider()
+                            }
+                        }
+                    }
+
+                    SettingsRow("Settings.General.Updates.ManualCheck") {
+                        Button(
+                            DesktopRenamerIdentity.isLegacyBridge
+                                ? NSLocalizedString("Migrate", comment: "")
+                                : NSLocalizedString("Settings.General.Updates.Button", comment: "")
+                        ) {
+                            checkForUpdate()
+                        }
+                    }
+                }
+
+                SettingsSection("Settings.General.Advanced") {
+                    SettingsRow(
+                        "Settings.General.Advanced.EnableAPI",
+                        helperText: "Let other apps access your space names.",
+                        requirements: [
+                            .spaceAPI(isAvailable: spaceManager.spaceAPI != nil)
+                        ]
+                    ) {
+                        Toggle("", isOn: $isAPIEnabled).labelsHidden().toggleStyle(.switch)
+                            .onChange(of: isAPIEnabled) { _ in
+                                spaceManager.spaceAPI?.toggleAPIState()
+                            }
+                    }
+
+                    if spaceManager.spaceAPI?.accessController != nil {
+                        SettingsVisibilityGroup {
+                            Divider()
+
+                            SettingsRow("Settings.General.Advanced.ManageSpaceAPIAccess") {
+                                Button("Manage…") { showSpaceAPIAccessSettings = true }
+                            }
+                        }
+                    }
+
+                }
+
+                SettingsSection(nil) {
+                    SettingsRow("Diagnostic report") {
+                        Button("Open") {
+                            showDiagnosticSheet = true
+                        }
+                    }
+
+                    Divider()
+
+                    SettingsRow("Review onboarding") {
+                        Button("Review") {
+                            AppDelegate.shared.showOnboarding(on: NSApp.suitableSheetWindow)
+                        }
+                    }
+
+                }
+
+                SettingsSection(nil) {
+                    SettingsRow("Show demo videos in settings") {
+                        Toggle("", isOn: $showDemoVideos)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+
+                    Divider()
+
+                    SettingsRow(
+                        "Settings.General.Export.Settings",
+                        helperText: "Settings.General.Export.Helper"
+                    ) {
+                        Button("Settings.General.Export.Button") {
+                            exportSettings()
+                        }
+                    }
+
+                    Divider()
+
+                    SettingsRow("Settings.General.Import.Settings") {
+                        Button("Settings.General.Import.Button") {
+                            importSettings()
+                        }
+                    }
+                }
+
+                SettingsSection(nil) {
                     SettingsRow("Factory Reset") {
                         Button("Reset") {
                             performFactoryReset()
@@ -508,130 +191,38 @@ struct GeneralSettingsView: View {
                 }
                 Spacer()
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsVisibilityAnimation(for: isHUDEnabled)
+            .settingsVisibilityAnimation(for: autoCheckUpdate)
+            .settingsVisibilityAnimation(for: spaceManager.spaceAPI?.accessController != nil)
+            .environment(\.settingsTab, .general)
         }
         .onAppear { launchAtLogin = getLaunchAtLoginState() }
-        .sheet(isPresented: $showLogSheet, onDismiss: { if spaceManager.isBugReportActive { spaceManager.stopBugReportLogging() } }) { bugReportSheet }
-        .sheet(isPresented: $showThresholdSheet) { ThresholdAdjustmentView(spaceManager: spaceManager) }
-        .sheet(isPresented: $showAddSpacesSheet) { AddSpacesView(spaceManager: spaceManager) }
-        .animation(.easeInOut(duration: 0.16), value: spaceManager.detectionMethod)
-    }
-    
-    private var bugReportSheet: some View {
-        VStack(spacing: 15) {
-            HStack {
-                Text("Bug Report Log Collection")
-                    .font(.title2).fontWeight(.bold)
-                Spacer()
-            }
-            .padding(.bottom, 5)
-            
-            Text("Please go through all spaces that may be helpful in analyzing the bug. The log is updating in real-time.")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.leading)
-            
-            ScrollView {
-                ScrollViewReader { proxy in
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(spaceManager.bugReportLog.indices, id: \.self) { index in
-                            let entry = spaceManager.bugReportLog[index]
-                            let isLatest = index == spaceManager.bugReportLog.count - 1
-                            
-                            Text(entry.description)
-                                .font(.system(.footnote, design: .monospaced))
-                                .foregroundColor(isLatest ? .accentColor : Color(NSColor.controlTextColor))
-                                .id(entry.id)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .onReceive(spaceManager.$bugReportLog) { log in
-                        if let last = log.last {
-                            DispatchQueue.main.async {
-                                proxy.scrollTo(last.id, anchor: .bottom)
-                            }
-                        }
-                    }
-                }
-            }
-            .frame(height: 250)
-            .background(Color(NSColor.textBackgroundColor))
-            .cornerRadius(8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-            )
-            
-            HStack {
-                Button("Cancel") {
-                    spaceManager.stopBugReportLogging()
-                    showLogSheet = false
-                }
-                Spacer()
-                Button("Save Log") {
-                    saveLog()
-                }
-                .keyboardShortcut(.return)
-                .buttonStyle(.borderedProminent)
+        .sheet(isPresented: $showDiagnosticSheet) {
+            DiagnosticSheetView(spaceManager: spaceManager)
+        }
+        .sheet(isPresented: $showSpaceAPIAccessSettings) {
+            if let spaceAPI = spaceManager.spaceAPI {
+                SpaceAPIAccessSettingsView(
+                    accessController: spaceAPI.accessController,
+                    usageStatistics: spaceAPI.usageStatistics
+                )
             }
         }
-        .padding()
-        .frame(minWidth: 500, minHeight: 400)
-    }
-    
-    private func saveLog() {
-        let logContent = spaceManager.bugReportLog.map { $0.description }.joined(separator: "\n")
-        guard let data = logContent.data(using: .utf8) else { return }
-        
-        let savePanel = NSSavePanel()
-        savePanel.canCreateDirectories = true
-        savePanel.showsTagField = false
-        
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let timestamp = formatter.string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        
-        savePanel.nameFieldStringValue = "DesktopRenamer_BugReport_\(timestamp).log"
-        savePanel.allowedContentTypes = [.log, .plainText]
-        
-        guard let window = NSApp.suitableSheetWindow else { return }
-        
-        savePanel.beginSheetModal(for: window) { result in
-            if result == .OK, let url = savePanel.url {
-                do {
-                    try data.write(to: url)
-                    self.spaceManager.stopBugReportLogging()
-                    self.showLogSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                         self.showThankYouAlert()
-                    }
-                } catch {
-                    print("Error saving file: \(error)")
-                }
-            }
+        .sheet(isPresented: $showHUDCustomization) {
+            HUDCustomizationView()
+        }
+        .alert(Text(settingsFileErrorTitle), isPresented: $showSettingsFileError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(settingsFileError)
         }
     }
 
-    private func showThankYouAlert() {
-        let alert = NSAlert()
-        alert.messageText = NSLocalizedString("Thank You!", comment: "")
-        alert.informativeText = NSLocalizedString("The bug report log has been successfully saved. This will greatly help in fixing issues!", comment: "")
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: NSLocalizedString("Button.OK", comment: ""))
-        
-        guard let window = NSApp.keyWindow else {
-            alert.runModal()
-            return
-        }
-        
-        alert.beginSheetModal(for: window) { _ in }
-    }
-    
     private func getLaunchAtLoginState() -> Bool {
         return SMAppService.mainApp.status == .enabled
     }
-    
+
     private func toggleLaunchAtLogin(_ enabled: Bool) {
         do {
             let service = SMAppService.mainApp
@@ -645,38 +236,185 @@ struct GeneralSettingsView: View {
             launchAtLogin = getLaunchAtLoginState()
         }
     }
-    
+
     private func checkForUpdate() {
-        Task {
-            await UpdateManager.shared.checkForUpdate(from: nil, suppressUpToDateAlert: false)
+        if DesktopRenamerIdentity.isLegacyBridge {
+            DesktopRenamerBridgeMigrationManager.shared.startMigrationFromUserAction()
+            return
+        }
+
+        UpdateManager.shared.updaterController.checkForUpdates(nil)
+    }
+
+    private func exportSettings() {
+        guard let appDelegate = AppDelegate.shared,
+              let gestureManager = appDelegate.gestureManager,
+              let hotkeyManager = appDelegate.hotkeyManager else {
+            presentExportError(NSLocalizedString("Settings.General.Export.Error.Unavailable", comment: ""))
+            return
+        }
+
+        do {
+            let data = try SettingsExportService.makeExport(
+                spaceManager: spaceManager,
+                labelManager: labelManager,
+                gestureManager: gestureManager,
+                hotkeyManager: hotkeyManager,
+                launcherViewModel: LauncherWindowController.shared.viewModel
+            )
+
+            let panel = NSSavePanel()
+            panel.canCreateDirectories = true
+            panel.showsTagField = false
+            panel.allowedContentTypes = [.json]
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyyMMdd_HHmmss"
+            panel.nameFieldStringValue = "DesktopRenamer_Settings_\(formatter.string(from: Date())).json"
+
+            guard let window = NSApp.suitableSheetWindow else {
+                presentExportError(NSLocalizedString("Settings.General.Export.Error.Unavailable", comment: ""))
+                return
+            }
+
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let url = panel.url else { return }
+                do {
+                    try data.write(to: url, options: .atomic)
+                } catch {
+                    presentExportError(error.localizedDescription)
+                }
+            }
+        } catch {
+            presentExportError(error.localizedDescription)
         }
     }
-    
+
+    private func importSettings() {
+        guard AppDelegate.shared?.gestureManager != nil,
+              AppDelegate.shared?.hotkeyManager != nil else {
+            presentSettingsFileError(
+                title: "Settings.General.Import.Error.Title",
+                message: NSLocalizedString("Settings.General.Import.Error.Unavailable", comment: "")
+            )
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.resolvesAliases = true
+        panel.allowedContentTypes = [.json]
+
+        guard let window = NSApp.suitableSheetWindow else {
+            presentSettingsFileError(
+                title: "Settings.General.Import.Error.Title",
+                message: NSLocalizedString("Settings.General.Import.Error.Unavailable", comment: "")
+            )
+            return
+        }
+
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { return }
+            let didStartAccessing = url.startAccessingSecurityScopedResource()
+            defer {
+                if didStartAccessing {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+
+            do {
+                let data = try SettingsImportService.readDocument(at: url)
+                let plan = try SettingsImportService.makePlan(from: data, spaceManager: spaceManager)
+                confirmSettingsImport(plan)
+            } catch let error as SettingsImportService.ImportError {
+                presentSettingsFileError(
+                    title: "Settings.General.Import.Error.Title",
+                    message: error.localizedDescription
+                )
+            } catch {
+                presentSettingsFileError(
+                    title: "Settings.General.Import.Error.Title",
+                    message: NSLocalizedString("Settings.General.Import.Error.Read", comment: "")
+                )
+            }
+        }
+    }
+
+    private func confirmSettingsImport(_ plan: SettingsImportService.Plan) {
+        guard let appDelegate = AppDelegate.shared,
+              let gestureManager = appDelegate.gestureManager,
+              let hotkeyManager = appDelegate.hotkeyManager,
+              let window = NSApp.suitableSheetWindow else {
+            presentSettingsFileError(
+                title: "Settings.General.Import.Error.Title",
+                message: NSLocalizedString("Settings.General.Import.Error.Unavailable", comment: "")
+            )
+            return
+        }
+
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("Settings.General.Import.Confirm.Title", comment: "")
+        alert.informativeText = String(
+            format: NSLocalizedString("Settings.General.Import.Confirm.Message", comment: ""),
+            Int64(plan.spaceNameAssignments.count),
+            Int64(plan.unmatchedSpaceNameCount)
+        )
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: NSLocalizedString("Settings.General.Import.Confirm.Button", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("Button.Cancel", comment: ""))
+
+        alert.beginSheetModal(for: window) { response in
+            guard response == .alertFirstButtonReturn else { return }
+            SettingsImportService.apply(
+                plan,
+                spaceManager: spaceManager,
+                labelManager: labelManager,
+                gestureManager: gestureManager,
+                hotkeyManager: hotkeyManager,
+                launcherViewModel: LauncherWindowController.shared.viewModel
+            )
+            isStatusBarHidden = plan.settings.general.isStatusBarHidden
+        }
+    }
+
+    private func presentExportError(_ message: String) {
+        presentSettingsFileError(title: "Settings.General.Export.Error.Title", message: message)
+    }
+
+    private func presentSettingsFileError(title: String, message: String) {
+        settingsFileErrorTitle = NSLocalizedString(title, comment: "")
+        settingsFileError = message
+        showSettingsFileError = true
+    }
+
     private func resetNames() {
         isResetting = true
-        
+
         let alert = NSAlert()
         alert.messageText = NSLocalizedString("Settings.General.Reset.Alert.Msg", comment: "")
         alert.informativeText = NSLocalizedString("Settings.General.Reset.Alert.Info", comment: "")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: NSLocalizedString("Settings.General.Reset.Alert.Reset", comment: ""))
+        alert.addButton(
+            withTitle: NSLocalizedString("Settings.General.Reset.Alert.Reset", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Button.Cancel", comment: ""))
-        
+
         guard let window = NSApp.keyWindow else {
             isResetting = false
             return
         }
-        
+
         alert.beginSheetModal(for: window) { response in
             DispatchQueue.main.async {
                 self.isResetting = false
-                
+
                 if response == .alertFirstButtonReturn {
                     self.spaceManager.resetAllNames()
-                    
+
                     let successAlert = NSAlert()
-                    successAlert.messageText = NSLocalizedString("Settings.General.Reset.Success.Msg", comment: "")
-                    successAlert.informativeText = NSLocalizedString("Settings.General.Reset.Success.Info", comment: "")
+                    successAlert.messageText = NSLocalizedString(
+                        "Settings.General.Reset.Success.Msg", comment: "")
+                    successAlert.informativeText = NSLocalizedString(
+                        "Settings.General.Reset.Success.Info", comment: "")
                     successAlert.alertStyle = .informational
                     successAlert.addButton(withTitle: NSLocalizedString("Button.OK", comment: ""))
                     successAlert.beginSheetModal(for: window) { _ in }
@@ -684,23 +422,309 @@ struct GeneralSettingsView: View {
             }
         }
     }
-    
+
+
+    /// Diagnostic collection sheet — start/stop recording and save the report.
+    struct DiagnosticSheetView: View {
+        @Environment(\.dismiss) var dismiss
+        @ObservedObject var spaceManager: SpaceManager
+        @State private var phase: Phase = .idle
+        @State private var refreshCounter = 0
+        @State private var timer: Timer? = nil
+        @State private var savedURL: URL? = nil
+        @State private var showPolicyRepairConfirmation = false
+
+        enum Phase {
+            case idle       // Show "Start" button
+            case recording  // Show "Stop" button + hint
+            case done       // Show event count + "Save Report"
+            case saved      // Show thank-you + link to GitHub Issues
+        }
+
+        var body: some View {
+            VStack(spacing: 16) {
+                // Header
+                HStack {
+                    Text("Diagnostic Report")
+                        .font(.title2).fontWeight(.bold)
+                    Spacer()
+                }
+
+                if let accessController = spaceManager.spaceAPI?.accessController,
+                   accessController.canRepairPolicy {
+                    HStack(spacing: 12) {
+                        Label(
+                            "SpaceAPI access policy could not be verified. Access remains restricted.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                        Spacer(minLength: 0)
+
+                        Button("Reset…") {
+                            showPolicyRepairConfirmation = true
+                        }
+                    }
+                    .confirmationDialog(
+                        "Reset SpaceAPI access?",
+                        isPresented: $showPolicyRepairConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Reset", role: .destructive) {
+                            accessController.repairUnreadablePolicy()
+                            refreshCounter += 1
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Resetting the unreadable policy clears the approved app list. SpaceAPI stays restricted until you approve apps again.")
+                    }
+                }
+
+                // Phase-specific content
+                switch phase {
+                case .idle:
+                    VStack(spacing: 8) {
+                        Spacer()
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .font(.system(size: 32))
+                            .foregroundColor(.secondary)
+                        Text("Click Start to begin recording system events.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                        Text("Then reproduce the bug you encountered.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                    }
+                    .padding(.vertical, 20)
+
+                case .recording:
+                    VStack(spacing: 8) {
+                        Image(systemName: "record.circle")
+                            .font(.system(size: 32))
+                            .foregroundColor(.red)
+                        Text("Recording system events...")
+                            .font(.headline)
+                            .foregroundColor(.red)
+                        Text("Reproduce the bug, then click Stop.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                        .padding(.leading, 8)
+#if DEBUG
+                        Text("Debug builds also measure screen motion. Captured frames are discarded; the report contains motion measurements and capture status.")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+#endif
+                    }
+                    .padding(.vertical, 10)
+
+                case .done:
+                    VStack(spacing: 8) {
+                        let count = DiagnosticEventLog.shared.sessionEvents.count
+                        Image(systemName: "checkmark.circle")
+                            .font(.system(size: 32))
+                            .foregroundColor(.green)
+                        Text("Recording complete!")
+                            .font(.headline)
+                        Text("\(count) events captured.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                        Text("Click Save Report to generate the full diagnostic log.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 10)
+
+                case .saved:
+                    VStack(spacing: 12) {
+                        Spacer()
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 48))
+                            .foregroundColor(.green)
+                        Text("Thank you!")
+                            .font(.title).fontWeight(.bold)
+
+                        Text("Your diagnostic report has been saved.")
+                            .font(.body)
+                            .foregroundColor(.secondary)
+
+                        if let url = savedURL {
+                            Text(url.path)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundColor(.secondary)
+                                .textSelection(.enabled)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                        }
+
+                        Text("Open a GitHub issue and attach the saved file to report the problem.")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                    }
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                }
+
+                // Live log preview
+                if phase != .idle && phase != .saved {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Event Log (\(DiagnosticEventLog.shared.sessionEvents.count) recorded, ring buffer: \(DiagnosticEventLog.shared.formattedRing().components(separatedBy: "\n").count) lines)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    let ringLogLines = DiagnosticEventLog.shared.formattedRing().components(separatedBy: "\n")
+                    ScrollView {
+                        ScrollViewReader { proxy in
+                            VStack(alignment: .leading, spacing: 2) {
+                                ForEach(Array(ringLogLines.enumerated()), id: \.offset) { i, line in
+                                    Text(line)
+                                        .font(.system(.footnote, design: .monospaced))
+                                        .foregroundColor(Color(NSColor.textColor))
+                                        .id(i)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .onChange(of: refreshCounter) { _ in
+                                if !ringLogLines.isEmpty {
+                                    proxy.scrollTo(ringLogLines.count - 1, anchor: .bottom)
+                                }
+                            }
+                        }
+                    }
+                    .frame(height: 200)
+                    .background(Color(NSColor.textBackgroundColor))
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                    )
+                }
+                }
+                if phase == .recording || phase == .done {
+                    Spacer()
+                }
+
+                HStack {
+                    if phase == .saved {
+                        Button("Close") { cleanup(); dismiss() }
+                    } else {
+                        Button("Cancel") { cleanup(); dismiss() }
+                    }
+
+                    Spacer()
+
+                    switch phase {
+                    case .idle:
+                        Button("Start Recording") {
+                            DiagnosticEventLog.shared.startCollection()
+                            phase = .recording
+                            startLiveRefresh()
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                    case .recording:
+                        Button("Stop Recording") {
+                            DiagnosticEventLog.shared.stopCollection()
+                            stopLiveRefresh()
+                            refreshCounter += 1
+                            phase = .done
+                        }
+                        .foregroundStyle(Color.red)
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color.red)
+
+                    case .done:
+                        Button("Save Report") {
+                            saveReport()
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                    case .saved:
+                        Button("Report on GitHub") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/gitmichaelqiu/DesktopRenamer/issues")!)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            .padding()
+            .frame(minWidth: 620, minHeight: 480)
+            .onDisappear { cleanup() }
+        }
+
+        private func startLiveRefresh() {
+            stopLiveRefresh()
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+                refreshCounter += 1
+            }
+        }
+
+        private func stopLiveRefresh() {
+            timer?.invalidate()
+            timer = nil
+        }
+
+        private func cleanup() {
+            stopLiveRefresh()
+            if DiagnosticEventLog.shared.isCollecting {
+                DiagnosticEventLog.shared.stopCollection()
+            }
+        }
+
+        private func saveReport() {
+            let report = DiagnosticReportBuilder.generate()
+            guard let data = report.data(using: .utf8) else { return }
+            let panel = NSSavePanel()
+            panel.canCreateDirectories = true
+            panel.showsTagField = false
+            let fmt = DateFormatter()
+            fmt.dateFormat = "yyyyMMdd_HHmmss"
+            panel.nameFieldStringValue = "DesktopRenamer_Diagnostic_\(fmt.string(from: Date())).log"
+            panel.allowedContentTypes = [.log, .plainText]
+            guard let window = NSApp.suitableSheetWindow else { return }
+            panel.beginSheetModal(for: window) { result in
+                if result == .OK, let url = panel.url {
+                    do {
+                        try data.write(to: url)
+                        self.savedURL = url
+                        self.phase = .saved
+                    } catch {
+                        let alert = NSAlert()
+                        alert.messageText = String(localized: "Failed to Save Report")
+                        alert.informativeText = error.localizedDescription
+                        alert.runModal()
+                    }
+                } else {
+                    self.cleanup()
+                    self.dismiss()
+                }
+            }
+        }
+    }
+
     private func performFactoryReset() {
         let alert = NSAlert()
         alert.messageText = NSLocalizedString("Factory Reset", comment: "")
-        alert.informativeText = NSLocalizedString("Are you sure? This will delete all your space names and settings. The app will quit immediately.", comment: "")
+        alert.informativeText = NSLocalizedString(
+            "Are you sure? This will delete all your space names and settings. The app will quit immediately.",
+            comment: "")
         alert.alertStyle = .critical
         alert.addButton(withTitle: NSLocalizedString("Reset & Quit", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
-        
+
         guard let window = NSApp.suitableSheetWindow else { return }
         alert.beginSheetModal(for: window) { result in
             if result == .alertFirstButtonReturn {
                 if let bundleID = Bundle.main.bundleIdentifier {
                     UserDefaults.standard.removePersistentDomain(forName: bundleID)
-                    UserDefaults.standard.synchronize()
                 }
-                
+
                 NSApp.terminate(nil)
             }
         }

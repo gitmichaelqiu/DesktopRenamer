@@ -2,76 +2,17 @@ import SwiftUI
 import Combine
 import AppKit
 
-// RenameViewController remains unchanged
-class RenameViewController: NSViewController {
-    private var spaceManager: SpaceManager
-    private var completion: () -> Void
-    private var textField: NSTextField!
-    
-    init(spaceManager: SpaceManager, completion: @escaping () -> Void) {
-        self.spaceManager = spaceManager
-        self.completion = completion
-        super.init(nibName: nil, bundle: nil)
-    }
-    
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-    
-    override func loadView() {
-        let view = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 80))
-        textField = NSTextField(frame: NSRect(x: 20, y: 40, width: 200, height: 24))
-        textField.stringValue = spaceManager.getSpaceName(spaceManager.currentSpaceUUID)
-        textField.placeholderString = NSLocalizedString("Rename.Placeholder", comment: "")
-        textField.delegate = self
-        view.addSubview(textField)
-        
-        let labelString = String(format: NSLocalizedString("Rename.Label", comment: ""), spaceManager.getSpaceNum(spaceManager.currentSpaceUUID))
-        let label = NSTextField(labelWithString: labelString)
-        label.frame = NSRect(x: 20, y: 15, width: 200, height: 17)
-        label.textColor = .secondaryLabelColor
-        view.addSubview(label)
-        
-        self.view = view
-    }
-    
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        view.window?.makeFirstResponder(textField)
-    }
-}
-
-extension RenameViewController: NSTextFieldDelegate {
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-            handleRename()
-            return true
-        } else if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
-            dismiss(nil)
-            return true
-        }
-        return false
-    }
-    
-    private func handleRename() {
-        let newName = textField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !newName.isEmpty {
-            spaceManager.renameSpace(spaceManager.currentSpaceUUID, to: newName)
-        }
-        dismiss(nil)
-        completion()
-    }
-}
-
 class StatusBarController: NSObject {
-    @ObservedObject private var spaceManager: SpaceManager
-    static private var statusItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private var popover: NSPopover
-    private var cancellables = Set<AnyCancellable>()
-    private var settingsWindowController: NSWindowController?
+    @ObservedObject var spaceManager: SpaceManager
+    static var statusItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    var popover: NSPopover
+    var cancellables = Set<AnyCancellable>()
+    var settingsWindowController: NSWindowController?
+    private var isPresentingSpaceAPIAccessRequest = false
     
-    private var renameItem: NSMenuItem?
-    private var showLabelsMenuItem: NSMenuItem?
+    var renameItem: NSMenuItem?
+    var showActiveLabelsMenuItem: NSMenuItem?
+    var showPreviewLabelsMenuItem: NSMenuItem?
     
     static let isStatusBarHiddenKey = "isStatusBarHidden"
     static var isStatusBarHidden: Bool {
@@ -81,10 +22,9 @@ class StatusBarController: NSObject {
     
     let labelManager: SpaceLabelManager
     let hotkeyManager: HotkeyManager
-    // Add GestureManager
     let gestureManager: GestureManager
     
-    // Updated Init
+    // Initialization and configuration.
     init(spaceManager: SpaceManager, hotkeyManager: HotkeyManager, gestureManager: GestureManager) {
         self.spaceManager = spaceManager
         self.labelManager = SpaceLabelManager(spaceManager: spaceManager)
@@ -101,6 +41,7 @@ class StatusBarController: NSObject {
         StatusBarController.statusItem.isVisible = !StatusBarController.isStatusBarHidden
         
         setupObservers()
+        observeSpaceAPIAccessRequests()
     }
     
     deinit {
@@ -127,224 +68,193 @@ class StatusBarController: NSObject {
             }
             .store(in: &cancellables)
         
-        labelManager.$isEnabled
+        labelManager.$showActiveLabels
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.rebuildMenu()
+            }
+            .store(in: &cancellables)
+
+        labelManager.$showPreviewLabels
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.rebuildMenu()
+            }
+            .store(in: &cancellables)
+            
+        spaceManager.$movedWindowsOriginalSpaces
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.rebuildMenu()
+            }
+            .store(in: &cancellables)
+            
+        spaceManager.$lockedSpaceIDs
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateStatusBarTitle()
+                self?.rebuildMenu()
+            }
+            .store(in: &cancellables)
+
+        labelManager.$showOnDesktop
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.rebuildMenu()
             }
             .store(in: &cancellables)
     }
-    
-    private func updateStatusBarTitle() {
-        if let button = StatusBarController.statusItem.button {
-            let name = spaceManager.getSpaceName(spaceManager.currentSpaceUUID)
-            button.title = name.isEmpty ? " " : name
-        }
-    }
-    
-    private func rebuildMenu() {
-        let menu = NSMenu()
-        
-        // Filter spaces to only show those on the current display
-        let currentDisplaySpaces = spaceManager.currentDisplaySpaces
-        
-        if !currentDisplaySpaces.isEmpty {
-            for space in currentDisplaySpaces {
-                let name = spaceManager.getSpaceName(space.id)
-                let item = NSMenuItem(title: name, action: #selector(selectSpace(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = space.id
-                
-                if space.id == spaceManager.currentSpaceUUID {
-                    item.state = .on
-                } else {
-                    item.state = .off
-                }
-                
-                menu.addItem(item)
-            }
-            menu.addItem(NSMenuItem.separator())
-        }
-        
-        let rename = NSMenuItem(
-            title: NSLocalizedString("Menu.RenameCurrentSpace", comment: ""),
-            action: nil,
-            keyEquivalent: "r"
-        )
-        rename.image = NSImage(systemSymbolName: "pencil.line", accessibilityDescription: nil)
-        
-        if spaceManager.getSpaceNum(spaceManager.currentSpaceUUID) == 0 {
-            rename.isEnabled = false
-        } else {
-            rename.isEnabled = true
-            rename.target = self
-            rename.action = #selector(renameCurrentSpace)
-        }
-        self.renameItem = rename
-        menu.addItem(rename)
-        
-        let troubleshootItem = NSMenuItem(title: NSLocalizedString("Troubleshoot Space Detection", comment: ""), action: #selector(troubleshootSpaceDetection), keyEquivalent: "")
-        troubleshootItem.image = NSImage(systemSymbolName: "wrench.and.screwdriver", accessibilityDescription: nil)
-        troubleshootItem.target = self
-        menu.addItem(troubleshootItem)
-        
-        let showLabels = NSMenuItem(title: NSLocalizedString("Menu.ShowLabels", comment: "Toggle labels"), action: #selector(toggleLabelsFromMenu), keyEquivalent: "l")
-        showLabels.target = self
-        showLabels.state = labelManager.isEnabled ? .on : .off
-        showLabels.image = NSImage(systemSymbolName: "appwindow.swipe.rectangle", accessibilityDescription: nil)
-        self.showLabelsMenuItem = showLabels
-        menu.addItem(showLabels)
-        
-        menu.addItem(NSMenuItem.separator())
-        
-        let settingsItem = NSMenuItem(title: NSLocalizedString("Menu.Settings", comment: ""), action: #selector(openSettingsWindow), keyEquivalent: ",")
-        settingsItem.image = NSImage(systemSymbolName: "gear", accessibilityDescription: nil)
-        settingsItem.target = self
-        menu.addItem(settingsItem)
-        
-        menu.addItem(NSMenuItem.separator())
-        
-        let quitItem = NSMenuItem(title: NSLocalizedString("Menu.Quit", comment: ""), action: #selector(quitApp), keyEquivalent: "q")
-        quitItem.image = NSImage(systemSymbolName: "xmark.circle", accessibilityDescription: nil)
-        quitItem.target = self
-        menu.addItem(quitItem)
-        
-        StatusBarController.statusItem.menu = menu
-    }
-    
-    @objc func selectSpace(_ sender: NSMenuItem) {
-        guard let spaceID = sender.representedObject as? String else { return }
-        if spaceID == spaceManager.currentSpaceUUID { return }
-        if let space = spaceManager.spaceNameDict.first(where: { $0.id == spaceID }) {
-            spaceManager.switchToSpace(space)
-        }
-    }
-    
-    @objc func renameCurrentSpace() {
-        if spaceManager.getSpaceNum(spaceManager.currentSpaceUUID) == 0 { return }
-        guard let button = StatusBarController.statusItem.button else { return }
-        StatusBarController.statusItem.menu?.cancelTracking()
-        let renameVC = RenameViewController(spaceManager: spaceManager) { [weak self] in
-            self?.popover.performClose(nil)
-            self?.updateStatusBarTitle()
-        }
-        popover.contentViewController = renameVC
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-    }
-    
-    @objc private func toggleLabelsFromMenu() {
-        labelManager.toggleEnabled()
-        rebuildMenu()
-    }
-        
-    @objc private func troubleshootSpaceDetection() {
-        openSettingsWindow()
-        
-        var alertTitle = ""
-        var alertMessage = ""
-        
-        switch spaceManager.detectionMethod {
-        case .automatic:
-            if spaceManager.currentSpaceUUID == "FULLSCREEN" {
-                 alertTitle = NSLocalizedString("Not a fullscreen?", comment: "")
-                 alertMessage = NSLocalizedString("There are no parameters to adjust for Automatic detection.\nIf the issue still happens, switch to other methods.", comment: "")
-            } else {
-                 alertTitle = NSLocalizedString("Not a space?", comment: "")
-                 alertMessage = NSLocalizedString("There are no parameters to adjust for Automatic detection.\nIf the issue still happens, switch to other methods.", comment: "")
-            }
-            
-        case .metric:
-            if spaceManager.currentSpaceUUID == "FULLSCREEN" {
-                alertTitle = NSLocalizedString("Not a fullscreen?", comment: "")
-                alertMessage = NSLocalizedString("Fix this issue in\nSettings → General → Fix automatic space detection", comment: "")
-            } else {
-                alertTitle = NSLocalizedString("Not a space?", comment: "")
-                alertMessage = NSLocalizedString("Fix this issue in\nSettings → General → Fix automatic space detection", comment: "")
-            }
-            
-        case .manual:
-            if spaceManager.currentSpaceUUID == "FULLSCREEN" {
-                alertTitle = NSLocalizedString("Not a fullscreen?", comment: "")
-                alertMessage = NSLocalizedString("Add it as a space in\nSettings → General → Add spaces", comment: "")
-            } else {
-                alertTitle = NSLocalizedString("Not a space?", comment: "")
-                alertMessage = NSLocalizedString("Remove it in\nSettings → Spaces\n(Switch to other space first)", comment: "")
+
+    private func observeSpaceAPIAccessRequests() {
+        guard let accessController = spaceManager.spaceAPI?.accessController else { return }
+        accessController.accessRequestDidArrive = { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.presentSpaceAPIAccessRequest()
             }
         }
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            guard let window = self.settingsWindowController?.window else { return }
-            let alert = NSAlert()
-            alert.messageText = alertTitle
-            alert.informativeText = alertMessage
-            alert.alertStyle = .informational
-            alert.addButton(withTitle: "OK")
-            alert.beginSheetModal(for: window, completionHandler: nil)
+        if accessController.pendingApprovalRequest != nil {
+            presentSpaceAPIAccessRequest()
         }
     }
 
-    @objc func openSettingsWindow() {
-        NSApp.setActivationPolicy(.regular)
-        
-        if let windowController = settingsWindowController {
-            windowController.showWindow(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
+    @MainActor
+    private func presentSpaceAPIAccessRequest() {
+        guard !isPresentingSpaceAPIAccessRequest else { return }
+        guard let accessController = spaceManager.spaceAPI?.accessController,
+              let request = accessController.pendingApprovalRequest else { return }
+        let requestingApplication = request.client
+        isPresentingSpaceAPIAccessRequest = true
+        defer { isPresentingSpaceAPIAccessRequest = false }
+
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = String(
+            format: NSLocalizedString("%@ would like to use SpaceAPI.", comment: ""),
+            requestingApplication.name
+        )
+        alert.informativeText = NSLocalizedString("Choose the access level to grant.", comment: "")
+        alert.icon = spaceAPIAccessRequestIcon(for: requestingApplication.applicationPath)
+        let showsReadWriteOption = request.requestedAccess != .read
+        if showsReadWriteOption {
+            alert.addButton(withTitle: NSLocalizedString("Read & Write", comment: ""))
         }
-        
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: defaultSettingsWindowWidth, height: defaultSettingsWindowHeight),
-            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        
-        window.identifier = NSUserInterfaceItemIdentifier("SettingsWindow")
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
-        window.toolbar = nil
-        window.center()
-        window.minSize = NSSize(width: defaultSettingsWindowWidth, height: defaultSettingsWindowHeight)
-        window.collectionBehavior = [.participatesInCycle]
-        window.level = .normal
-        
-        // Pass gestureManager here
-        let settingsVC = SettingsHostingController(
-            spaceManager: spaceManager,
-            labelManager: labelManager,
-            hotkeyManager: hotkeyManager,
-            gestureManager: gestureManager
-        )
-        window.contentViewController = settingsVC
-        
-        let windowController = NSWindowController(window: window)
-        windowController.window?.delegate = self
-        settingsWindowController = windowController
-        
-        NotificationCenter.default.addObserver(self, selector: #selector(settingsWindowWillClose), name: NSWindow.willCloseNotification, object: window)
-        
-        windowController.showWindow(nil)
+        alert.addButton(withTitle: NSLocalizedString("Read Only", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("Don't Allow", comment: ""))
+        alert.buttons.first?.keyEquivalent = "\r"
+        alert.buttons.last?.keyEquivalent = "\u{1b}"
+        alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+
         NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        let accessLevel: SpaceAPIClientAccessLevel?
+        switch response {
+        case .alertFirstButtonReturn:
+            accessLevel = showsReadWriteOption ? .fullAccess : .readOnly
+        case .alertSecondButtonReturn:
+            accessLevel = showsReadWriteOption ? .readOnly : .noAccess
+        case .alertThirdButtonReturn:
+            accessLevel = .noAccess
+        default:
+            accessLevel = nil
+        }
+        accessController.resolvePendingApproval(with: accessLevel)
     }
-    
-    @objc private func settingsWindowWillClose(_ notification: Notification) {
-        DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
-        settingsWindowController = nil
+
+    @MainActor
+    func presentAppleScriptAccessRequest(
+        for requestingApplication: SpaceAPIApprovedClient
+    ) -> SpaceAPIClientAccessLevel? {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = String(
+            format: NSLocalizedString("%@ would like to use AppleScript with DesktopRenamer.", comment: ""),
+            requestingApplication.name
+        )
+        alert.informativeText = NSLocalizedString("Choose the access level to grant.", comment: "")
+        alert.icon = spaceAPIAccessRequestIcon(for: requestingApplication.applicationPath)
+        alert.addButton(withTitle: NSLocalizedString("Read Only", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("Read & Write", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("Don't Allow", comment: ""))
+        alert.buttons.first?.keyEquivalent = "\r"
+        alert.buttons.last?.keyEquivalent = "\u{1b}"
+        alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            return .readOnly
+        case .alertSecondButtonReturn:
+            return .fullAccess
+        case .alertThirdButtonReturn:
+            return .noAccess
+        default:
+            return nil
+        }
     }
-    
-    @objc private func quitApp() { NSApplication.shared.terminate(nil) }
-    
-    static func toggleStatusBar() {
-        StatusBarController.isStatusBarHidden.toggle()
-        StatusBarController.statusItem.isVisible = !StatusBarController.isStatusBarHidden
+
+    private func spaceAPIAccessRequestIcon(for applicationPath: String) -> NSImage {
+        let canvasSize = NSSize(width: 64, height: 64)
+        let clientIconSize: CGFloat = 56
+        let icon = NSWorkspace.shared.icon(forFile: applicationPath)
+        let image = NSImage(size: canvasSize)
+        image.lockFocus()
+        icon.draw(
+            in: NSRect(x: 0, y: canvasSize.height - clientIconSize, width: clientIconSize, height: clientIconSize),
+            from: .zero,
+            operation: .sourceOver,
+            fraction: 1
+        )
+
+        if let desktopRenamerIcon = NSApp.applicationIconImage {
+            let badgeSize = clientIconSize / 2
+            desktopRenamerIcon.draw(
+                in: NSRect(
+                    x: canvasSize.width - badgeSize - 4,
+                    y: 7,
+                    width: badgeSize,
+                    height: badgeSize
+                ),
+                from: .zero,
+                operation: .sourceOver,
+                fraction: 1
+            )
+        }
+
+        image.unlockFocus()
+        return image
+    }
+}
+
+extension StatusBarController: NSMenuItemValidation {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(moveWindowToSpace(_:)) {
+            // Fullscreen source and target spaces are intentionally left enabled.
+            // SpaceManager performs the safe no-op for fullscreen targets and exits
+            // fullscreen before moving from a fullscreen source.
+            return true
+        }
+
+        if menuItem.action == #selector(restoreAllMovedWindows) ||
+           menuItem.action == #selector(cleanQueues) {
+            return spaceManager.movedWindowsOriginalSpaces.count > 0
+        }
+
+        return true
     }
 }
 
 extension StatusBarController: NSWindowDelegate {
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard notification.object as? NSWindow == settingsWindowController?.window else { return }
+        labelManager.completeSettingsWindowActivation()
+    }
+
     func windowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow == settingsWindowController?.window {
-            DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
+            DispatchQueue.main.async { [weak self] in
+                self?.labelManager.endSettingsWindowPresentation()
+                self?.spaceManager.resumeDeferredScreenParameterRefreshIfNeeded()
+            }
             settingsWindowController = nil
         }
     }

@@ -1,5 +1,15 @@
+tmp/
 .DS_Store
 *.xcuserstate
 *.xcworkspace
 *.xcuserdata
-Raycast_DesktopRenamer/
+**/xcuserdata/
+CLAUDE.md
+AGENTS.md
+.claude/
+.derivedData/
+Tests/
+!Tests/
+Tests/*
+!Tests/SpaceAPIIdentityTests.swift
+!Tests/MovedWindowRestoreQueueTests.swift
