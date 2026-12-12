@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import SwiftUI
-import WidgetKit
 
 
 extension SpaceManager {
@@ -236,31 +235,6 @@ extension SpaceManager {
         )
     }
 
-    // Debounces widget updates to throttle system load.
-    func scheduleWidgetUpdate() {
-        widgetUpdateWorkItem?.cancel()
-        
-        let workItem = DispatchWorkItem { [weak self] in
-            self?.performWidgetUpdate()
-        }
-        
-        widgetUpdateWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
-    }
-    
-    private func performWidgetUpdate() {
-        guard !currentSpaceUUID.isEmpty, !spaceNameDict.isEmpty else {
-            DiagnosticEventLog.shared.record(
-                subsystem: "SpaceManager",
-                level: "info",
-                "Skipped widget update because the live space snapshot is not ready"
-            )
-            return
-        }
-        // The widget queries the live state over SpaceAPI's distributed notifications.
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-    
     func prepareForTermination() {
         wakeRecoveryWorkItem?.cancel()
         spaceChangeRetryWorkItem?.cancel()

@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import SwiftUI
-import WidgetKit
 
 extension SpaceManager {
 
@@ -317,7 +316,6 @@ extension SpaceManager {
 
         if currentSpaceUUID != spaceID {
             currentSpaceUUID = spaceID
-            scheduleWidgetUpdate()
         }
         return true
     }

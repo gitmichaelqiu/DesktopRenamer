@@ -33,7 +33,6 @@ struct DiagnosticReportBuilder {
         sections.append(makeEventLog())
         sections.append(makeWindowList())
         sections.append(makeUserDefaultsDump())
-        sections.append(makeWidgetData())
         return sections.joined(separator: "\n\n" + String(repeating: "=", count: 72) + "\n\n")
     }
 
@@ -517,9 +516,5 @@ struct DiagnosticReportBuilder {
             }
         }
         return s
-    }
-
-    private static func makeWidgetData() -> String {
-        "─── Widget Data (SpaceAPI) ───\n  Widgets request live space state through distributed notifications.\n"
     }
 }

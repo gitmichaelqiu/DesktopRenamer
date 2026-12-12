@@ -2,7 +2,6 @@
 set -euo pipefail
 
 CURRENT_BUNDLE_IDENTIFIER="dev.mqiu.DesktopRenamer"
-CURRENT_WIDGET_BUNDLE_IDENTIFIER="dev.mqiu.DesktopRenamer.DesktopRenamerWidget"
 STAGED_APPLICATION_NAME="DesktopRenamer-Migration.app"
 DEFAULT_PACKAGE_IDENTIFIER="dev.mqiu.DesktopRenamer.migration"
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -161,10 +160,8 @@ APP_INFO_PLIST="$APP_PATH/Contents/Info.plist"
     || die "staged app CFBundleVersion does not match --version"
 [[ "$(read_plist_value "$APP_INFO_PLIST" SUFeedURL)" == "$UPDATE_FEED_URL" ]] \
     || die "staged app SUFeedURL does not match --update-feed-url"
-WIDGET_INFO_PLIST="$APP_PATH/Contents/PlugIns/DesktopRenamerWidgetExtension.appex/Contents/Info.plist"
-[[ -f "$WIDGET_INFO_PLIST" ]] || die "staged app widget extension is missing"
-[[ "$(read_plist_value "$WIDGET_INFO_PLIST" CFBundleIdentifier)" == "$CURRENT_WIDGET_BUNDLE_IDENTIFIER" ]] \
-    || die "staged app widget must use bundle identifier $CURRENT_WIDGET_BUNDLE_IDENTIFIER"
+WIDGET_APP="$APP_PATH/Contents/PlugIns/DesktopRenamerWidgetExtension.appex"
+[[ ! -e "$WIDGET_APP" ]] || die "staged app unexpectedly contains the removed widget extension"
 
 mkdir -p "$(dirname "$OUTPUT_PATH")"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/DesktopRenamerMigrationPackage.XXXXXX")"

@@ -20,8 +20,8 @@ these secrets and variables:
   the existing current-ID app, such as `Apple Development` or
   `Developer ID Application`.
 
-The workflow archives the app and widget, validates their bundle identifiers
-and release versions, creates the DMG with `create-dmg`, signs the update and
+The workflow archives the app, validates its bundle identifier and release
+version, creates the DMG with `create-dmg`, signs the update and
 delta with Sparkle, and verifies the uploaded release assets before committing
 the appcast update to `main`. It then dispatches the existing Homebrew tap
 workflow. The repository must allow the Actions token to publish releases and
@@ -112,8 +112,7 @@ bridge at the next step.
 ## 2. Build the legacy bridge
 
 The bridge build uses the `DesktopRenamerBridge` scheme and the `Bridge`
-configuration. It retains the legacy application and widget bundle
-identifiers.
+configuration. It retains the legacy application bundle identifier.
 
 ```sh
 MIGRATION_PACKAGE_SHA256="$(shasum -a 256 "$MIGRATION_PACKAGE" | awk '{print $1}')"
@@ -152,8 +151,9 @@ Scripts/verify-bridge-release.sh \
   --manual-approval
 ```
 
-The verifier checks both bundle identities, widget identifiers, shared feed
-URL, migration metadata, package contents, and checksum. It allows the
+The verifier checks both app bundle identities, confirms neither artifact
+contains the removed widget extension, and validates the shared feed URL,
+migration metadata, package contents, and checksum. It allows the
 development/unsigned signatures expected by manual approval but still fails
 on metadata or payload mismatches.
 

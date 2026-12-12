@@ -132,7 +132,7 @@ jobs:
             -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           rm -f "$CERTIFICATE_PATH"
 
-      - name: Archive the current-ID app and widget
+      - name: Archive the current-ID app
         id: archive
         shell: bash
         run: |
@@ -153,16 +153,12 @@ jobs:
 
           APP_PATH="$RUNNER_TEMP/DesktopRenamer.xcarchive/Products/Applications/DesktopRenamer.app"
           APP_INFO="$APP_PATH/Contents/Info.plist"
-          WIDGET_INFO="$(find "$APP_PATH/Contents/PlugIns" -name Info.plist -print -quit)"
           test -d "$APP_PATH"
-          test -n "$WIDGET_INFO"
+          test ! -e "$APP_PATH/Contents/PlugIns/DesktopRenamerWidgetExtension.appex"
 
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO")" = "dev.mqiu.DesktopRenamer"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_INFO")" = "$BUILD_NUMBER"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_INFO")" = "$VERSION"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGET_INFO")" = "dev.mqiu.DesktopRenamer.DesktopRenamerWidget"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WIDGET_INFO")" = "$BUILD_NUMBER"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$WIDGET_INFO")" = "$VERSION"
           codesign --verify --deep --strict "$APP_PATH"
 
           printf 'app_path=%s\n' "$APP_PATH" >> "$GITHUB_OUTPUT"

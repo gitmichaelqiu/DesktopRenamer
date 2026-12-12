@@ -42,9 +42,6 @@ class SpaceManager: ObservableObject {
     @Published var currentNcCount: Int = 0
     @Published var currentIsDesktop: Bool = false
     
-    // Widget Debouncer
-    var widgetUpdateWorkItem: DispatchWorkItem?
-    
     // Stabilization state for system wake events
     var lastWakeTime: Date = .distantPast
     let wakeCoolingDuration: TimeInterval = 15.0
@@ -209,8 +206,6 @@ class SpaceManager: ObservableObject {
         
         refreshConnectedDisplays()
         startPeriodicSpaceLayoutCheck()
-        // Publish the initial widget snapshot after the first live-space scan.
-        // The widget can be requested before any user-driven space change.
         refreshSpaceState()
     }
     
