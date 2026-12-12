@@ -8,6 +8,14 @@ struct SettingsTabPicker<Option: Hashable>: View {
     let accessibilityLabel: LocalizedStringKey
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            tabSelector
+            menuSelector
+        }
+    }
+
+    @ViewBuilder
+    private var tabSelector: some View {
         if #available(macOS 26.0, *) {
             SettingsTabPickerNativeControl(
                 selection: $selection,
@@ -24,7 +32,19 @@ struct SettingsTabPicker<Option: Hashable>: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
+            .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    private var menuSelector: some View {
+        Picker(accessibilityLabel, selection: $selection) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Text(verbatim: title(option)).tag(option)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
