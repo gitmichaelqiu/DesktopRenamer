@@ -48,6 +48,39 @@ enum DisplayDisconnectSpaceOrderPlan {
 }
 
 enum DisplayDisconnectSpaceOrderPlanner {
+    /// The system can create a desktop for a newly connected display. Treat
+    /// those desktops as topology additions while checking that every desktop
+    /// from the saved baseline still has one unambiguous identity.
+    static func containsBaselineSpaces(
+        snapshot: DisplayDisconnectSpaceOrderSnapshot,
+        currentSpaces: [DesktopSpace]
+    ) -> Bool {
+        let baselineDisplayIDs = Set(snapshot.baselineDisplayIDs.map { $0.uppercased() })
+        let currentDisplayIDs = Set(currentSpaces.map { $0.displayID.uppercased() })
+        guard !baselineDisplayIDs.isEmpty,
+              currentDisplayIDs.isSuperset(of: baselineDisplayIDs) else {
+            return false
+        }
+
+        let baselineIDs = snapshot.baselineSpaces
+            .filter { !$0.isFullscreen }
+            .map(\.spaceAPIID)
+        let baselineIDSet = Set(baselineIDs)
+        let currentRegularSpaces = currentSpaces.filter { !$0.isFullscreen }
+        let currentIDs = currentRegularSpaces.map(\.spaceAPIID)
+        guard !baselineIDSet.isEmpty,
+              baselineIDSet.count == baselineIDs.count,
+              Set(currentIDs).count == currentIDs.count,
+              baselineIDSet.isSubset(of: Set(currentIDs)) else {
+            return false
+        }
+
+        let addedDisplayIDs = currentDisplayIDs.subtracting(baselineDisplayIDs)
+        return currentRegularSpaces
+            .filter { !baselineIDSet.contains($0.spaceAPIID) }
+            .allSatisfy { addedDisplayIDs.contains($0.displayID.uppercased()) }
+    }
+
     static func nextMove(
         snapshot: DisplayDisconnectSpaceOrderSnapshot,
         currentSpaces: [DesktopSpace],

@@ -10,13 +10,20 @@ extension SpaceManager {
     /// called before connectedDisplayUUIDs is refreshed so the original order
     /// remains available even if the first CGS update arrives before the screen
     /// notification.
-    func prepareDisplayDisconnectSnapshotForTopologyChange() {
+    @discardableResult
+    func prepareDisplayDisconnectSnapshotForTopologyChange() -> Set<String>? {
         let currentDisplayIDs = Set(SpaceHelper.getAllDisplayUUIDs().map { $0.uppercased() })
         let previousDisplayIDs = Set(connectedDisplayUUIDs.map { $0.uppercased() })
         guard !previousDisplayIDs.isEmpty,
               currentDisplayIDs != previousDisplayIDs else {
-            return
+            return nil
         }
+
+        DiagnosticEventLog.shared.record(
+            subsystem: "SpaceManager",
+            level: "info",
+            "Display topology changed before refresh: previous=\(previousDisplayIDs.sorted()), current=\(currentDisplayIDs.sorted())"
+        )
 
         cancelDisplayDisconnectOrderWork()
         guard currentDisplayIDs.count > previousDisplayIDs.count,
@@ -26,7 +33,7 @@ extension SpaceManager {
                     previousDisplayIDs: previousDisplayIDs
                 )
             }
-            return
+            return currentDisplayIDs
         }
         guard displayDisconnectSpaceOrderSnapshot == nil,
               let stableDisplaySpaceOrder,
@@ -34,7 +41,12 @@ extension SpaceManager {
               Set(stableDisplaySpaceOrder.displayIDs.map { $0.uppercased() }) == previousDisplayIDs,
               isCompleteDisplaySpaceOrder(stableDisplaySpaceOrder.spaces, displayIDs: previousDisplayIDs),
               hasSafeBootIdentity(for: stableDisplaySpaceOrder.spaces, bootSessionID: stableDisplaySpaceOrder.bootSessionID) else {
-            return
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "warning",
+                "Could not save pre-connect desktop order: stable order unavailable or does not match the previous display topology"
+            )
+            return currentDisplayIDs
         }
 
         let snapshot = DisplayDisconnectSpaceOrderSnapshot(
@@ -49,6 +61,7 @@ extension SpaceManager {
             level: "info",
             "Saved the per-display desktop order before a display was added"
         )
+        return currentDisplayIDs
     }
 
     private func recordLastPublishedOrderBeforeDisplayRemoval(previousDisplayIDs: Set<String>) {
@@ -58,18 +71,19 @@ extension SpaceManager {
         }
         let spaces = spaceNameDict
         guard Set(spaces.map { $0.displayID.uppercased() }) == previousDisplayIDs else { return }
-
-        let baselineIDs = snapshot.baselineSpaces
-            .filter { !$0.isFullscreen }
-            .map(\.spaceAPIID)
-        let regularSpaces = spaces.filter { !$0.isFullscreen }
-        let currentIDs = regularSpaces.map(\.spaceAPIID)
-        guard Set(baselineIDs).count == baselineIDs.count,
-              Set(currentIDs).count == currentIDs.count,
-              Set(baselineIDs) == Set(currentIDs) else {
+        guard DisplayDisconnectSpaceOrderPlanner.containsBaselineSpaces(
+            snapshot: snapshot,
+            currentSpaces: spaces
+        ) else {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceManager",
+                level: "warning",
+                "Could not record moved desktops before display removal: baseline identities were missing, ambiguous, or additional desktops were on an existing display"
+            )
             return
         }
 
+        let regularSpaces = spaces.filter { !$0.isFullscreen }
         let originalDisplayByAPIID = Dictionary(uniqueKeysWithValues: snapshot.baselineSpaces
             .filter { !$0.isFullscreen }
             .map { ($0.spaceAPIID, $0.displayID.uppercased()) })
@@ -83,6 +97,11 @@ extension SpaceManager {
         snapshot.lastObservedSpaces = spaces
         displayDisconnectSpaceOrderSnapshot = snapshot
         persistDisplayDisconnectSpaceOrderSnapshot()
+        DiagnosticEventLog.shared.record(
+            subsystem: "SpaceManager",
+            level: "info",
+            "Recorded desktops moved across displays before removal: moved=\(snapshot.movedSpaceAPIIDs.sorted())"
+        )
     }
 
     func cancelDisplayDisconnectOrderWork() {
@@ -340,14 +359,11 @@ extension SpaceManager {
             return
         }
 
-        let baselineSpaces = snapshot.baselineSpaces.filter { !$0.isFullscreen }
-        let currentSpaces = spaces.filter { !$0.isFullscreen }
-        let baselineIDs = baselineSpaces.map(\.spaceAPIID)
-        let currentIDs = currentSpaces.map(\.spaceAPIID)
-        guard Set(baselineIDs).count == baselineIDs.count,
-              Set(currentIDs).count == currentIDs.count,
-              Set(baselineIDs) == Set(currentIDs) else {
-            clearDisplayDisconnectSpaceOrderSnapshot(reason: "the set of desktops changed while displays were connected")
+        guard DisplayDisconnectSpaceOrderPlanner.containsBaselineSpaces(
+            snapshot: snapshot,
+            currentSpaces: spaces
+        ) else {
+            clearDisplayDisconnectSpaceOrderSnapshot(reason: "a baseline desktop was missing or ambiguous, or a new desktop appeared on an existing display")
             return
         }
 
@@ -359,6 +375,8 @@ extension SpaceManager {
             return
         }
 
+        let baselineSpaces = snapshot.baselineSpaces.filter { !$0.isFullscreen }
+        let currentSpaces = spaces.filter { !$0.isFullscreen }
         let originalDisplayByAPIID = Dictionary(uniqueKeysWithValues: baselineSpaces.map {
             ($0.spaceAPIID, $0.displayID.uppercased())
         })

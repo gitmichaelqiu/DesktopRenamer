@@ -380,17 +380,35 @@ class SpaceManager: ObservableObject {
     @objc private func screenParametersDidChange() {
         guard !isSystemSleeping else { return }
 
+        // Capture topology transitions before Settings can defer UI work. Keep
+        // the model's display set current so a connect and disconnect that both
+        // happen while Settings is open are still observed as separate events.
+        let observedTopologyIDs = prepareDisplayDisconnectSnapshotForTopologyChange()
+        if let observedTopologyIDs {
+            refreshConnectedDisplays(using: observedTopologyIDs)
+        }
+
         if isSettingsWindowPresentationActive {
             screenParameterRefreshPendingAfterSettings = true
             DiagnosticEventLog.shared.record(
                 subsystem: "SpaceManager",
                 level: "info",
-                "Deferring screen-parameter refresh while Settings is activating"
+                "Deferring label-window refresh while Settings is activating; updating display topology"
             )
+            screenParametersWorkItem?.cancel()
+            let workItem = DispatchWorkItem { [weak self] in
+                guard let self, !self.isSystemSleeping else { return }
+                let settledTopologyIDs = self.prepareDisplayDisconnectSnapshotForTopologyChange()
+                if let settledTopologyIDs {
+                    self.refreshConnectedDisplays(using: settledTopologyIDs)
+                }
+                self.refreshConnectedDisplays()
+                self.refreshSpaceState()
+            }
+            screenParametersWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: workItem)
             return
         }
-
-        prepareDisplayDisconnectSnapshotForTopologyChange()
 
         print("SpaceManager: Screen parameters changed. Waiting for display topology to settle...")
         screenParametersWorkItem?.cancel()
@@ -409,6 +427,10 @@ class SpaceManager: ObservableObject {
                 self.screenParameterRefreshPendingAfterSettings = true
                 self.screenParametersWorkItem = nil
                 return
+            }
+            let settledTopologyIDs = self.prepareDisplayDisconnectSnapshotForTopologyChange()
+            if let settledTopologyIDs {
+                self.refreshConnectedDisplays(using: settledTopologyIDs)
             }
             self.refreshConnectedDisplays()
             self.refreshSpaceState()
