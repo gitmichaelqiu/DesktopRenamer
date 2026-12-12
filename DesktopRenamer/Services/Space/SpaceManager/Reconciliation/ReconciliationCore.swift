@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import SwiftUI
-import WidgetKit
 
 extension SpaceManager {
     func handleSpaceChange(
@@ -59,8 +58,6 @@ extension SpaceManager {
         print("SpaceManager: handleSpaceChange(rawUUID: \(rawUUID), displayID: \(displayID), source: \(source))")
 
         
-        var shouldUpdateWidget = false
-
         guard let cgsState = SpaceHelper.getSystemState(onDisplayID: displayID) else {
             SpaceHelper.debugTrace(traceID, "manager observation decision=discard-no-cgs-state source=\(source)")
             if source == "Monitor" { scheduleSpaceChangeRetry(displayID: displayID) }
@@ -333,7 +330,6 @@ extension SpaceManager {
                     completeBootNameMigration(using: self.spaceNameDict)
                 }
                 saveData()
-                shouldUpdateWidget = true
             }
 
             if self.autoRearrangeFullscreenSpaces,
@@ -398,7 +394,6 @@ extension SpaceManager {
                 
                 self.currentSpaceUUID = targetUUID
                 self.pruneStaleMovedWindows()
-                shouldUpdateWidget = true
 
             }
 
@@ -420,7 +415,6 @@ extension SpaceManager {
             let isCurrentDesktop = !(self.spaceNameDict.first(where: { $0.id == self.currentSpaceUUID })?.isFullscreen ?? false)
             if self.currentIsDesktop != isCurrentDesktop {
                 self.currentIsDesktop = isCurrentDesktop
-                shouldUpdateWidget = true
             }
             
             // If no space change was detected from a monitor event, schedule
@@ -437,7 +431,6 @@ extension SpaceManager {
                 "manager observation decision=publish previousModel=\(previousUUID), published=\(targetUUID), modelCurrentNow=\(self.currentSpaceUUID), modelByDisplayNow=\(SpaceHelper.debugFormatSpaceMap(self.currentSpaceByDisplay)), source=\(source)"
             )
 
-        if shouldUpdateWidget { scheduleWidgetUpdate() }
     }
 
 }

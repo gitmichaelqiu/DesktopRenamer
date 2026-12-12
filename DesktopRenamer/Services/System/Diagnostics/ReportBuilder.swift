@@ -33,7 +33,6 @@ struct DiagnosticReportBuilder {
         sections.append(makeEventLog())
         sections.append(makeWindowList())
         sections.append(makeUserDefaultsDump())
-        sections.append(makeWidgetData())
         return sections.joined(separator: "\n\n" + String(repeating: "=", count: 72) + "\n\n")
     }
 
@@ -515,30 +514,6 @@ struct DiagnosticReportBuilder {
             if let val = ud.object(forKey: key) {
                 s += "  \(key) = \(val)\n"
             }
-        }
-        return s
-    }
-
-    private static func makeWidgetData() -> String {
-        var s = "─── Widget Data (App Group) ───\n"
-        guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: SpaceManager.appGroupId
-        ) else {
-            s += "  No app group container\n"
-            return s
-        }
-
-        let snapshotURL = containerURL.appendingPathComponent("widget_snapshot.json", isDirectory: false)
-        do {
-            let snapshotData = try Data(contentsOf: snapshotURL)
-            let snapshot = try JSONSerialization.jsonObject(with: snapshotData) as? [String: Any]
-            for key in ["spaceName", "spaceNumber", "isDesktop", "currentUUID", "spaces"] {
-                if let value = snapshot?[key] {
-                    s += "  \(key) = \(value)\n"
-                }
-            }
-        } catch {
-            s += "  No shared widget snapshot: \(error.localizedDescription)\n"
         }
         return s
     }

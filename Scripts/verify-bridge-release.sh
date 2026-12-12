@@ -2,7 +2,6 @@
 set -euo pipefail
 
 LEGACY_BUNDLE_IDENTIFIER="com.michaelqiu.DesktopRenamer"
-LEGACY_WIDGET_BUNDLE_IDENTIFIER="com.michaelqiu.DesktopRenamer.DesktopRenamerWidget"
 CURRENT_BUNDLE_IDENTIFIER="dev.mqiu.DesktopRenamer"
 CURRENT_STAGED_APPLICATION_NAME="DesktopRenamer-Migration.app"
 DEFAULT_STAGING_PATH="/Applications/$CURRENT_STAGED_APPLICATION_NAME"
@@ -261,10 +260,7 @@ assert_equal "bridge release tag" "$RELEASE_TAG" \
     "$(read_plist_value "$BRIDGE_INFO_PLIST" DesktopRenamerReleaseTag)"
 
 WIDGET_APP="$BRIDGE_APP/Contents/PlugIns/DesktopRenamerWidgetExtension.appex"
-WIDGET_INFO_PLIST="$WIDGET_APP/Contents/Info.plist"
-[[ -f "$WIDGET_INFO_PLIST" ]] || die "bridge widget extension is missing"
-assert_equal "bridge widget bundle identifier" "$LEGACY_WIDGET_BUNDLE_IDENTIFIER" \
-    "$(read_plist_value "$WIDGET_INFO_PLIST" CFBundleIdentifier)"
+[[ ! -e "$WIDGET_APP" ]] || die "bridge app contains the removed widget extension"
 
 if ! codesign --verify --deep --strict "$BRIDGE_APP" >/dev/null 2>&1; then
     if ((MANUAL_APPROVAL == 1)); then
@@ -303,11 +299,8 @@ assert_equal "staged app build number" "$MIGRATION_PACKAGE_VERSION" \
     "$(read_plist_value "$STAGED_INFO_PLIST" CFBundleVersion)"
 assert_equal "staged app feed URL" "$FEED_URL" \
     "$(read_plist_value "$STAGED_INFO_PLIST" SUFeedURL)"
-STAGED_WIDGET_INFO_PLIST="$STAGED_APP/Contents/PlugIns/DesktopRenamerWidgetExtension.appex/Contents/Info.plist"
-[[ -f "$STAGED_WIDGET_INFO_PLIST" ]] || die "migration package widget extension is missing"
-assert_equal "staged widget bundle identifier" \
-    "dev.mqiu.DesktopRenamer.DesktopRenamerWidget" \
-    "$(read_plist_value "$STAGED_WIDGET_INFO_PLIST" CFBundleIdentifier)"
+STAGED_WIDGET_APP="$STAGED_APP/Contents/PlugIns/DesktopRenamerWidgetExtension.appex"
+[[ ! -e "$STAGED_WIDGET_APP" ]] || die "migration package contains the removed widget extension"
 if ! codesign --verify --deep --strict "$STAGED_APP" >/dev/null 2>&1; then
     if ((MANUAL_APPROVAL == 1)); then
         echo "warning: staged app signature is not trusted; manual approval is required" >&2

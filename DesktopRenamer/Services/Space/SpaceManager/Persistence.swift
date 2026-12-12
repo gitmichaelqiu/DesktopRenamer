@@ -2,7 +2,6 @@ import AppKit
 import Darwin.sys.sysctl
 import Foundation
 import SwiftUI
-import WidgetKit
 
 extension SpaceManager {
 

@@ -4,9 +4,6 @@ enum DesktopRenamerIdentity {
     static let legacyBundleIdentifier = "com.michaelqiu.DesktopRenamer"
     static let currentBundleIdentifier = "dev.mqiu.DesktopRenamer"
 
-    static let legacyWidgetBundleIdentifier = "com.michaelqiu.DesktopRenamer.DesktopRenamerWidget"
-    static let currentWidgetBundleIdentifier = "dev.mqiu.DesktopRenamer.DesktopRenamerWidget"
-
     static let currentUpdateChannel = "dev-mqiu"
     static let appcastTargetBundleIdentifierKey = "desktoprenamer:targetBundleIdentifier"
 

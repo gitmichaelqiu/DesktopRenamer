@@ -4,13 +4,6 @@ import Combine
 import Cocoa
 
 class AppDelegate: NSObject, NSApplicationDelegate {
-    private struct WidgetSpaceSwitchTarget {
-        let persistentID: String?
-        let uuid: String?
-        let number: Int?
-        let displayID: String?
-    }
-
     static var shared: AppDelegate!
     var spaceManager: SpaceManager!
     var statusBarController: StatusBarController?
@@ -18,13 +11,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var gestureManager: GestureManager!
 
     private var cancellables = Set<AnyCancellable>()
-    private var pendingWidgetSpaceSwitch: WidgetSpaceSwitchTarget?
     private var normalApplicationStartupAllowed = false
     private var normalApplicationStartupScheduled = false
     private var coreServicesStarted = false
     private var coreServicesStartupWorkItem: DispatchWorkItem?
-    private var widgetSwitchRetryWorkItem: DispatchWorkItem?
-    private var widgetSwitchRetryCount = 0
     var onboardingWindowController: NSWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -70,11 +60,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.startCoreServices()
         }
         coreServicesStartupWorkItem = startupWorkItem
-        if pendingWidgetSpaceSwitch != nil {
-            startCoreServices()
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: startupWorkItem)
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: startupWorkItem)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
             _ = UpdateManager.shared
@@ -97,7 +83,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         setupHotkeyBindings()
-        performPendingWidgetSpaceSwitch()
     }
 
     private func setupHotkeyBindings() {
@@ -292,152 +277,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
               let components = URLComponents(url: url, resolvingAgainstBaseURL: true)
         else { return }
 
-        if components.host == "settings" {
-            DispatchQueue.main.async {
-                self.statusBarController?.openSettingsWindow()
-            }
-            return
+        guard components.host == "settings" else { return }
+        DispatchQueue.main.async {
+            self.statusBarController?.openSettingsWindow()
         }
-
-        guard components.host == "switch",
-              let queryItems = components.queryItems
-        else { return }
-
-        let target = WidgetSpaceSwitchTarget(
-            persistentID: queryItems.first(where: { $0.name == "persistentID" })?.value,
-            uuid: queryItems.first(where: { $0.name == "uuid" })?.value,
-            number: queryItems.first(where: { $0.name == "num" })?.value.flatMap(Int.init),
-            displayID: queryItems.first(where: { $0.name == "displayID" })?.value
-        )
-        guard target.persistentID != nil || target.uuid != nil || target.number != nil else {
-            return
-        }
-
-        DiagnosticEventLog.shared.record(
-            subsystem: "Widget",
-            level: "info",
-            "received switch request persistentID=\(target.persistentID ?? "nil"), uuid=\(target.uuid ?? "nil"), number=\(target.number.map(String.init) ?? "nil"), display=\(target.displayID ?? "nil")"
-        )
-        DispatchQueue.main.async { [weak self] in
-            self?.switchToWidgetSpace(target)
-        }
-    }
-
-    private func switchToWidgetSpace(_ target: WidgetSpaceSwitchTarget) {
-        guard let manager = spaceManager else {
-            pendingWidgetSpaceSwitch = target
-            if normalApplicationStartupAllowed {
-                startCoreServices()
-            }
-            return
-        }
-
-        guard let liveState = SpaceHelper.getSystemState() else {
-            pendingWidgetSpaceSwitch = target
-            scheduleWidgetSpaceSwitchRetry()
-            return
-        }
-
-        guard let resolution = resolveWidgetSpace(
-            target,
-            in: liveState,
-            cachedSpaces: manager.spaceNameDict
-        ) else {
-            pendingWidgetSpaceSwitch = nil
-            widgetSwitchRetryCount = 0
-            DiagnosticEventLog.shared.record(
-                subsystem: "Widget",
-                level: "warning",
-                "could not resolve live switch target persistentID=\(target.persistentID ?? "nil"), uuid=\(target.uuid ?? "nil"), number=\(target.number.map(String.init) ?? "nil"), display=\(target.displayID ?? "nil")"
-            )
-            return
-        }
-
-        pendingWidgetSpaceSwitch = nil
-        widgetSwitchRetryCount = 0
-        widgetSwitchRetryWorkItem?.cancel()
-        widgetSwitchRetryWorkItem = nil
-        DiagnosticEventLog.shared.record(
-            subsystem: "Widget",
-            level: "info",
-            "resolved switch target via \(resolution.method): space=\(resolution.space.id), display=\(resolution.space.displayID), number=\(resolution.space.num)"
-        )
-        // Widget links are direct navigation, so don't inherit the configured
-        // gesture duration that can delay or misdirect a Space switch.
-        manager.switchToSpace(resolution.space, forceInstant: true)
-    }
-
-    private func resolveWidgetSpace(
-        _ target: WidgetSpaceSwitchTarget,
-        in liveState: (spaces: [DesktopSpace], currentUUID: String, displayID: String),
-        cachedSpaces: [DesktopSpace]
-    ) -> (space: DesktopSpace, method: String)? {
-        let cachedSpace = target.uuid.flatMap { uuid in
-            cachedSpaces.first(where: { $0.id == uuid })
-        }
-
-        if let persistentID = target.persistentID,
-           let space = liveState.spaces.first(where: {
-               $0.persistentID?.caseInsensitiveCompare(persistentID) == .orderedSame
-           }) {
-            return (space, "persistent ID")
-        }
-
-        let cachedPersistentID = target.persistentID ?? cachedSpace?.persistentID
-        if let persistentID = cachedPersistentID,
-           let space = liveState.spaces.first(where: {
-               $0.persistentID?.caseInsensitiveCompare(persistentID) == .orderedSame
-           }) {
-            return (space, "cached persistent ID")
-        }
-
-        if cachedPersistentID == nil,
-           let uuid = target.uuid,
-           let space = liveState.spaces.first(where: { $0.id == uuid }) {
-            return (space, "managed-space ID")
-        }
-
-        guard let number = target.number ?? cachedSpace?.num else { return nil }
-        let requestedDisplayID = (target.displayID ?? cachedSpace?.displayID).flatMap { displayID in
-            displayID.isEmpty || displayID.caseInsensitiveCompare("Main") == .orderedSame
-                ? nil
-                : displayID
-        } ?? liveState.displayID
-        guard let space = liveState.spaces.first(where: {
-            $0.num == number
-                && $0.displayID.caseInsensitiveCompare(requestedDisplayID) == .orderedSame
-        }) else {
-            return nil
-        }
-        return (space, cachedPersistentID == nil ? "display and number" : "position fallback")
-    }
-
-    private func scheduleWidgetSpaceSwitchRetry() {
-        guard widgetSwitchRetryWorkItem == nil else { return }
-        guard widgetSwitchRetryCount < 10 else {
-            pendingWidgetSpaceSwitch = nil
-            widgetSwitchRetryCount = 0
-            DiagnosticEventLog.shared.record(
-                subsystem: "Widget",
-                level: "error",
-                "discarded switch request because WindowServer space state stayed unavailable"
-            )
-            return
-        }
-
-        widgetSwitchRetryCount += 1
-        let workItem = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.widgetSwitchRetryWorkItem = nil
-            self.performPendingWidgetSpaceSwitch()
-        }
-        widgetSwitchRetryWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: workItem)
-    }
-
-    private func performPendingWidgetSpaceSwitch() {
-        guard let target = pendingWidgetSpaceSwitch else { return }
-        switchToWidgetSpace(target)
     }
 }
 
