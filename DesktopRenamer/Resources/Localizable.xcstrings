@@ -5460,8 +5460,7 @@
             "value" : "X：%1$lld 像素，Y：%2$lld 像素"
           }
         }
-      },
-      "shouldTranslate" : false
+      }
     },
     "Your diagnostic report has been saved." : {
       "localizations" : {
