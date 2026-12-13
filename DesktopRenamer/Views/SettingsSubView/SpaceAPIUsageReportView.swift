@@ -89,6 +89,7 @@ struct SpaceAPIUsageReportView: View {
     @ObservedObject var usageStatistics: SpaceAPIUsageStatistics
     let onBack: () -> Void
     let onDone: () -> Void
+    @State private var hoveredBucketDate: Date? = nil
 
     private var currentUsage: SpaceAPIUsageStatistics.AppUsage? {
         usageStatistics.appUsages.first { $0.id == usage.id }
@@ -145,6 +146,30 @@ struct SpaceAPIUsageReportView: View {
         @unknown default:
             return .dateTime.hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
         }
+    }
+
+    private var hourlyTooltipFormat: Date.FormatStyle {
+        let locale = Locale.autoupdatingCurrent
+
+        switch locale.hourCycle {
+        case .zeroToEleven, .oneToTwelve:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .omitted)).locale(locale)
+        @unknown default:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        }
+    }
+
+    private var tooltipDateFormat: Date.FormatStyle {
+        selectedRange == .last24Hours
+            ? hourlyTooltipFormat
+            : .dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.autoupdatingCurrent)
+    }
+
+    private var hoveredBucket: SpaceAPIUsageStatistics.ActivityBucket? {
+        guard let hoveredBucketDate else { return nil }
+        return activity.first { $0.date == hoveredBucketDate }
     }
 
     private var activityBarWidthRatio: CGFloat {
@@ -275,11 +300,24 @@ struct SpaceAPIUsageReportView: View {
                     BarMark(
                         x: .value("Time", bucket.date),
                         y: .value("Requests", type.requestCount(in: bucket)),
-                        width: .ratio(activityBarWidthRatio)
+                        width: .ratio(activityBarWidthRatio),
+                        stacking: .standard
                     )
                     .foregroundStyle(type.color)
-                    .position(by: .value("Request Type", type.localizedTitle))
                 }
+            }
+
+            if let hoveredBucket {
+                RuleMark(x: .value("Hovered time", hoveredBucket.date))
+                    .foregroundStyle(Color.secondary.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .annotation(
+                        position: .top,
+                        spacing: 6,
+                        overflowResolution: .init(x: .fit, y: .fit)
+                    ) {
+                        activityTooltip(for: hoveredBucket)
+                    }
             }
         }
         .chartXScale(domain: chartDateDomain)
@@ -302,6 +340,63 @@ struct SpaceAPIUsageReportView: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4))
         }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                let plotFrame = geometry[proxy.plotAreaFrame]
+
+                Rectangle()
+                    .fill(.clear)
+                    .contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            guard plotFrame.contains(location),
+                                  let date = proxy.value(atX: location.x - plotFrame.minX, as: Date.self),
+                                  let bucket = activity.min(by: {
+                                      abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+                                  }) else {
+                                hoveredBucketDate = nil
+                                return
+                            }
+
+                            if hoveredBucketDate != bucket.date {
+                                hoveredBucketDate = bucket.date
+                            }
+                        case .ended:
+                            hoveredBucketDate = nil
+                        }
+                    }
+            }
+        }
+        .onChange(of: selectedRange) { _, _ in
+            hoveredBucketDate = nil
+        }
         .accessibilityLabel(selectedRange.chartDescription)
+    }
+
+    private func activityTooltip(for bucket: SpaceAPIUsageStatistics.ActivityBucket) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(bucket.date, format: tooltipDateFormat)
+                .font(.caption.weight(.semibold))
+
+            ForEach(visibleRequestTypes) { type in
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(type.color)
+                        .frame(width: 6, height: 6)
+                    Text(type.title)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 10)
+                    Text(type.requestCount(in: bucket), format: .number)
+                        .monospacedDigit()
+                }
+                .font(.caption)
+            }
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .fixedSize()
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 }
