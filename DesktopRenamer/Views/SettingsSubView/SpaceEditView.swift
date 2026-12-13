@@ -62,6 +62,17 @@ struct SpaceEditView: View {
                                 .toggleStyle(.switch)
                                 .labelsHidden()
                         }
+
+                        Divider()
+
+                        SettingsRow(
+                            "Restore space order after disconnecting a display",
+                            helperText: "Return spaces to their previous order if macOS rearranges them when a display is disconnected."
+                        ) {
+                            Toggle("", isOn: $spaceManager.restoreSpaceOrderAfterDisplayDisconnect)
+                                .toggleStyle(.switch)
+                                .labelsHidden()
+                        }
                     }
 
                     if spaceManager.spaceNameDict.isEmpty {

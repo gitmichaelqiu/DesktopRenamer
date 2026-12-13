@@ -46,11 +46,15 @@ extension SpaceLabelWindow {
 
         if !isActiveMode,
            !isVisible,
-           labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
-            // If previews were already ordered out before Settings opened,
-            // defer ordering them in until Settings closes. Settings can stay
-            // interactive without showing these panels, and the close-time
-            // reconciliation will restore them using the settled Space state.
+           labelManager?.arePreviewLabelsSuppressedForSettings == true {
+            DiagnosticEventLog.shared.record(
+                subsystem: "SpaceLabelWindow",
+                level: "debug",
+                "Deferred background preview ordering during Settings activation: space=\(spaceId), display=\(displayID)"
+            )
+            // Defer ordering new previews only during the Settings activation
+            // handoff. Once Settings is key, background previews can be bound
+            // and ordered into their target Spaces without activating them.
             hideForSettingsActivation()
             return
         }

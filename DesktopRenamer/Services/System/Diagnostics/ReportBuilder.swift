@@ -313,6 +313,13 @@ struct DiagnosticReportBuilder {
         s += "spaceChangeRetry: \(sm.spaceChangeRetryInfo)\n"
         s += "fullscreenExitRetrying: \(sm.fullscreenExitRetryingInfo)\n"
         s += "connectedDisplayUUIDs: \(sm.connectedDisplayUUIDsInfo)\n"
+        s += "restoreSpaceOrderAfterDisplayDisconnect: \(sm.restoreSpaceOrderAfterDisplayDisconnect)\n"
+        if let snapshot = sm.displayDisconnectSpaceOrderSnapshot {
+            s += "displayDisconnectRecoverySnapshot: baselineDisplays=\(snapshot.baselineDisplayIDs.sorted()) "
+            s += "movedSpaceAPIIDs=\(snapshot.movedSpaceAPIIDs.sorted())\n"
+        } else {
+            s += "displayDisconnectRecoverySnapshot: nil\n"
+        }
         s += "lastManualSwitchTargetUUID: \(sm.lastManualSwitchTargetUUIDInfo)\n"
         s += "programmaticSwitch:\n\(SpaceHelper.programmaticSwitchStateInfo)"
         s += "observationFence:\n\(sm.confirmedSpaceObservationFence.diagnosticDescription)"
