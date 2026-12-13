@@ -124,7 +124,6 @@ enum DisplayDisconnectSpaceOrderPlanner {
         }
 
         let movedIDs = snapshot.movedSpaceAPIIDs.intersection(Set(baselineIDs))
-        guard !movedIDs.isEmpty else { return .complete }
 
         for displayID in snapshot.baselineDisplayIDs {
             let normalizedDisplayID = displayID.uppercased()
@@ -135,13 +134,19 @@ enum DisplayDisconnectSpaceOrderPlanner {
                 .filter { $0.displayID.uppercased() == normalizedDisplayID }
                 .map(\.spaceAPIID)
             let returnedIDs = Set(expectedOrder).intersection(movedIDs)
+            // This display may have no recorded moved Spaces if it disconnects
+            // before a stable attached-state sample, even if another display
+            // has recorded moves. Compare it against the saved order instead
+            // of treating no recorded moves here as proof that it is correct.
+            // When moved Spaces are known here, keep the stationary-space safeguard.
+            let repairableIDs = returnedIDs.isEmpty ? Set(expectedOrder) : returnedIDs
 
             // macOS can return multiple desktops from an external display in
             // a different relative order. Only stationary desktops are a
             // reliable guard against an unrelated reorder while connected;
             // moved desktops are placed back into their baseline order below.
-            guard currentOrder.filter({ !returnedIDs.contains($0) })
-                == expectedOrder.filter({ !returnedIDs.contains($0) }) else {
+            guard currentOrder.filter({ !repairableIDs.contains($0) })
+                == expectedOrder.filter({ !repairableIDs.contains($0) }) else {
                 return .skip("the relative order changed while the display was connected")
             }
 
@@ -149,25 +154,25 @@ enum DisplayDisconnectSpaceOrderPlanner {
             guard let mismatchIndex = expectedOrder.indices.reversed().first(where: {
                 currentOrder[$0] != expectedOrder[$0]
             }) else {
-                return .skip("the ordering mismatch is not a returned desktop")
+                return .skip("the ordering mismatch is not a repairable desktop")
             }
 
             let expectedAPIID = expectedOrder[mismatchIndex]
             let observedAPIID = currentOrder[mismatchIndex]
             let sourceAPIID: String
-            if returnedIDs.contains(expectedAPIID) {
+            if repairableIDs.contains(expectedAPIID) {
                 sourceAPIID = expectedAPIID
-            } else if returnedIDs.contains(observedAPIID) {
+            } else if repairableIDs.contains(observedAPIID) {
                 sourceAPIID = observedAPIID
             } else {
-                return .skip("the ordering mismatch is not a returned desktop")
+                return .skip("the ordering mismatch is not a repairable desktop")
             }
             guard let sourceSpace = currentByAPIID[sourceAPIID] else {
-                return .skip("the returned desktop is no longer available")
+                return .skip("the repairable desktop is no longer available")
             }
 
             guard let sourceOrderIndex = expectedOrder.firstIndex(of: sourceAPIID) else {
-                return .skip("the returned desktop is missing from the original order")
+                return .skip("the repairable desktop is missing from the original order")
             }
             let nextExpectedAPIID = expectedOrder.dropFirst(sourceOrderIndex + 1).first
             let displaySpaces = currentSpaces
