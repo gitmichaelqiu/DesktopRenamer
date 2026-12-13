@@ -83,6 +83,19 @@ private enum SpaceAPIUsageRequestType: String, CaseIterable, Identifiable {
     }
 }
 
+private struct SpaceAPIUsageBarSegment: Identifiable {
+    let bucketDate: Date
+    let startDate: Date
+    let endDate: Date
+    let lowerRequestCount: Int
+    let upperRequestCount: Int
+    let requestType: SpaceAPIUsageRequestType
+
+    var id: String {
+        "\(bucketDate.timeIntervalSinceReferenceDate)-\(requestType.id)"
+    }
+}
+
 struct SpaceAPIUsageReportView: View {
     let usage: SpaceAPIUsageStatistics.AppUsage
     @Binding var selectedRange: SpaceAPIUsageRange
@@ -172,8 +185,48 @@ struct SpaceAPIUsageReportView: View {
         return activity.first { $0.date == hoveredBucketDate }
     }
 
-    private var activityBarWidthRatio: CGFloat {
-        selectedRange == .last24Hours ? 0.95 : 0.8
+    private var activityBarSegments: [SpaceAPIUsageBarSegment] {
+        let calendar = Calendar.current
+        let component: Calendar.Component = selectedRange == .last24Hours ? .hour : .day
+
+        return activity.enumerated().flatMap { index, bucket -> [SpaceAPIUsageBarSegment] in
+            let previousDate = index > 0
+                ? activity[index - 1].date
+                : calendar.date(byAdding: component, value: -1, to: bucket.date) ?? bucket.date
+            let nextDate = index + 1 < activity.count
+                ? activity[index + 1].date
+                : calendar.date(byAdding: component, value: 1, to: bucket.date) ?? bucket.date
+
+            let startDate = bucket.date.addingTimeInterval(-bucket.date.timeIntervalSince(previousDate) / 2)
+            let endDate = bucket.date.addingTimeInterval(nextDate.timeIntervalSince(bucket.date) / 2)
+            let interval = endDate.timeIntervalSince(startDate)
+            guard interval > 0 else { return [] }
+
+            let horizontalInset = interval * (1 - activityBarWidthFraction) / 2
+            let barStartDate = startDate.addingTimeInterval(horizontalInset)
+            let barEndDate = endDate.addingTimeInterval(-horizontalInset)
+            var stackOffset = 0
+
+            return SpaceAPIUsageRequestType.allCases.compactMap { type -> SpaceAPIUsageBarSegment? in
+                let count = type.requestCount(in: bucket)
+                let lowerBound = stackOffset
+                stackOffset += count
+                guard count > 0 else { return nil }
+
+                return SpaceAPIUsageBarSegment(
+                    bucketDate: bucket.date,
+                    startDate: barStartDate,
+                    endDate: barEndDate,
+                    lowerRequestCount: lowerBound,
+                    upperRequestCount: stackOffset,
+                    requestType: type
+                )
+            }
+        }
+    }
+
+    private var activityBarWidthFraction: Double {
+        selectedRange == .last24Hours ? 0.9 : 0.8
     }
 
     var body: some View {
@@ -295,16 +348,14 @@ struct SpaceAPIUsageReportView: View {
 
     private var activityChart: some View {
         Chart {
-            ForEach(activity) { bucket in
-                ForEach(visibleRequestTypes) { type in
-                    BarMark(
-                        x: .value("Time", bucket.date),
-                        y: .value("Requests", type.requestCount(in: bucket)),
-                        width: .ratio(activityBarWidthRatio),
-                        stacking: .standard
-                    )
-                    .foregroundStyle(type.color)
-                }
+            ForEach(activityBarSegments) { segment in
+                RectangleMark(
+                    xStart: .value("Time start", segment.startDate),
+                    xEnd: .value("Time end", segment.endDate),
+                    yStart: .value("Requests start", segment.lowerRequestCount),
+                    yEnd: .value("Requests end", segment.upperRequestCount)
+                )
+                .foregroundStyle(segment.requestType.color)
             }
 
             if let hoveredBucket {
