@@ -74,7 +74,7 @@ private struct SettingsTabPickerNativeControl<Option: Hashable>: NSViewRepresent
 
         configure(control)
         control.target = context.coordinator
-        control.action = #selector(Coordinator.selectionChanged(_:))
+        control.action = #selector(SettingsTabPickerCoordinator.selectionChanged(_:))
         control.selectedSegment = selectedIndex
         return control
     }

@@ -94,6 +94,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     private var flagsChangedMonitor: Any?
     private var keyDownMonitor: Any?
     private var isHiding = false
+    private var contentViewsInstalled = false
     private var displayPreviewHostingView: NSHostingView<LauncherDisplayOrderPreviewView>?
     private var displayPreviewResizeTimer: Timer?
     private var appliedDisplayPreviewExtensionHeight: CGFloat = 0
@@ -139,57 +140,6 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         self.viewModel.onClose = { [weak self] in
             self?.hide()
         }
-        
-        guard let spaceManager = AppDelegate.shared.spaceManager else {
-            fatalError("SpaceManager is not available")
-        }
-
-        let contentView = LauncherPanelContentView(frame: NSRect(
-            x: 0,
-            y: 0,
-            width: LauncherLayout.launcherWidth,
-            height: LauncherLayout.launcherHeight
-        ))
-        contentView.autoresizingMask = [.width, .height]
-
-        let launcherView = LauncherView(viewModel: self.viewModel)
-        let hostingView = NSHostingView(rootView: launcherView)
-        hostingView.frame = NSRect(
-            x: 0,
-            y: 0,
-            width: LauncherLayout.launcherWidth,
-            height: LauncherLayout.launcherHeight
-        )
-        // Keep the original launcher at a fixed origin and size while the
-        // panel grows below it to reveal the display preview.
-        hostingView.autoresizingMask = []
-        hostingView.wantsLayer = true
-        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
-        hostingView.sizingOptions = []
-
-        let previewView = LauncherDisplayOrderPreviewView(
-            viewModel: self.viewModel,
-            spaceManager: spaceManager
-        )
-        let previewHostingView = NSHostingView(rootView: previewView)
-        previewHostingView.frame = NSRect(
-            x: 0,
-            y: 0,
-            width: LauncherLayout.launcherWidth,
-            height: LauncherLayout.launcherHeight
-        )
-        previewHostingView.autoresizingMask = []
-        previewHostingView.wantsLayer = true
-        previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
-        previewHostingView.layer?.masksToBounds = true
-        previewHostingView.sizingOptions = []
-
-        // Keep both preview bands in one SwiftUI tree so matched display rows
-        // retain their identity while crossing the fixed space bar.
-        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: nil)
-        contentView.addSubview(hostingView, positioned: .above, relativeTo: previewHostingView)
-        panel.contentView = contentView
-        displayPreviewHostingView = previewHostingView
 
         flagsChangedMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self = self else { return event }
@@ -258,6 +208,64 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    private func installContentViewsIfNeeded() -> Bool {
+        guard !contentViewsInstalled else { return true }
+        guard let panel = window as? LauncherNSPanel,
+              let appDelegate = AppDelegate.shared,
+              let spaceManager = appDelegate.spaceManager else {
+            return false
+        }
+
+        let contentView = LauncherPanelContentView(frame: NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        ))
+        contentView.autoresizingMask = [.width, .height]
+
+        let launcherView = LauncherView(viewModel: self.viewModel)
+        let hostingView = NSHostingView(rootView: launcherView)
+        hostingView.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        )
+        // Keep the original launcher at a fixed origin and size while the
+        // panel grows below it to reveal the display preview.
+        hostingView.autoresizingMask = []
+        hostingView.wantsLayer = true
+        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        hostingView.sizingOptions = []
+
+        let previewView = LauncherDisplayOrderPreviewView(
+            viewModel: self.viewModel,
+            spaceManager: spaceManager
+        )
+        let previewHostingView = NSHostingView(rootView: previewView)
+        previewHostingView.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: LauncherLayout.launcherWidth,
+            height: LauncherLayout.launcherHeight
+        )
+        previewHostingView.autoresizingMask = []
+        previewHostingView.wantsLayer = true
+        previewHostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        previewHostingView.layer?.masksToBounds = true
+        previewHostingView.sizingOptions = []
+
+        // Keep both preview bands in one SwiftUI tree so matched display rows
+        // retain their identity while crossing the fixed space bar.
+        contentView.addSubview(previewHostingView, positioned: .above, relativeTo: nil)
+        contentView.addSubview(hostingView, positioned: .above, relativeTo: previewHostingView)
+        panel.contentView = contentView
+        displayPreviewHostingView = previewHostingView
+        contentViewsInstalled = true
+        return true
+    }
+
     private func preferredTextField(for panel: LauncherNSPanel) -> FocusTextField? {
         let textField: FocusTextField?
         if viewModel.isSubmenuOpen {
@@ -287,7 +295,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
     
     func show() {
-        guard let panel = window as? LauncherNSPanel else { return }
+        guard let panel = window as? LauncherNSPanel,
+              installContentViewsIfNeeded() else {
+            return
+        }
         restoreBaseLauncherFrame()
         let traceID = SpaceHelper.debugTraceID()
         SpaceHelper.debugTrace(
