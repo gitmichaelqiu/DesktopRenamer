@@ -134,6 +134,23 @@ struct SpaceAPIUsageReportView: View {
         return firstDate.addingTimeInterval(-leadingPadding)...lastDate.addingTimeInterval(trailingPadding)
     }
 
+    private var hourlyAxisFormat: Date.FormatStyle {
+        let locale = Locale.autoupdatingCurrent
+
+        switch locale.hourCycle {
+        case .zeroToEleven, .oneToTwelve:
+            return .dateTime.hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            return .dateTime.hour(.defaultDigits(amPM: .omitted)).locale(locale)
+        @unknown default:
+            return .dateTime.hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        }
+    }
+
+    private var activityBarWidthRatio: CGFloat {
+        selectedRange == .last24Hours ? 0.95 : 0.8
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             ScrollView {
@@ -258,7 +275,7 @@ struct SpaceAPIUsageReportView: View {
                     BarMark(
                         x: .value("Time", bucket.date),
                         y: .value("Requests", type.requestCount(in: bucket)),
-                        width: .ratio(0.8)
+                        width: .ratio(activityBarWidthRatio)
                     )
                     .foregroundStyle(type.color)
                     .position(by: .value("Request Type", type.localizedTitle))
@@ -273,7 +290,7 @@ struct SpaceAPIUsageReportView: View {
             if selectedRange == .last24Hours {
                 AxisMarks(values: .stride(by: .hour, count: 4)) { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                    AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .omitted)))
+                    AxisValueLabel(format: hourlyAxisFormat)
                 }
             } else {
                 AxisMarks(values: .stride(by: .day)) { _ in
