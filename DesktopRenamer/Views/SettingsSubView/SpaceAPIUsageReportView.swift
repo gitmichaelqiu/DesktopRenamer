@@ -311,11 +311,7 @@ struct SpaceAPIUsageReportView: View {
                 RuleMark(x: .value("Hovered time", hoveredBucket.date))
                     .foregroundStyle(Color.secondary.opacity(0.7))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    .annotation(
-                        position: .top,
-                        spacing: 6,
-                        overflowResolution: .init(x: .fit, y: .fit)
-                    ) {
+                    .annotation(position: .top, spacing: 6) {
                         activityTooltip(for: hoveredBucket)
                     }
             }
@@ -368,7 +364,7 @@ struct SpaceAPIUsageReportView: View {
                     }
             }
         }
-        .onChange(of: selectedRange) { _, _ in
+        .onChange(of: selectedRange) { _ in
             hoveredBucketDate = nil
         }
         .accessibilityLabel(selectedRange.chartDescription)
