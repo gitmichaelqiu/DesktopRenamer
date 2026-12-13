@@ -28,7 +28,7 @@ struct SpaceAPIAccessSettingsView: View {
                 .settingsVisibilityTransition(from: .trailing)
             } else {
                 accessSettingsContent
-                    .settingsVisibilityTransition(from: .trailing)
+                    .settingsVisibilityTransition(from: .leading)
             }
         }
         .padding(.vertical, 16)
