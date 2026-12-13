@@ -72,9 +72,10 @@ extension SpaceHelper {
         finishProgrammaticSwitch(at: spaceID, generation: active.generation)
     }
 
-    /// Records the completion signal emitted by NSWorkspace when the active
-    /// space changes. SpaceManager may have observed the destination first, so
-    /// either ordering is accepted.
+    /// Records the matching NSWorkspace notification and validates the target
+    /// directly. This lets external-display switches complete before
+    /// SpaceManager's focused-display scan catches up; the notification alone
+    /// is never treated as proof that the destination is ready.
     static func noteActiveSpaceDidChange(_ currentSpaceIDsByDisplay: [String: String]) {
         let traceID = debugTraceID()
         debugTrace(
@@ -94,9 +95,60 @@ extension SpaceHelper {
         }
         programmaticSwitchNotificationObserved = true
         debugTrace(traceID, "active-space notification matched target=\(active.request.spaceID)")
-        guard programmaticSwitchDestinationObserved else { return }
+        guard programmaticSwitchDestinationObserved else {
+            // The notification's display map can lead SpaceManager's focused
+            // display scan, especially when the destination is on an external
+            // display. Validate the target directly instead of waiting for the
+            // synthetic-gesture watchdog's multi-second retry.
+            markProgrammaticSwitchComplete(at: active.request.spaceID)
+            guard !programmaticSwitchDestinationObserved else { return }
+            scheduleProgrammaticSwitchDestinationObservationVerification(
+                spaceID: active.request.spaceID,
+                generation: active.generation,
+                attempt: 0
+            )
+            return
+        }
 
         finishProgrammaticSwitch(at: active.request.spaceID, generation: active.generation)
+    }
+
+    private static func scheduleProgrammaticSwitchDestinationObservationVerification(
+        spaceID: String,
+        generation: UInt64,
+        attempt: Int
+    ) {
+        let maximumAttempts = 20
+        guard attempt < maximumAttempts,
+              programmaticSwitchCompletionWorkItem == nil else {
+            if attempt >= maximumAttempts {
+                DiagnosticEventLog.shared.record(
+                    subsystem: "SpaceHelper",
+                    level: "warning",
+                    "active-space notification matched target but WindowServer did not confirm it after bounded verification: generation=\(generation), target=\(spaceID)"
+                )
+            }
+            return
+        }
+
+        let workItem = DispatchWorkItem {
+            guard let active = switchTransactionCoordinator.active,
+                  isSwitching,
+                  active.generation == generation,
+                  active.request.spaceID == spaceID else {
+                return
+            }
+            programmaticSwitchCompletionWorkItem = nil
+            markProgrammaticSwitchComplete(at: spaceID)
+            guard !programmaticSwitchDestinationObserved else { return }
+            scheduleProgrammaticSwitchDestinationObservationVerification(
+                spaceID: spaceID,
+                generation: generation,
+                attempt: attempt + 1
+            )
+        }
+        programmaticSwitchCompletionWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: workItem)
     }
 
     /// Releases a confirmed regular-desktop transaction promptly when a new
