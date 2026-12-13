@@ -136,10 +136,12 @@ enum DisplayDisconnectSpaceOrderPlanner {
                 .map(\.spaceAPIID)
             let returnedIDs = Set(expectedOrder).intersection(movedIDs)
 
+            // macOS can return multiple desktops from an external display in
+            // a different relative order. Only stationary desktops are a
+            // reliable guard against an unrelated reorder while connected;
+            // moved desktops are placed back into their baseline order below.
             guard currentOrder.filter({ !returnedIDs.contains($0) })
-                    == expectedOrder.filter({ !returnedIDs.contains($0) }),
-                  currentOrder.filter({ returnedIDs.contains($0) })
-                    == expectedOrder.filter({ returnedIDs.contains($0) }) else {
+                == expectedOrder.filter({ !returnedIDs.contains($0) }) else {
                 return .skip("the relative order changed while the display was connected")
             }
 
