@@ -1728,6 +1728,16 @@
         }
       }
     },
+    "Hovered time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指向的时间"
+          }
+        }
+      }
+    },
     "HUD Customization" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3094,6 +3104,16 @@
         }
       }
     },
+    "Requests end" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求数终点"
+          }
+        }
+      }
+    },
     "Requests per day" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3110,6 +3130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每小时请求数"
+          }
+        }
+      }
+    },
+    "Requests start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求数起点"
           }
         }
       }
@@ -5002,6 +5032,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间"
+          }
+        }
+      }
+    },
+    "Time end" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间终点"
+          }
+        }
+      }
+    },
+    "Time start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间起点"
           }
         }
       }
