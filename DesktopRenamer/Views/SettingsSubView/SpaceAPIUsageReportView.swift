@@ -202,6 +202,22 @@ struct SpaceAPIUsageReportView: View {
         return activity.first { $0.date == hoveredBucketDate }
     }
 
+    private var hoveredBucketAnnotationAlignment: Alignment {
+        guard let hoveredBucket,
+              let firstBucket = activity.first,
+              let lastBucket = activity.last else {
+            return .center
+        }
+
+        if hoveredBucket.date == firstBucket.date {
+            return .leading
+        }
+        if hoveredBucket.date == lastBucket.date {
+            return .trailing
+        }
+        return .center
+    }
+
     private var activityBarSegments: [SpaceAPIUsageBarSegment] {
         let calendar = Calendar.current
         let component: Calendar.Component = selectedRange == .last24Hours ? .hour : .day
@@ -383,7 +399,7 @@ struct SpaceAPIUsageReportView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .annotation(
                         position: .top,
-                        alignment: .center,
+                        alignment: hoveredBucketAnnotationAlignment,
                         spacing: 6,
                         content: { activityTooltip(for: hoveredBucket) }
                     )
