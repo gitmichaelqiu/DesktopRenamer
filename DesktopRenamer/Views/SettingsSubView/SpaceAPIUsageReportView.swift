@@ -90,9 +90,26 @@ private struct SpaceAPIUsageBarSegment: Identifiable {
     let lowerRequestCount: Int
     let upperRequestCount: Int
     let requestType: SpaceAPIUsageRequestType
+    let roundsTopCorners: Bool
 
     var id: String {
         "\(bucketDate.timeIntervalSinceReferenceDate)-\(requestType.id)"
+    }
+}
+
+private struct SpaceAPIUsageBarShape: Shape {
+    let cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(cornerRadius, min(rect.width / 2, rect.height))
+        return UnevenRoundedRectangle(
+            topLeadingRadius: radius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: radius,
+            style: .continuous
+        )
+        .path(in: rect)
     }
 }
 
@@ -219,7 +236,8 @@ struct SpaceAPIUsageReportView: View {
                     endDate: barEndDate,
                     lowerRequestCount: lowerBound,
                     upperRequestCount: stackOffset,
-                    requestType: type
+                    requestType: type,
+                    roundsTopCorners: stackOffset == bucket.requestCount
                 )
             }
         }
@@ -356,7 +374,7 @@ struct SpaceAPIUsageReportView: View {
                     yEnd: .value("Requests end", segment.upperRequestCount)
                 )
                 .foregroundStyle(segment.requestType.color)
-                .cornerRadius(3, style: .continuous)
+                .clipShape(SpaceAPIUsageBarShape(cornerRadius: segment.roundsTopCorners ? 3 : 0))
             }
 
             if let hoveredBucket {
