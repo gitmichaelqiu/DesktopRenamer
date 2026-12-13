@@ -356,6 +356,7 @@ struct SpaceAPIUsageReportView: View {
                     yEnd: .value("Requests end", segment.upperRequestCount)
                 )
                 .foregroundStyle(segment.requestType.color)
+                .cornerRadius(3, style: .continuous)
             }
 
             if let hoveredBucket {
