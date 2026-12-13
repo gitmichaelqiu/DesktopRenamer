@@ -3365,7 +3365,14 @@
       }
     },
     "Return to original spaces after window actions" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口操作后恢复原来的桌面"
+          }
+        }
+      }
     },
     "Review" : {
       "localizations" : {
@@ -5390,7 +5397,14 @@
       }
     },
     "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 DesktopRenamer 的窗口操作临时切换桌面时，将每台显示器恢复到之前所在的桌面。此设置不影响按住 Option 键拖动窗口或常规桌面切换。"
+          }
+        }
+      }
     },
     "When opening an app switches spaces, return its window to the original space." : {
       "localizations" : {
