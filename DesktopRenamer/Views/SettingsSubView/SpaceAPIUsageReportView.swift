@@ -394,15 +394,31 @@ struct SpaceAPIUsageReportView: View {
             }
 
             if let hoveredBucket {
-                RuleMark(x: .value("Hovered time", hoveredBucket.date))
-                    .foregroundStyle(Color.secondary.opacity(0.7))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    .annotation(
-                        position: .top,
-                        alignment: hoveredBucketAnnotationAlignment,
-                        spacing: 6,
-                        content: { activityTooltip(for: hoveredBucket) }
-                    )
+                if #available(macOS 14.0, *) {
+                    RuleMark(x: .value("Hovered time", hoveredBucket.date))
+                        .foregroundStyle(Color.secondary.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(
+                            position: .top,
+                            alignment: .center,
+                            spacing: 6,
+                            overflowResolution: AnnotationOverflowResolution(
+                                x: .fit(to: .chart),
+                                y: .disabled
+                            ),
+                            content: { activityTooltip(for: hoveredBucket) }
+                        )
+                } else {
+                    RuleMark(x: .value("Hovered time", hoveredBucket.date))
+                        .foregroundStyle(Color.secondary.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(
+                            position: .top,
+                            alignment: hoveredBucketAnnotationAlignment,
+                            spacing: 6,
+                            content: { activityTooltip(for: hoveredBucket) }
+                        )
+                }
             }
         }
         .chartXScale(domain: chartDateDomain)
