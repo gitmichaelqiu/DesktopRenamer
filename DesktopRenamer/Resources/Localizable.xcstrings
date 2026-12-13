@@ -3064,32 +3064,12 @@
         }
       }
     },
-    "Request Type" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请求类型"
-          }
-        }
-      }
-    },
     "requests" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "次请求"
-          }
-        }
-      }
-    },
-    "Requests" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请求次数"
           }
         }
       }
@@ -3304,6 +3284,16 @@
         }
       }
     },
+    "Restore space order after disconnecting a display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开显示器后恢复桌面顺序"
+          }
+        }
+      }
+    },
     "Restore to %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3340,16 +3330,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复被锁定移动的窗口 (%d)"
-          }
-        }
-      }
-    },
-    "Restore space order after disconnecting a display" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "断开显示器后恢复桌面顺序"
           }
         }
       }
@@ -5029,16 +5009,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这会删除所有已记录的 SpaceAPI 请求次数和历史记录。"
-          }
-        }
-      }
-    },
-    "Time" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间"
           }
         }
       }
