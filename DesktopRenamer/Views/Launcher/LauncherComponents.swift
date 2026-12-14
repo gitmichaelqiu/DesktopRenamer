@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Shared geometry for every launcher row and submenu.
 enum LauncherLayout {
+    static let launcherWidth: CGFloat = 750
+    static let launcherHeight: CGFloat = 475
+
     static let rowIconSlot: CGFloat = 24
     static let rowHorizontalPadding: CGFloat = 8
     static let rowVerticalPadding: CGFloat = 6
@@ -48,10 +51,13 @@ enum LauncherLayout {
     static let bottomBarCapsuleSpacing: CGFloat = 8
     static let bottomBarControlHorizontalPadding: CGFloat = 8
     static let bottomBarControlHeight: CGFloat = 28
+    static let bottomBarLabelWidth: CGFloat = 56
+    static let bottomBarLabelTrailingPadding: CGFloat = 8
     static let displayGroupEdgeFadeDistance: CGFloat = 5
     static let bottomBarHorizontalPadding: CGFloat = 8
     static let bottomBarVerticalPadding: CGFloat = 6
     static let bottomBarHeight: CGFloat = 52
+    static let spaceBarTrailingScrollInset: CGFloat = spaceBarFadeWidth + 8
     static let bottomBarScrollClearance: CGFloat = bottomBarHeight + listBottomPadding
     static let listBottomFadeHeight: CGFloat = bottomBarHeight + 24
 
@@ -467,32 +473,60 @@ struct LauncherSpaceName: View {
     }
 }
 
-struct LauncherSpaceBarEdgeFade: AnimatableModifier {
+struct LauncherSpaceBarEdgeFade: ViewModifier {
     let groupIndex: Int
-    var selectedDisplayGroupIndex: CGFloat
+    let selectedDisplayGroupIndex: CGFloat
     let rowHeight: CGFloat
     let viewportHeight: CGFloat
     let fadeDistance: CGFloat
-
-    var animatableData: CGFloat {
-        get { selectedDisplayGroupIndex }
-        set { selectedDisplayGroupIndex = newValue }
-    }
+    let fadeAnimation: Animation?
 
     func body(content: Content) -> some View {
         let rowOrigin = (CGFloat(groupIndex) - selectedDisplayGroupIndex) * rowHeight
 
         content
             .mask {
-                LinearGradient(
-                    gradient: Gradient(stops: edgeFadeStops(rowOrigin: rowOrigin)),
-                    startPoint: .top,
-                    endPoint: .bottom
+                let edgeMask = LauncherSpaceBarEdgeFadeMask(
+                    rowOrigin: rowOrigin,
+                    rowHeight: rowHeight,
+                    viewportHeight: viewportHeight,
+                    fadeDistance: fadeDistance
                 )
+
+                if let fadeAnimation {
+                    edgeMask
+                        .transaction { transaction in
+                            transaction.animation = fadeAnimation
+                            transaction.disablesAnimations = false
+                        }
+                        .animation(fadeAnimation, value: rowOrigin)
+                } else {
+                    edgeMask
+                }
             }
     }
+}
 
-    private func edgeFadeStops(rowOrigin: CGFloat) -> [Gradient.Stop] {
+private struct LauncherSpaceBarEdgeFadeMask: View, Animatable {
+    var rowOrigin: CGFloat
+    let rowHeight: CGFloat
+    let viewportHeight: CGFloat
+    let fadeDistance: CGFloat
+
+    var animatableData: CGFloat {
+        get { rowOrigin }
+        set { rowOrigin = newValue }
+    }
+
+    var body: some View {
+        LinearGradient(
+            gradient: Gradient(stops: edgeFadeStops()),
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private func edgeFadeStops() -> [Gradient.Stop] {
         guard rowHeight > 0, viewportHeight > 0, fadeDistance > 0 else {
             return opaqueStops
         }

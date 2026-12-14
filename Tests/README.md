@@ -24,3 +24,13 @@ swiftc -swift-version 5 \
     -o /tmp/DesktopRenamerSpaceAPIIdentityTests
 /tmp/DesktopRenamerSpaceAPIIdentityTests
 ```
+
+The Foundation-only custom display-order sequence tests can be compiled and run with:
+
+```sh
+swiftc -swift-version 5 \
+    DesktopRenamer/Services/Space/CustomDisplayOrderSequence.swift \
+    Tests/CustomDisplayOrderSequenceTests.swift \
+    -o /tmp/DesktopRenamerCustomDisplayOrderSequenceTests
+/tmp/DesktopRenamerCustomDisplayOrderSequenceTests
+```

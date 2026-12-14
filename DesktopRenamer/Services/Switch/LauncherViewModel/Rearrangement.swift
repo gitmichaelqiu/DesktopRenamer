@@ -220,6 +220,17 @@ extension LauncherViewModel {
     func executeSimpleCommand(_ type: LauncherCommandType) {
         DiagnosticEventLog.shared.record(subsystem: "Launcher", level: "info", "executeSimpleCommand: \(type.rawValue)")
         switch type {
+        case .arrangeDisplays:
+            incrementCommandFrequency(type.rawValue)
+            guard let manager = AppDelegate.shared.spaceManager,
+                  launcherDisplayOrderPreviewGroups.count > 1 else {
+                closeLauncher()
+                return
+            }
+
+            manager.setDisplayOrderMode(.custom)
+            focusSpaceBar()
+
         case .reloadLabels:
             incrementCommandFrequency(type.rawValue)
             if let labelManager = AppDelegate.shared.statusBarController?.labelManager {

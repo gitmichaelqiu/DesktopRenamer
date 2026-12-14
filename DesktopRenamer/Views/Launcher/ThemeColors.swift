@@ -5,7 +5,7 @@ struct ThemeColors {
 
     private var ink: Color { isDark ? .white : .black }
 
-    var backgroundOverlay: Color { isDark ? Color.black.opacity(0.40) : Color.white.opacity(0.55) }
+    var backgroundOverlay: Color { isDark ? Color.black.opacity(0.64) : Color.white.opacity(0.78) }
     var textPrimary: Color { ink }
     var textSecondary: Color { ink.opacity(0.60) }
     var textTertiary: Color { ink.opacity(isDark ? 0.40 : 0.42) }

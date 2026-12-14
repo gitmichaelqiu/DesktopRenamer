@@ -96,10 +96,17 @@ extension SpaceManager {
         guard !isSystemSleeping else { return }
         guard !isInWakeCoolingPeriod else { return }
         guard let cgsState = SpaceHelper.getSystemState() else { return }
-        let cgsIDs = Set(cgsState.spaces.map { $0.id })
-        let currentIDs = Set(spaceNameDict.map { $0.id })
-        guard cgsIDs != currentIDs else { return }
-        print("SpaceManager: Detected space layout change (CGS: \(cgsIDs.count) vs cached: \(currentIDs.count)). Refreshing...")
+        let cgsOrder = Dictionary(grouping: cgsState.spaces, by: \.displayID)
+            .mapValues { $0.map(\.id) }
+        let cachedOrder = Dictionary(grouping: spaceNameDict, by: \.displayID)
+            .mapValues { $0.map(\.id) }
+        guard cgsOrder != cachedOrder else {
+            if displayDisconnectSpaceOrderSnapshot != nil {
+                observeDisplayDisconnectOrder(spaceNameDict)
+            }
+            return
+        }
+        print("SpaceManager: Detected a Space layout or order change. Refreshing...")
         refreshSpaceState()
     }
     
@@ -149,6 +156,22 @@ extension SpaceManager {
         if let data = UserDefaults.standard.data(forKey: SpaceManager.indexCacheKey),
            let cache = try? JSONDecoder().decode([String: String].self, from: data) {
             indexCache = cache.mapValues { $0.replacingOccurrences(of: "~", with: "") }
+        }
+        if let data = UserDefaults.standard.data(forKey: SpaceManager.stableDisplaySpaceOrderKey),
+           let snapshot = try? JSONDecoder().decode(StableDisplaySpaceOrder.self, from: data),
+           snapshot.version == StableDisplaySpaceOrder.currentVersion,
+           !snapshot.displayIDs.isEmpty {
+            stableDisplaySpaceOrder = snapshot
+            connectedDisplayUUIDs = Set(snapshot.displayIDs.map { $0.uppercased() })
+        }
+        if restoreSpaceOrderAfterDisplayDisconnect,
+           let data = UserDefaults.standard.data(forKey: SpaceManager.displayDisconnectSpaceOrderSnapshotKey),
+           let snapshot = try? JSONDecoder().decode(DisplayDisconnectSpaceOrderSnapshot.self, from: data),
+           snapshot.version == DisplayDisconnectSpaceOrderSnapshot.currentVersion,
+           !snapshot.baselineDisplayIDs.isEmpty {
+            displayDisconnectSpaceOrderSnapshot = snapshot
+        } else {
+            UserDefaults.standard.removeObject(forKey: SpaceManager.displayDisconnectSpaceOrderSnapshotKey)
         }
         if (nameCache.isEmpty || indexCache.isEmpty) && !spaceNameDict.isEmpty {
             var displayDesktopCounters: [String: Int] = [:]

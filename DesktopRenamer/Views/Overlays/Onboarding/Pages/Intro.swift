@@ -130,11 +130,14 @@ struct FastSwitchingPage: View {
                     HStack(spacing: 8) {
                         Text("Gesture type")
 
-                        Picker("Gesture type", selection: $fingerCount) {
-                            Text("3 Fingers").tag(3)
-                            Text("4 Fingers").tag(4)
-                        }
-                        .labelsHidden()
+                        SettingsTabPicker(
+                            selection: $fingerCount,
+                            options: [3, 4],
+                            title: { count in
+                                count == 3 ? String(localized: "3 Fingers") : String(localized: "4 Fingers")
+                            },
+                            accessibilityLabel: "Gesture type"
+                        )
                     }
                 }
             }

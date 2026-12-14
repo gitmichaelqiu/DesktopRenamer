@@ -16,6 +16,11 @@ class SpaceManager: ObservableObject {
     static let returnToOriginalAfterBatchMoveKey = "com.michaelqiu.desktoprenamer.returnToOriginalAfterBatchMove"
     static let appGrabExceptionsKey = "com.michaelqiu.desktoprenamer.appGrabExceptions"
     static let autoRearrangeFullscreenSpacesKey = "com.michaelqiu.desktoprenamer.autoRearrangeFullscreenSpaces"
+    static let displayOrderModeKey = "com.michaelqiu.desktoprenamer.displayOrderMode"
+    static let customDisplayOrderKey = "com.michaelqiu.desktoprenamer.customDisplayOrder"
+    static let restoreSpaceOrderAfterDisplayDisconnectKey = "com.michaelqiu.desktoprenamer.restoreSpaceOrderAfterDisplayDisconnect"
+    static let displayDisconnectSpaceOrderSnapshotKey = "com.michaelqiu.desktoprenamer.displayDisconnectSpaceOrderSnapshot"
+    static let stableDisplaySpaceOrderKey = "com.michaelqiu.desktoprenamer.stableDisplaySpaceOrder"
     
     @Published var currentSpaceUUID: String = ""
     @Published var currentRawSpaceUUID: String = ""
@@ -23,7 +28,7 @@ class SpaceManager: ObservableObject {
     @Published var autoEditBundleID: String? = nil
     
     // Tracks active space per display to ensure local switching context
-    var currentSpaceByDisplay: [String: String] = [:]
+    @Published var currentSpaceByDisplay: [String: String] = [:]
     
     @Published var spaceNameDict: [DesktopSpace] = []
     
@@ -69,9 +74,14 @@ class SpaceManager: ObservableObject {
     var monitorSpaceChangeGeneration = 0
     var screenParametersWorkItem: DispatchWorkItem?
     var screenParameterRefreshPendingAfterSettings = false
+    var displayDisconnectOrderWorkItem: DispatchWorkItem?
+    var displayDisconnectOrderGeneration = 0
+    var isRestoringDisplaySpaceOrder = false
+    var displayDisconnectSpaceOrderSnapshot: DisplayDisconnectSpaceOrderSnapshot?
+    var stableDisplaySpaceOrder: StableDisplaySpaceOrder?
     
     // Display Cache
-    var connectedDisplayUUIDs: Set<String> = []
+    @Published var connectedDisplayUUIDs: Set<String> = []
 
     // Periodic space layout check to detect new spaces created in Mission Control
     // without an explicit space switch event.
@@ -86,6 +96,16 @@ class SpaceManager: ObservableObject {
 
     @Published var lockedSpaceIDs: Set<String> = []
     @Published var movedWindowsOriginalSpaces: [Int: (originalSpaceUUID: String, currentSpaceUUID: String, pid: Int32)] = [:]
+    @Published var displayOrderMode: DisplayOrderMode {
+        didSet {
+            UserDefaults.standard.set(displayOrderMode.rawValue, forKey: SpaceManager.displayOrderModeKey)
+        }
+    }
+    @Published var customDisplayOrder: [String] {
+        didSet {
+            UserDefaults.standard.set(customDisplayOrder, forKey: SpaceManager.customDisplayOrderKey)
+        }
+    }
     var movedWindowRestoreQueue = MovedWindowRestoreQueueCoordinator()
     var movedWindowRestoreInitialSpaceUUID: String?
     var lastManualSwitchTime: TimeInterval = 0
@@ -109,6 +129,18 @@ class SpaceManager: ObservableObject {
     @Published var autoRearrangeFullscreenSpaces: Bool {
         didSet {
             UserDefaults.standard.set(autoRearrangeFullscreenSpaces, forKey: SpaceManager.autoRearrangeFullscreenSpacesKey)
+        }
+    }
+
+    @Published var restoreSpaceOrderAfterDisplayDisconnect: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                restoreSpaceOrderAfterDisplayDisconnect,
+                forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey
+            )
+            if !restoreSpaceOrderAfterDisplayDisconnect {
+                clearDisplayDisconnectSpaceOrderSnapshot(reason: "automatic recovery was disabled")
+            }
         }
     }
 
@@ -146,8 +178,15 @@ class SpaceManager: ObservableObject {
     public var spaceAPI: SpaceAPI?
     
     init() {
+        let savedDisplayOrderMode = UserDefaults.standard.string(forKey: SpaceManager.displayOrderModeKey)
+            .flatMap(DisplayOrderMode.init(rawValue:))
+        self.displayOrderMode = savedDisplayOrderMode ?? .automatic
+        self.customDisplayOrder = UserDefaults.standard.stringArray(forKey: SpaceManager.customDisplayOrderKey) ?? []
         self.returnToOriginalAfterBatchMove = UserDefaults.standard.object(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey) == nil ? true : UserDefaults.standard.bool(forKey: SpaceManager.returnToOriginalAfterBatchMoveKey)
         self.autoRearrangeFullscreenSpaces = UserDefaults.standard.bool(forKey: SpaceManager.autoRearrangeFullscreenSpacesKey)
+        self.restoreSpaceOrderAfterDisplayDisconnect = UserDefaults.standard.object(forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey) == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: SpaceManager.restoreSpaceOrderAfterDisplayDisconnectKey)
         self.autoRestoreWindowsOnUnlock = UserDefaults.standard.bool(forKey: SpaceManager.autoRestoreWindowsOnUnlockKey)
 
         if let savedLocked = UserDefaults.standard.stringArray(forKey: SpaceManager.lockedSpaceIDsKey) {
@@ -204,6 +243,7 @@ class SpaceManager: ObservableObject {
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemDidWake), name: NSWorkspace.didWakeNotification, object: nil)
         
+        prepareDisplayDisconnectSnapshotForTopologyChange()
         refreshConnectedDisplays()
         startPeriodicSpaceLayoutCheck()
         refreshSpaceState()
@@ -257,6 +297,7 @@ class SpaceManager: ObservableObject {
         spaceChangeRetryWorkItem?.cancel()
         monitorSpaceChangeWorkItem?.cancel()
         screenParametersWorkItem?.cancel()
+        displayDisconnectOrderWorkItem?.cancel()
         if Thread.isMainThread {
             SpaceHelper.stopMonitoring()
         } else {
@@ -298,6 +339,7 @@ class SpaceManager: ObservableObject {
         isSystemSleeping = true
         wakeRecoveryWorkItem?.cancel()
         wakeRecoveryWorkItem = nil
+        cancelDisplayDisconnectOrderWork()
         cancelPendingMonitorSpaceChange()
         cancelSpaceChangeRetry()
         stopPeriodicSpaceLayoutCheck()
@@ -326,6 +368,7 @@ class SpaceManager: ObservableObject {
             } onAuthoritativeChange: { [weak self] spacesByDisplay in
                 self?.handleAuthoritativeSpaceChange(spacesByDisplay)
             }
+            self.prepareDisplayDisconnectSnapshotForTopologyChange()
             self.refreshConnectedDisplays()
             self.startPeriodicSpaceLayoutCheck()
             self.refreshSpaceState()
@@ -353,13 +396,33 @@ class SpaceManager: ObservableObject {
     @objc private func screenParametersDidChange() {
         guard !isSystemSleeping else { return }
 
+        // Capture topology transitions before Settings can defer UI work. Keep
+        // the model's display set current so a connect and disconnect that both
+        // happen while Settings is open are still observed as separate events.
+        let observedTopologyIDs = prepareDisplayDisconnectSnapshotForTopologyChange()
+        if let observedTopologyIDs {
+            refreshConnectedDisplays(using: observedTopologyIDs)
+        }
+
         if isSettingsWindowPresentationActive {
             screenParameterRefreshPendingAfterSettings = true
             DiagnosticEventLog.shared.record(
                 subsystem: "SpaceManager",
                 level: "info",
-                "Deferring screen-parameter refresh while Settings is activating"
+                "Deferring label-window refresh while Settings is activating; updating display topology"
             )
+            screenParametersWorkItem?.cancel()
+            let workItem = DispatchWorkItem { [weak self] in
+                guard let self, !self.isSystemSleeping else { return }
+                let settledTopologyIDs = self.prepareDisplayDisconnectSnapshotForTopologyChange()
+                if let settledTopologyIDs {
+                    self.refreshConnectedDisplays(using: settledTopologyIDs)
+                }
+                self.refreshConnectedDisplays()
+                self.refreshSpaceState()
+            }
+            screenParametersWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: workItem)
             return
         }
 
@@ -380,6 +443,10 @@ class SpaceManager: ObservableObject {
                 self.screenParameterRefreshPendingAfterSettings = true
                 self.screenParametersWorkItem = nil
                 return
+            }
+            let settledTopologyIDs = self.prepareDisplayDisconnectSnapshotForTopologyChange()
+            if let settledTopologyIDs {
+                self.refreshConnectedDisplays(using: settledTopologyIDs)
             }
             self.refreshConnectedDisplays()
             self.refreshSpaceState()

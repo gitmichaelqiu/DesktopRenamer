@@ -37,15 +37,18 @@ extension LauncherViewModel {
     }
 
     var filteredCommands: [LauncherCommand] {
+        let availableCommands = allCommands.filter { command in
+            command.type != .arrangeDisplays || launcherDisplayOrderPreviewGroups.count > 1
+        }
         let rootCommands = showWindowsWhenLauncherOpens
-            ? allCommands.filter {
+            ? availableCommands.filter {
                 ![
                     LauncherCommandType.toggleActiveLabel,
                     .togglePreviewLabel,
                     .toggleActiveLabelVisibility,
                 ].contains($0.type)
             }
-            : allCommands
+            : availableCommands
 
         if searchQuery.isEmpty {
             return sortCommands(rootCommands)

@@ -8,13 +8,6 @@ enum SpaceAPIUsageRange: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: LocalizedStringKey {
-        switch self {
-        case .last24Hours: "Last 24 hours"
-        case .last7Days: "Last 7 days"
-        }
-    }
-
     var localizedTitle: String {
         switch self {
         case .last24Hours: String(localized: "Last 24 hours")
@@ -41,77 +34,12 @@ struct SpaceAPIUsageRangePicker: View {
     @Binding var selection: SpaceAPIUsageRange
 
     var body: some View {
-        if #available(macOS 26.0, *) {
-            SpaceAPIUsageRangeNativeControl(selection: $selection)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Activity period")
-        } else {
-            picker.pickerStyle(.segmented)
-        }
-    }
-
-    private var picker: some View {
-        Picker("Activity Period", selection: $selection) {
-            ForEach(SpaceAPIUsageRange.allCases) { range in
-                Text(range.title).tag(range)
-            }
-        }
-        .labelsHidden()
-    }
-}
-
-@available(macOS 26.0, *)
-private struct SpaceAPIUsageRangeNativeControl: NSViewRepresentable {
-    @Binding var selection: SpaceAPIUsageRange
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(selection: $selection)
-    }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl()
-        control.segmentCount = SpaceAPIUsageRange.allCases.count
-        control.trackingMode = .selectOne
-        control.segmentStyle = .automatic
-        control.controlSize = .regular
-        control.borderShape = .capsule
-        control.segmentDistribution = .fit
-
-        if #available(macOS 27.0, *) {
-            control.role = .tabs
-        }
-
-        for (index, range) in SpaceAPIUsageRange.allCases.enumerated() {
-            control.setLabel(range.localizedTitle, forSegment: index)
-            control.setTag(index, forSegment: index)
-        }
-
-        control.target = context.coordinator
-        control.action = #selector(Coordinator.selectionChanged(_:))
-        control.selectedSegment = selectedIndex
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.selection = $selection
-        control.selectedSegment = selectedIndex
-    }
-
-    private var selectedIndex: Int {
-        SpaceAPIUsageRange.allCases.firstIndex(of: selection) ?? 0
-    }
-
-    final class Coordinator: NSObject {
-        var selection: Binding<SpaceAPIUsageRange>
-
-        init(selection: Binding<SpaceAPIUsageRange>) {
-            self.selection = selection
-        }
-
-        @objc func selectionChanged(_ sender: NSSegmentedControl) {
-            guard SpaceAPIUsageRange.allCases.indices.contains(sender.selectedSegment) else { return }
-            selection.wrappedValue = SpaceAPIUsageRange.allCases[sender.selectedSegment]
-        }
+        SettingsTabPicker(
+            selection: $selection,
+            options: SpaceAPIUsageRange.allCases,
+            title: { $0.localizedTitle },
+            accessibilityLabel: "Activity period"
+        )
     }
 }
 
@@ -155,12 +83,43 @@ private enum SpaceAPIUsageRequestType: String, CaseIterable, Identifiable {
     }
 }
 
+private struct SpaceAPIUsageBarSegment: Identifiable {
+    let bucketDate: Date
+    let startDate: Date
+    let endDate: Date
+    let lowerRequestCount: Int
+    let upperRequestCount: Int
+    let requestType: SpaceAPIUsageRequestType
+    let roundsTopCorners: Bool
+
+    var id: String {
+        "\(bucketDate.timeIntervalSinceReferenceDate)-\(requestType.id)"
+    }
+}
+
+private struct SpaceAPIUsageBarShape: Shape {
+    let cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(cornerRadius, min(rect.width / 2, rect.height))
+        return UnevenRoundedRectangle(
+            topLeadingRadius: radius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: radius,
+            style: .continuous
+        )
+        .path(in: rect)
+    }
+}
+
 struct SpaceAPIUsageReportView: View {
     let usage: SpaceAPIUsageStatistics.AppUsage
     @Binding var selectedRange: SpaceAPIUsageRange
     @ObservedObject var usageStatistics: SpaceAPIUsageStatistics
     let onBack: () -> Void
     let onDone: () -> Void
+    @State private var hoveredBucketDate: Date? = nil
 
     private var currentUsage: SpaceAPIUsageStatistics.AppUsage? {
         usageStatistics.appUsages.first { $0.id == usage.id }
@@ -204,6 +163,104 @@ struct SpaceAPIUsageReportView: View {
         let trailingPadding = followingDate.timeIntervalSince(lastDate) / 2
 
         return firstDate.addingTimeInterval(-leadingPadding)...lastDate.addingTimeInterval(trailingPadding)
+    }
+
+    private var hourlyAxisFormat: Date.FormatStyle {
+        let locale = Locale.autoupdatingCurrent
+
+        switch locale.hourCycle {
+        case .zeroToEleven, .oneToTwelve:
+            return .dateTime.hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            return .dateTime.hour(.defaultDigits(amPM: .omitted)).locale(locale)
+        @unknown default:
+            return .dateTime.hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        }
+    }
+
+    private var hourlyTooltipFormat: Date.FormatStyle {
+        let locale = Locale.autoupdatingCurrent
+
+        switch locale.hourCycle {
+        case .zeroToEleven, .oneToTwelve:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .omitted)).locale(locale)
+        @unknown default:
+            return .dateTime.month(.abbreviated).day().hour(.defaultDigits(amPM: .abbreviated)).locale(locale)
+        }
+    }
+
+    private var tooltipDateFormat: Date.FormatStyle {
+        selectedRange == .last24Hours
+            ? hourlyTooltipFormat
+            : .dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(.autoupdatingCurrent)
+    }
+
+    private var hoveredBucket: SpaceAPIUsageStatistics.ActivityBucket? {
+        guard let hoveredBucketDate else { return nil }
+        return activity.first { $0.date == hoveredBucketDate }
+    }
+
+    private var hoveredBucketAnnotationAlignment: Alignment {
+        guard let hoveredBucket,
+              let firstBucket = activity.first,
+              let lastBucket = activity.last else {
+            return .center
+        }
+
+        if hoveredBucket.date == firstBucket.date {
+            return .leading
+        }
+        if hoveredBucket.date == lastBucket.date {
+            return .trailing
+        }
+        return .center
+    }
+
+    private var activityBarSegments: [SpaceAPIUsageBarSegment] {
+        let calendar = Calendar.current
+        let component: Calendar.Component = selectedRange == .last24Hours ? .hour : .day
+
+        return activity.enumerated().flatMap { index, bucket -> [SpaceAPIUsageBarSegment] in
+            let previousDate = index > 0
+                ? activity[index - 1].date
+                : calendar.date(byAdding: component, value: -1, to: bucket.date) ?? bucket.date
+            let nextDate = index + 1 < activity.count
+                ? activity[index + 1].date
+                : calendar.date(byAdding: component, value: 1, to: bucket.date) ?? bucket.date
+
+            let startDate = bucket.date.addingTimeInterval(-bucket.date.timeIntervalSince(previousDate) / 2)
+            let endDate = bucket.date.addingTimeInterval(nextDate.timeIntervalSince(bucket.date) / 2)
+            let interval = endDate.timeIntervalSince(startDate)
+            guard interval > 0 else { return [] }
+
+            let horizontalInset = interval * (1 - activityBarWidthFraction) / 2
+            let barStartDate = startDate.addingTimeInterval(horizontalInset)
+            let barEndDate = endDate.addingTimeInterval(-horizontalInset)
+            var stackOffset = 0
+
+            return SpaceAPIUsageRequestType.allCases.compactMap { type -> SpaceAPIUsageBarSegment? in
+                let count = type.requestCount(in: bucket)
+                let lowerBound = stackOffset
+                stackOffset += count
+                guard count > 0 else { return nil }
+
+                return SpaceAPIUsageBarSegment(
+                    bucketDate: bucket.date,
+                    startDate: barStartDate,
+                    endDate: barEndDate,
+                    lowerRequestCount: lowerBound,
+                    upperRequestCount: stackOffset,
+                    requestType: type,
+                    roundsTopCorners: stackOffset == bucket.requestCount
+                )
+            }
+        }
+    }
+
+    private var activityBarWidthFraction: Double {
+        selectedRange == .last24Hours ? 0.9 : 0.8
     }
 
     var body: some View {
@@ -325,15 +382,42 @@ struct SpaceAPIUsageReportView: View {
 
     private var activityChart: some View {
         Chart {
-            ForEach(activity) { bucket in
-                ForEach(visibleRequestTypes) { type in
-                    BarMark(
-                        x: .value("Time", bucket.date),
-                        y: .value("Requests", type.requestCount(in: bucket)),
-                        width: .ratio(0.8)
-                    )
-                    .foregroundStyle(type.color)
-                    .position(by: .value("Request Type", type.localizedTitle))
+            ForEach(activityBarSegments) { segment in
+                RectangleMark(
+                    xStart: .value("Time start", segment.startDate),
+                    xEnd: .value("Time end", segment.endDate),
+                    yStart: .value("Requests start", segment.lowerRequestCount),
+                    yEnd: .value("Requests end", segment.upperRequestCount)
+                )
+                .foregroundStyle(segment.requestType.color)
+                .clipShape(SpaceAPIUsageBarShape(cornerRadius: segment.roundsTopCorners ? 3 : 0))
+            }
+
+            if let hoveredBucket {
+                if #available(macOS 14.0, *) {
+                    RuleMark(x: .value("Hovered time", hoveredBucket.date))
+                        .foregroundStyle(Color.secondary.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(
+                            position: .top,
+                            alignment: .center,
+                            spacing: 6,
+                            overflowResolution: AnnotationOverflowResolution(
+                                x: .fit(to: .chart),
+                                y: .disabled
+                            ),
+                            content: { activityTooltip(for: hoveredBucket) }
+                        )
+                } else {
+                    RuleMark(x: .value("Hovered time", hoveredBucket.date))
+                        .foregroundStyle(Color.secondary.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(
+                            position: .top,
+                            alignment: hoveredBucketAnnotationAlignment,
+                            spacing: 6,
+                            content: { activityTooltip(for: hoveredBucket) }
+                        )
                 }
             }
         }
@@ -345,7 +429,7 @@ struct SpaceAPIUsageReportView: View {
             if selectedRange == .last24Hours {
                 AxisMarks(values: .stride(by: .hour, count: 4)) { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                    AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .omitted)))
+                    AxisValueLabel(format: hourlyAxisFormat)
                 }
             } else {
                 AxisMarks(values: .stride(by: .day)) { _ in
@@ -357,6 +441,63 @@ struct SpaceAPIUsageReportView: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4))
         }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                let plotFrame = geometry[proxy.plotAreaFrame]
+
+                Rectangle()
+                    .fill(.clear)
+                    .contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            guard plotFrame.contains(location),
+                                  let date = proxy.value(atX: location.x - plotFrame.minX, as: Date.self),
+                                  let bucket = activity.min(by: {
+                                      abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+                                  }) else {
+                                hoveredBucketDate = nil
+                                return
+                            }
+
+                            if hoveredBucketDate != bucket.date {
+                                hoveredBucketDate = bucket.date
+                            }
+                        case .ended:
+                            hoveredBucketDate = nil
+                        }
+                    }
+            }
+        }
+        .onChange(of: selectedRange, perform: { _ in
+            hoveredBucketDate = nil
+        })
         .accessibilityLabel(selectedRange.chartDescription)
+    }
+
+    private func activityTooltip(for bucket: SpaceAPIUsageStatistics.ActivityBucket) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(bucket.date, format: tooltipDateFormat)
+                .font(.caption.weight(.semibold))
+
+            ForEach(visibleRequestTypes) { type in
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(type.color)
+                        .frame(width: 6, height: 6)
+                    Text(type.title)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 10)
+                    Text(type.requestCount(in: bucket), format: .number)
+                        .monospacedDigit()
+                }
+                .font(.caption)
+            }
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .fixedSize()
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 }

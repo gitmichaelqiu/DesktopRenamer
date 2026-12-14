@@ -342,16 +342,6 @@
         }
       }
     },
-    "Activity Period" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动时间范围"
-          }
-        }
-      }
-    },
     "Add an app" : {
       "localizations" : {
         "zh-Hans" : {
@@ -472,6 +462,36 @@
         }
       }
     },
+    "Arrange Displays" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排列显示器"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
+    },
+    "Automatic sorts by screen position. In Custom mode, drag connected displays to reorder them. New displays go to the end; disconnected displays keep their saved place." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动模式按屏幕位置排序。在自定义模式下，可拖动已连接的显示器进行排序。新显示器会添加到末尾；断开连接的显示器会保留其保存的位置。"
+          }
+        }
+      }
+    },
     "Automatically download updates" : {
       "localizations" : {
         "zh-Hans" : {
@@ -498,16 +518,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解锁桌面时自动恢复窗口"
-          }
-        }
-      }
-    },
-    "Automatically return to original space" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动返回原桌面"
           }
         }
       }
@@ -1054,6 +1064,16 @@
         }
       }
     },
+    "Custom" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
+          }
+        }
+      }
+    },
     "Customize HUD messages" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1230,6 +1250,36 @@
         }
       }
     },
+    "Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器"
+          }
+        }
+      }
+    },
+    "Display Arrangement" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器排列"
+          }
+        }
+      }
+    },
+    "Display order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器顺序"
+          }
+        }
+      }
+    },
     "Don't Allow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1276,6 +1326,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑特例"
+          }
+        }
+      }
+    },
+    "Enable Custom order; select a display with ↑/↓, then reorder with ⌘⇧↑/↓" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用自定义顺序；使用 ↑/↓ 选择显示器，然后按 ⌘⇧↑/↓ 重新排序"
           }
         }
       }
@@ -1664,6 +1724,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在隐藏%@"
+          }
+        }
+      }
+    },
+    "Hovered time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指向的时间"
           }
         }
       }
@@ -2490,6 +2560,16 @@
         }
       }
     },
+    "No displays connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接显示器"
+          }
+        }
+      }
+    },
     "No editable spaces (fullscreen only)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2984,16 +3064,6 @@
         }
       }
     },
-    "Request Type" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请求类型"
-          }
-        }
-      }
-    },
     "requests" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3004,22 +3074,22 @@
         }
       }
     },
-    "Requests" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请求次数"
-          }
-        }
-      }
-    },
     "requests /" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请求 /"
+          }
+        }
+      }
+    },
+    "Requests end" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求数终点"
           }
         }
       }
@@ -3040,6 +3110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每小时请求数"
+          }
+        }
+      }
+    },
+    "Requests start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求数起点"
           }
         }
       }
@@ -3204,6 +3284,16 @@
         }
       }
     },
+    "Restore space order after disconnecting a display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开显示器后恢复桌面顺序"
+          }
+        }
+      }
+    },
     "Restore to %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3240,6 +3330,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复被锁定移动的窗口 (%d)"
+          }
+        }
+      }
+    },
+    "Return spaces to their previous order if macOS rearranges them when a display is disconnected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 macOS 在断开显示器后重新排列桌面，则将其恢复到之前的顺序。"
+          }
+        }
+      }
+    },
+    "Return to original spaces after window actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口操作后恢复原来的桌面"
           }
         }
       }
@@ -4903,12 +5013,22 @@
         }
       }
     },
-    "Time" : {
+    "Time end" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "时间"
+            "value" : "时间终点"
+          }
+        }
+      }
+    },
+    "Time start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间起点"
           }
         }
       }
@@ -5246,6 +5366,16 @@
         }
       }
     },
+    "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 DesktopRenamer 的窗口操作临时切换桌面时，将每台显示器恢复到之前所在的桌面。此设置不影响按住 Option 键拖动窗口或常规桌面切换。"
+          }
+        }
+      }
+    },
     "When opening an app switches spaces, return its window to the original space." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5330,8 +5460,7 @@
             "value" : "X：%1$lld 像素，Y：%2$lld 像素"
           }
         }
-      },
-      "shouldTranslate" : false
+      }
     },
     "Your diagnostic report has been saved." : {
       "localizations" : {

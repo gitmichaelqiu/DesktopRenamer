@@ -2,6 +2,7 @@ import Foundation
 
 enum LauncherCommandType: String, Codable, CaseIterable {
     case switchToDesktop = "switch-to-desktop"
+    case arrangeDisplays = "arrange-displays"
     case moveWindow = "move-window"
     case listWindows = "list-windows"
     case batchMoveWindows = "batch-move-windows"
