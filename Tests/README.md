@@ -34,3 +34,14 @@ swiftc -swift-version 5 \
     -o /tmp/DesktopRenamerCustomDisplayOrderSequenceTests
 /tmp/DesktopRenamerCustomDisplayOrderSequenceTests
 ```
+
+The Foundation-only Space creation verification tests exercise snapshot parsing
+and confirmation without creating a desktop on the host:
+
+```sh
+swiftc -swift-version 5 \
+    DesktopRenamer/Services/Space/SpaceCreationVerification.swift \
+    Tests/SpaceCreationVerificationTests.swift \
+    -o /tmp/DesktopRenamerSpaceCreationTests
+/tmp/DesktopRenamerSpaceCreationTests
+```
