@@ -98,6 +98,12 @@ DesktopRenamer provides multiple ways to interact with it:
 
 You can switch on/off the API in Settings → General → Advanced.
 
+## Creating a Space
+
+Choose **Create Space** from the DesktopRenamer menu bar menu to create a
+desktop. macOS chooses its display and placement. If creation cannot be
+confirmed, check the Space list before trying again.
+
 ## Launcher display order
 
 In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.

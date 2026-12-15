@@ -8,6 +8,7 @@ class StatusBarController: NSObject {
     var popover: NSPopover
     var cancellables = Set<AnyCancellable>()
     var settingsWindowController: NSWindowController?
+    var isCreatingSpace = false
     private var isPresentingSpaceAPIAccessRequest = false
     
     var renameItem: NSMenuItem?
@@ -227,6 +228,10 @@ class StatusBarController: NSObject {
 
 extension StatusBarController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(createSpaceFromMenu) {
+            return !isCreatingSpace
+        }
+
         if menuItem.action == #selector(moveWindowToSpace(_:)) {
             // Fullscreen source and target spaces are intentionally left enabled.
             // SpaceManager performs the safe no-op for fullscreen targets and exits

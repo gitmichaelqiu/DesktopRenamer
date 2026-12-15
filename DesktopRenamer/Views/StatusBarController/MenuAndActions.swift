@@ -135,6 +135,16 @@ extension StatusBarController {
 
         let isCurrentFullscreen = spaceManager.spaceNameDict.first(where: { $0.id == spaceManager.currentSpaceUUID })?.isFullscreen ?? false
 
+        let create = NSMenuItem(
+            title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
+            action: #selector(createSpaceFromMenu),
+            keyEquivalent: ""
+        )
+        create.target = self
+        create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
+        create.isEnabled = !isCreatingSpace
+        menu.addItem(create)
+
         let rename = NSMenuItem(
             title: NSLocalizedString("Menu.RenameCurrentSpace", comment: ""),
             action: nil,
@@ -336,6 +346,49 @@ extension StatusBarController {
     @objc func moveWindowToSpace(_ sender: NSMenuItem) {
         guard let spaceID = sender.representedObject as? String else { return }
         spaceManager.moveActiveWindowToSpace(id: spaceID)
+    }
+
+    @objc func createSpaceFromMenu() {
+        guard !isCreatingSpace else { return }
+        isCreatingSpace = true
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                self.isCreatingSpace = false
+                self.rebuildMenu()
+            }
+
+            do {
+                _ = try await SpaceCreationService.shared.createSpace()
+                self.spaceManager.refreshSpaceState()
+                HUDWindowController.shared.show(
+                    message: String(localized: "Space created."),
+                    style: .success
+                )
+            } catch {
+                self.spaceManager.refreshSpaceState()
+                let message: String
+                switch error {
+                case SpaceCreationService.Failure.nativeOperationUnavailable:
+                    message = String(localized: "This macOS version does not expose the Space creation operation.")
+                case SpaceCreationService.Failure.snapshotUnavailable:
+                    message = String(localized: "The current Space layout could not be read.")
+                case SpaceCreationService.Failure.creationUnconfirmed:
+                    message = String(localized: "The Space may have been created. Check the Space list before trying again.")
+                case SpaceCreationService.Failure.operationInProgress:
+                    message = String(localized: "Another Space creation is in progress.")
+                default:
+                    message = String(localized: "The Space could not be created.")
+                }
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = String(localized: "Could not create a Space")
+                alert.informativeText = message
+                alert.addButton(withTitle: String(localized: "OK"))
+                alert.runModal()
+            }
+        }
     }
     
     @objc private func toggleLockCurrentSpace() {
