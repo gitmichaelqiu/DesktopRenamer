@@ -372,6 +372,10 @@ extension StatusBarController {
                 switch error {
                 case SpaceCreationService.Failure.nativeOperationUnavailable:
                     message = String(localized: "This macOS version does not expose the Space creation operation.")
+                case SpaceCreationService.Failure.accessibilityRequired:
+                    message = String(localized: "Allow DesktopRenamer in System Settings → Privacy & Security → Accessibility to create a Space.")
+                case SpaceCreationService.Failure.controlsUnavailable:
+                    message = String(localized: "Mission Control's add Space control could not be reached.")
                 case SpaceCreationService.Failure.snapshotUnavailable:
                     message = String(localized: "The current Space layout could not be read.")
                 case SpaceCreationService.Failure.creationUnconfirmed:

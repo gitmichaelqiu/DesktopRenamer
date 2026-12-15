@@ -22,6 +22,22 @@
         }
       }
     },
+    "Allow DesktopRenamer in System Settings → Privacy & Security → Accessibility to create a Space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow DesktopRenamer in System Settings → Privacy & Security → Accessibility to create a Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置 → 隐私与安全性 → 辅助功能”中允许 DesktopRenamer，以创建桌面。"
+          }
+        }
+      }
+    },
     "Another Space creation is in progress." : {
       "localizations" : {
         "en" : {
@@ -67,6 +83,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建桌面"
+          }
+        }
+      }
+    },
+    "Mission Control's add Space control could not be reached." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control's add Space control could not be reached."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问调度中心的添加桌面按钮。"
           }
         }
       }
