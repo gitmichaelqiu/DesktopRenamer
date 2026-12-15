@@ -10,7 +10,9 @@ final class SpaceCreationService {
         case snapshotUnavailable
         case nativeOperationUnavailable
         case creationFailed
-        case creationUnconfirmed(spaceID: UInt64)
+        // The native operation may have created a desktop even without a
+        // usable result. Callers should refresh before offering another attempt.
+        case creationUnconfirmed(spaceID: UInt64?)
     }
 
     private var operationInFlight = false
@@ -34,6 +36,8 @@ final class SpaceCreationService {
             spaceID = try NativeSpaceCreation.create()
         } catch NativeSpaceCreation.Failure.unavailable {
             throw Failure.nativeOperationUnavailable
+        } catch NativeSpaceCreation.Failure.creationUnconfirmed {
+            throw Failure.creationUnconfirmed(spaceID: nil)
         } catch {
             throw Failure.creationFailed
         }

@@ -8,6 +8,7 @@ enum NativeSpaceCreation {
     enum Failure: Error {
         case unavailable
         case creationFailed
+        case creationUnconfirmed
     }
 
     private typealias Initializer = @convention(c) (NSObject, Selector, UInt32, NSDictionary) -> Unmanaged<NSObject>?
@@ -44,12 +45,12 @@ enum NativeSpaceCreation {
         let performOperation = unsafeBitCast(method_getImplementation(performMethod), to: Perform.self)
         guard let result = performOperation(operation, perform)?.takeUnretainedValue(),
               result.isKind(of: resultClass) else {
-            throw Failure.creationFailed
+            throw Failure.creationUnconfirmed
         }
 
         let getSpaceID = unsafeBitCast(method_getImplementation(getterMethod), to: SpaceIDGetter.self)
         let spaceID = getSpaceID(result, readSpaceID)
-        guard spaceID != 0 else { throw Failure.creationFailed }
+        guard spaceID != 0 else { throw Failure.creationUnconfirmed }
         return spaceID
     }
 
