@@ -18,6 +18,12 @@ final class SpaceRearrangementService {
     private let stateLock = NSLock()
     private var operationInFlight = false
 
+    private static var usesDirectOperationFallback: Bool {
+        ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+        )
+    }
+
     func rearrange(
         sourceID: String,
         before targetID: String,
@@ -87,7 +93,12 @@ final class SpaceRearrangementService {
         let insertionIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex
         expectedOrder.insert(sourceID, at: insertionIndex)
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        // On macOS 27.3 the asynchronous bridge can accept a move without
+        // applying it. The operation's fallback works when invoked on main.
+        let moveQueue = Self.usesDirectOperationFallback
+            ? DispatchQueue.main
+            : DispatchQueue.global(qos: .userInitiated)
+        moveQueue.async { [weak self] in
             let result = self?.runMove(
                 sourceID: sourceID,
                 displayID: displayID,
@@ -140,14 +151,40 @@ final class SpaceRearrangementService {
 
         typealias Initializer = @convention(c) (NSObject, Selector, UInt64, NSString, UInt32) -> Unmanaged<NSObject>?
         let initializer = unsafeBitCast(method_getImplementation(method), to: Initializer.self)
+        let operationDisplayID: String
+        if Self.usesDirectOperationFallback {
+            // The model normalizes display identifiers. SkyLight's operation
+            // expects the identifier from the managed display snapshot.
+            guard let nativeID = nativeDisplayIdentifier(for: displayID) else {
+                return .failure(String(localized: "The native space rearrangement operation is unavailable on this macOS version."))
+            }
+            operationDisplayID = nativeID
+        } else {
+            operationDisplayID = displayID
+        }
         guard let initializedOperation = initializer(
             operation,
             initializerSelector,
             sourceSpaceID,
-            displayID as NSString,
+            operationDisplayID as NSString,
             UInt32(destinationIndex)
         )?.takeUnretainedValue() else {
             return .failure(String(localized: "Could not initialize the native space rearrangement operation."))
+        }
+
+        if Self.usesDirectOperationFallback {
+            let fallbackSelector = NSSelectorFromString("invokeFallback")
+            guard let fallbackMethod = class_getInstanceMethod(operationClass, fallbackSelector),
+                  let encoding = method_getTypeEncoding(fallbackMethod),
+                  String(cString: encoding).hasPrefix("v"),
+                  method_getNumberOfArguments(fallbackMethod) == 2 else {
+                return .failure(String(localized: "The native space rearrangement operation is unavailable on this macOS version."))
+            }
+
+            typealias Fallback = @convention(c) (NSObject, Selector) -> Void
+            let invokeFallback = unsafeBitCast(method_getImplementation(fallbackMethod), to: Fallback.self)
+            invokeFallback(initializedOperation, fallbackSelector)
+            return .success
         }
 
         guard let bridgeClass = NSClassFromString("SLSWindowManagementFallbackBridge") as? NSObject.Type,
@@ -163,6 +200,17 @@ final class SpaceRearrangementService {
 
         initializedBridge.perform(performSelector, with: initializedOperation)
         return .success
+    }
+
+    private func nativeDisplayIdentifier(for displayID: String) -> String? {
+        guard let displays = CGSCopyManagedDisplaySpaces(_CGSDefaultConnection()) as? [NSDictionary] else {
+            return nil
+        }
+        let mainDisplayID = SpaceHelper.getMainDisplayUUID()
+        let normalizedID = SpaceHelper.normalizeDisplayID(displayID, mainUUID: mainDisplayID)
+        return displays.compactMap { $0["Display Identifier"] as? String }.first {
+            SpaceHelper.normalizeDisplayID($0, mainUUID: mainDisplayID) == normalizedID
+        }
     }
 
     private func verify(
