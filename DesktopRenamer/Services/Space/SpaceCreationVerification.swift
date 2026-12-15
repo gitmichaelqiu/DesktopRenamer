@@ -1,5 +1,13 @@
 import Foundation
 
+/// The native creation bridge is rejected for third-party clients on macOS 27.3.
+enum SpaceCreationAvailability {
+    static func supportsProgrammaticCreation(on version: OperatingSystemVersion) -> Bool {
+        if version.majorVersion != 27 { return version.majorVersion < 27 }
+        return version.minorVersion < 3
+    }
+}
+
 /// A single WindowServer observation, including fullscreen Spaces in the baseline.
 struct SpaceCreationSnapshot {
     let allIDs: Set<UInt64>

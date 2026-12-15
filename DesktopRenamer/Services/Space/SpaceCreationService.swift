@@ -9,6 +9,7 @@ final class SpaceCreationService {
         case operationInProgress
         case snapshotUnavailable
         case nativeOperationUnavailable
+        case programmaticCreationUnavailable
         case creationFailed
         // The native operation may have created a desktop even without a
         // usable result. Callers should refresh before offering another attempt.
@@ -24,6 +25,11 @@ final class SpaceCreationService {
     func createSpace() async throws -> UInt64 {
         try Task.checkCancellation()
         guard !operationInFlight else { throw Failure.operationInProgress }
+        // WindowManager rejects third-party creation requests on macOS 27.3.
+        // Avoid submitting a request that the system will reject.
+        guard SpaceCreationAvailability.supportsProgrammaticCreation(
+            on: ProcessInfo.processInfo.operatingSystemVersion
+        ) else { throw Failure.programmaticCreationUnavailable }
         guard let baseline = snapshot(), !baseline.allIDs.isEmpty else {
             throw Failure.snapshotUnavailable
         }

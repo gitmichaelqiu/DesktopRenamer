@@ -135,6 +135,22 @@
         }
       }
     },
+    "This macOS version blocks programmatic Space creation for DesktopRenamer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This macOS version blocks programmatic Space creation for DesktopRenamer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 macOS 版本阻止 DesktopRenamer 以编程方式创建桌面。"
+          }
+        }
+      }
+    },
     "This macOS version does not expose the Space creation operation." : {
       "localizations" : {
         "en" : {

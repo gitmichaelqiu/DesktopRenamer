@@ -15,6 +15,24 @@ struct SpaceCreationVerificationTests {
     }
 
     static func main() {
+        check(
+            SpaceCreationAvailability.supportsProgrammaticCreation(
+                on: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 0)
+            ),
+            "the native path remains available before macOS 27.3"
+        )
+        check(
+            !SpaceCreationAvailability.supportsProgrammaticCreation(
+                on: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+            ),
+            "macOS 27.3 rejects programmatic creation"
+        )
+        check(
+            !SpaceCreationAvailability.supportsProgrammaticCreation(
+                on: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)
+            ),
+            "later systems require verification before enabling creation"
+        )
         let baseline = snapshot([
             [["ManagedSpaceID": 1], ["ManagedSpaceID": 2, "TileLayoutManager": "fullscreen"]],
             [["ManagedSpaceID": 3]]

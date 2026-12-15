@@ -100,9 +100,12 @@ You can switch on/off the API in Settings → General → Advanced.
 
 ## Creating a Space
 
-Choose **Create Space** from the DesktopRenamer menu bar menu to create a
-desktop. macOS chooses its display and placement. If creation cannot be
-confirmed, check the Space list before trying again.
+Choose **Create Space** from the DesktopRenamer menu bar menu to request a
+desktop through the native bridge. macOS chooses its display and placement.
+On macOS 27.3 and later, the bridge rejects third-party creation requests.
+DesktopRenamer reports that limitation without opening Mission Control.
+If creation cannot be confirmed on an earlier version, check the Space list
+before trying again.
 
 ## Launcher display order
 
