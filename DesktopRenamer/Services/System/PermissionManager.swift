@@ -6,6 +6,9 @@ class PermissionManager: ObservableObject {
     static let shared = PermissionManager()
 
     static var accessibilityPermissionLabel: LocalizedStringResource {
+        if #available(macOS 27.3, *) {
+            return "System & App Protection Override"
+        }
         if #available(macOS 27, *) {
             return "Device Control and Data Access"
         }
@@ -13,6 +16,9 @@ class PermissionManager: ObservableObject {
     }
 
     static var accessibilityPermissionRequirementName: String {
+        if #available(macOS 27.3, *) {
+            return String(localized: "System & App Protection Override permission")
+        }
         if #available(macOS 27, *) {
             return String(localized: "Device Control and Data Access permission")
         }
@@ -20,6 +26,9 @@ class PermissionManager: ObservableObject {
     }
 
     static var accessibilityPermissionNotGrantedMessage: String {
+        if #available(macOS 27.3, *) {
+            return String(localized: "System & App Protection Override permission not granted")
+        }
         if #available(macOS 27, *) {
             return String(localized: "Device Control and Data Access permission not granted")
         }
@@ -32,8 +41,8 @@ class PermissionManager: ObservableObject {
     @Published private(set) var isRestarting: Bool = false
 
     /// Accessibility and event synthesis are separate TCC checks. The
-    /// user-facing permission label changes to Device Control and Data Access
-    /// in macOS 27; keep both checks combined for the requirement shown here.
+    /// user-facing permission label changes across macOS versions. Keep both
+    /// checks combined for the requirement shown here.
     var hasAccessibilityPermission: Bool {
         isAccessibilityGranted && isEventSynthesisGranted
     }

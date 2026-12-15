@@ -4863,6 +4863,36 @@
         }
       }
     },
+    "System & App Protection Override" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统与 App 保护覆盖"
+          }
+        }
+      }
+    },
+    "System & App Protection Override permission" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统与 App 保护覆盖权限"
+          }
+        }
+      }
+    },
+    "System & App Protection Override permission not granted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授予系统与 App 保护覆盖权限"
+          }
+        }
+      }
+    },
     "Take back control of your macOS spaces." : {
       "localizations" : {
         "zh-Hans" : {
