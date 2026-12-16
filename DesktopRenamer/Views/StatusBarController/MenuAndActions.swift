@@ -369,11 +369,17 @@ extension StatusBarController {
             } catch {
                 self.spaceManager.refreshSpaceState()
                 let message: String
+                var canOpenPermissionSettings = false
                 switch error {
-                case SpaceCreationService.Failure.nativeOperationUnavailable:
-                    message = String(localized: "This macOS version does not expose the Space creation operation.")
-                case SpaceCreationService.Failure.programmaticCreationUnavailable:
-                    message = String(localized: "This macOS version blocks programmatic Space creation for DesktopRenamer.")
+                case SpaceCreationService.Failure.accessibilityRequired:
+                    let permissionName = String(localized: PermissionManager.accessibilityPermissionLabel)
+                    message = String(
+                        format: String(localized: "Allow DesktopRenamer access to %@ in System Settings to create a Space."),
+                        permissionName
+                    )
+                    canOpenPermissionSettings = true
+                case SpaceCreationService.Failure.controlsUnavailable:
+                    message = String(localized: "Mission Control's add Space control could not be reached.")
                 case SpaceCreationService.Failure.snapshotUnavailable:
                     message = String(localized: "The current Space layout could not be read.")
                 case SpaceCreationService.Failure.creationUnconfirmed:
@@ -387,8 +393,16 @@ extension StatusBarController {
                 alert.alertStyle = .warning
                 alert.messageText = String(localized: "Could not create a Space")
                 alert.informativeText = message
-                alert.addButton(withTitle: String(localized: "OK"))
-                alert.runModal()
+                if canOpenPermissionSettings {
+                    alert.addButton(withTitle: String(localized: "Open Settings"))
+                    alert.addButton(withTitle: String(localized: "Cancel"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        PermissionManager.shared.openSystemSettings(type: "Privacy_Accessibility")
+                    }
+                } else {
+                    alert.addButton(withTitle: String(localized: "OK"))
+                    alert.runModal()
+                }
             }
         }
     }

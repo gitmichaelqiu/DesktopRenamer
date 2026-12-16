@@ -16,22 +16,22 @@ struct SpaceCreationVerificationTests {
 
     static func main() {
         check(
-            SpaceCreationAvailability.supportsProgrammaticCreation(
+            !SpaceCreationAvailability.usesMissionControlAutomation(
                 on: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 0)
             ),
             "the native path remains available before macOS 27.3"
         )
         check(
-            !SpaceCreationAvailability.supportsProgrammaticCreation(
+            SpaceCreationAvailability.usesMissionControlAutomation(
                 on: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
             ),
-            "macOS 27.3 rejects programmatic creation"
+            "macOS 27.3 uses Mission Control automation"
         )
         check(
-            !SpaceCreationAvailability.supportsProgrammaticCreation(
+            SpaceCreationAvailability.usesMissionControlAutomation(
                 on: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)
             ),
-            "later systems require verification before enabling creation"
+            "later systems use Mission Control automation pending native verification"
         )
         let baseline = snapshot([
             [["ManagedSpaceID": 1], ["ManagedSpaceID": 2, "TileLayoutManager": "fullscreen"]],
@@ -61,6 +61,22 @@ struct SpaceCreationVerificationTests {
         check(existing.observe(snapshot: created) == .existingSpace, "an existing ID cannot confirm creation")
         var invalid = SpaceCreationVerification(spaceID: 0, baseline: baseline.allIDs)
         check(invalid.observe(snapshot: created) == .invalidSpaceID, "zero is not a valid created ID")
+
+        var discovery = SpaceCreationDiscovery(baseline: baseline.allIDs)
+        check(discovery.observe(snapshot: baseline) == .pending, "unchanged layout remains pending")
+        check(discovery.observe(snapshot: nil) == .pending, "missing snapshots remain pending")
+        let newLayout = snapshot([[
+            ["ManagedSpaceID": 1], ["ManagedSpaceID": 2, "TileLayoutManager": "fullscreen"],
+            ["ManagedSpaceID": 3], ["ManagedSpaceID": 4]
+        ]])
+        check(discovery.observe(snapshot: newLayout) == .pending, "discovery requires repeated observations")
+        check(discovery.observe(snapshot: newLayout) == .confirmed(4), "a unique new desktop is discovered")
+        var ambiguousDiscovery = SpaceCreationDiscovery(baseline: baseline.allIDs)
+        let multipleNewSpaces = snapshot([[
+            ["ManagedSpaceID": 1], ["ManagedSpaceID": 2, "TileLayoutManager": "fullscreen"],
+            ["ManagedSpaceID": 3], ["ManagedSpaceID": 4], ["ManagedSpaceID": 5]
+        ]])
+        check(ambiguousDiscovery.observe(snapshot: multipleNewSpaces) == .ambiguous, "multiple new Spaces are not attributed")
         print("Space creation verification tests passed")
     }
 }

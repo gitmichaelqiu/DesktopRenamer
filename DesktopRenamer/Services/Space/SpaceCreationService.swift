@@ -8,8 +8,8 @@ final class SpaceCreationService {
     enum Failure: Error {
         case operationInProgress
         case snapshotUnavailable
-        case nativeOperationUnavailable
-        case programmaticCreationUnavailable
+        case accessibilityRequired
+        case controlsUnavailable
         case creationFailed
         // The native operation may have created a desktop even without a
         // usable result. Callers should refresh before offering another attempt.
@@ -25,11 +25,6 @@ final class SpaceCreationService {
     func createSpace() async throws -> UInt64 {
         try Task.checkCancellation()
         guard !operationInFlight else { throw Failure.operationInProgress }
-        // WindowManager rejects third-party creation requests on macOS 27.3.
-        // Avoid submitting a request that the system will reject.
-        guard SpaceCreationAvailability.supportsProgrammaticCreation(
-            on: ProcessInfo.processInfo.operatingSystemVersion
-        ) else { throw Failure.programmaticCreationUnavailable }
         guard let baseline = snapshot(), !baseline.allIDs.isEmpty else {
             throw Failure.snapshotUnavailable
         }
@@ -37,11 +32,17 @@ final class SpaceCreationService {
         operationInFlight = true
         defer { operationInFlight = false }
 
+        if SpaceCreationAvailability.usesMissionControlAutomation(
+            on: ProcessInfo.processInfo.operatingSystemVersion
+        ) {
+            return try await createWithMissionControl(baseline: baseline)
+        }
+
         let spaceID: UInt64
         do {
             spaceID = try NativeSpaceCreation.create()
         } catch NativeSpaceCreation.Failure.unavailable {
-            throw Failure.nativeOperationUnavailable
+            return try await createWithMissionControl(baseline: baseline)
         } catch NativeSpaceCreation.Failure.creationUnconfirmed {
             throw Failure.creationUnconfirmed(spaceID: nil)
         } catch {
@@ -68,6 +69,39 @@ final class SpaceCreationService {
             }
         }
         throw Failure.creationUnconfirmed(spaceID: spaceID)
+    }
+
+    private func createWithMissionControl(baseline: SpaceCreationSnapshot) async throws -> UInt64 {
+        let session: MissionControlSpaceCreation.Session
+        do {
+            session = try await MissionControlSpaceCreation.submit(for: CGMainDisplayID())
+        } catch MissionControlSpaceCreation.Failure.accessibilityRequired {
+            throw Failure.accessibilityRequired
+        } catch {
+            throw Failure.controlsUnavailable
+        }
+        defer { session.closeIfNeeded() }
+
+        var discovery = SpaceCreationDiscovery(baseline: baseline.allIDs)
+        for attempt in 0..<50 {
+            switch discovery.observe(snapshot: snapshot()) {
+            case .confirmed(let spaceID):
+                return spaceID
+            case .ambiguous:
+                throw Failure.creationUnconfirmed(spaceID: nil)
+            case .pending:
+                if attempt < 49 { await waitForLayout() }
+            }
+        }
+        throw Failure.creationUnconfirmed(spaceID: nil)
+    }
+
+    private func waitForLayout() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) {
+                continuation.resume()
+            }
+        }
     }
 
     private func snapshot() -> SpaceCreationSnapshot? {
