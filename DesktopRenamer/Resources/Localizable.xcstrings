@@ -22,229 +22,6 @@
         }
       }
     },
-    "Allow DesktopRenamer access to %@ in System Settings to create a Space." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow DesktopRenamer access to %@ in System Settings to create a Space."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在系统设置中允许 DesktopRenamer 访问“%@”，以创建桌面。"
-          }
-        }
-      }
-    },
-    "Another Space creation is in progress." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another Space creation is in progress."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一个桌面创建操作正在进行。"
-          }
-        }
-      }
-    },
-    "Could not create a Space" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not create a Space"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法创建桌面"
-          }
-        }
-      }
-    },
-    "Create a new desktop" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建一个新桌面"
-          }
-        }
-      }
-    },
-    "Menu.CreateSpace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create Space"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建桌面"
-          }
-        }
-      }
-    },
-    "Mission Control's add Space control could not be reached." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mission Control's add Space control could not be reached."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法访问调度中心的添加桌面按钮。"
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开系统设置"
-          }
-        }
-      }
-    },
-    "Space created." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Space created."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已创建桌面。"
-          }
-        }
-      }
-    },
-    "The current Space layout could not be read." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The current Space layout could not be read."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取当前桌面布局。"
-          }
-        }
-      }
-    },
-    "The connected displays could not be identified." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法识别已连接的显示器。"
-          }
-        }
-      }
-    },
-    "The Space could not be created." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Space could not be created."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法创建桌面。"
-          }
-        }
-      }
-    },
-    "The Space was created, but its name could not be loaded." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "桌面已创建，但无法加载其名称。"
-          }
-        }
-      }
-    },
-    "The Space may have been created. Check the Space list before trying again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Space may have been created. Check the Space list before trying again."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "桌面可能已创建。请先检查桌面列表，再重试。"
-          }
-        }
-      }
-    },
-    "This macOS version blocks programmatic Space creation for DesktopRenamer." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This macOS version blocks programmatic Space creation for DesktopRenamer."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 macOS 版本阻止 DesktopRenamer 以编程方式创建桌面。"
-          }
-        }
-      }
-    },
-    "This macOS version does not expose the Space creation operation." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This macOS version does not expose the Space creation operation."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 macOS 版本未提供桌面创建操作。"
-          }
-        }
-      }
-    },
     "—" : {
       "shouldTranslate" : false
     },
@@ -615,12 +392,44 @@
         }
       }
     },
+    "Allow DesktopRenamer access to %@ in System Settings to create a Space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow DesktopRenamer access to %@ in System Settings to create a Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在系统设置中允许 DesktopRenamer 访问“%@”，以创建桌面。"
+          }
+        }
+      }
+    },
     "Allow only approved apps" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅允许已批准的应用"
+          }
+        }
+      }
+    },
+    "Another Space creation is in progress." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Space creation is in progress."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个桌面创建操作正在进行。"
           }
         }
       }
@@ -1117,6 +926,22 @@
         }
       }
     },
+    "Could not create a Space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create a Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法创建桌面"
+          }
+        }
+      }
+    },
     "Could not create the native space rearrangement operation." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1233,6 +1058,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法取消%@的最小化"
+          }
+        }
+      }
+    },
+    "Create a new desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建一个新桌面"
           }
         }
       }
@@ -2309,6 +2144,23 @@
         }
       }
     },
+    "Menu.CreateSpace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建桌面"
+          }
+        }
+      }
+    },
     "Menu.Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2457,6 +2309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在最小化%@"
+          }
+        }
+      }
+    },
+    "Mission Control's add Space control could not be reached." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control's add Space control could not be reached."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问调度中心的添加桌面按钮。"
           }
         }
       }
@@ -2915,6 +2783,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开启动器"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
           }
         }
       }
@@ -4794,6 +4678,22 @@
         }
       }
     },
+    "Space created." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space created."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已创建桌面。"
+          }
+        }
+      }
+    },
     "Space Labels Reloaded" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5196,6 +5096,32 @@
         }
       }
     },
+    "The connected displays could not be identified." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别已连接的显示器。"
+          }
+        }
+      }
+    },
+    "The current Space layout could not be read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current Space layout could not be read."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取当前桌面布局。"
+          }
+        }
+      }
+    },
     "The native space rearrangement bridge is unavailable." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5212,6 +5138,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 macOS 版本不支持原生桌面重排操作。"
+          }
+        }
+      }
+    },
+    "The Space could not be created." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space could not be created."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法创建桌面。"
+          }
+        }
+      }
+    },
+    "The Space may have been created. Check the Space list before trying again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space may have been created. Check the Space list before trying again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面可能已创建。请先检查桌面列表，再重试。"
+          }
+        }
+      }
+    },
+    "The Space was created, but its name could not be loaded." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面已创建，但无法加载其名称。"
           }
         }
       }
