@@ -146,6 +146,7 @@ enum LauncherSpaceAction: Equatable {
     case toggleLock(isLocked: Bool)
     case restoreMovedWindows(count: Int)
     case rename
+    case createSpace
     case moveLeft
     case moveRight
     case moveUp
@@ -161,6 +162,8 @@ enum LauncherSpaceAction: Equatable {
             return "Restore Moved Windows (\(count))"
         case .rename:
             return "Rename Space"
+        case .createSpace:
+            return "Create Space"
         case .moveLeft:
             return "Move Space Left"
         case .moveRight:

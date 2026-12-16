@@ -1,5 +1,11 @@
 import AppKit
 
+struct SpaceCreationDisplay: Identifiable, Hashable {
+    let id: String
+    let cgDisplayID: CGDirectDisplayID
+    let name: String
+}
+
 /// Creates a desktop on the display chosen by macOS and verifies its presence.
 @MainActor
 final class SpaceCreationService {
@@ -20,9 +26,32 @@ final class SpaceCreationService {
 
     private init() {}
 
+    static func connectedDisplays() -> [SpaceCreationDisplay] {
+        NSScreen.screens.compactMap { screen in
+            guard let displayID = screen.deviceDescription[
+                NSDeviceDescriptionKey("NSScreenNumber")
+            ] as? CGDirectDisplayID,
+            let uuid = SpaceHelper.displayUUID(for: displayID) else {
+                return nil
+            }
+            return SpaceCreationDisplay(
+                id: uuid,
+                cgDisplayID: displayID,
+                name: screen.localizedName
+            )
+        }
+    }
+
     /// Returns the managed Space ID. Callers should refresh their model before
     /// resolving the app-owned SpaceAPI identity for the new desktop.
     func createSpace() async throws -> UInt64 {
+        try await createSpace(on: nil)
+    }
+
+    /// Creates a desktop on the chosen display. Explicit targeting uses
+    /// Mission Control when multiple displays are connected because the
+    /// native bridge does not accept a display identifier.
+    func createSpace(on targetDisplay: SpaceCreationDisplay?) async throws -> UInt64 {
         try Task.checkCancellation()
         guard !operationInFlight else { throw Failure.operationInProgress }
         guard let baseline = snapshot(), !baseline.allIDs.isEmpty else {
@@ -32,17 +61,29 @@ final class SpaceCreationService {
         operationInFlight = true
         defer { operationInFlight = false }
 
-        if SpaceCreationAvailability.usesMissionControlAutomation(
+        let displayID = targetDisplay?.cgDisplayID ?? CGMainDisplayID()
+        let targetDisplayUUID = targetDisplay?.id ?? SpaceHelper.displayUUID(for: displayID)
+        let requiresMissionControl = SpaceCreationAvailability.usesMissionControlAutomation(
             on: ProcessInfo.processInfo.operatingSystemVersion
-        ) {
-            return try await createWithMissionControl(baseline: baseline)
+        ) || (targetDisplay != nil && NSScreen.screens.count > 1)
+
+        if requiresMissionControl {
+            return try await createWithMissionControl(
+                baseline: baseline,
+                displayID: displayID,
+                displayUUID: targetDisplayUUID
+            )
         }
 
         let spaceID: UInt64
         do {
             spaceID = try NativeSpaceCreation.create()
         } catch NativeSpaceCreation.Failure.unavailable {
-            return try await createWithMissionControl(baseline: baseline)
+            return try await createWithMissionControl(
+                baseline: baseline,
+                displayID: displayID,
+                displayUUID: targetDisplayUUID
+            )
         } catch NativeSpaceCreation.Failure.creationUnconfirmed {
             throw Failure.creationUnconfirmed(spaceID: nil)
         } catch {
@@ -71,10 +112,14 @@ final class SpaceCreationService {
         throw Failure.creationUnconfirmed(spaceID: spaceID)
     }
 
-    private func createWithMissionControl(baseline: SpaceCreationSnapshot) async throws -> UInt64 {
+    private func createWithMissionControl(
+        baseline: SpaceCreationSnapshot,
+        displayID: CGDirectDisplayID,
+        displayUUID: String?
+    ) async throws -> UInt64 {
         let session: MissionControlSpaceCreation.Session
         do {
-            session = try await MissionControlSpaceCreation.submit(for: CGMainDisplayID())
+            session = try await MissionControlSpaceCreation.submit(for: displayID)
         } catch MissionControlSpaceCreation.Failure.accessibilityRequired {
             throw Failure.accessibilityRequired
         } catch {
@@ -82,7 +127,10 @@ final class SpaceCreationService {
         }
         defer { session.closeIfNeeded() }
 
-        var discovery = SpaceCreationDiscovery(baseline: baseline.allIDs)
+        var discovery = SpaceCreationDiscovery(
+            baseline: baseline.allIDs,
+            targetDisplayID: displayUUID
+        )
         for attempt in 0..<50 {
             switch discovery.observe(snapshot: snapshot()) {
             case .confirmed(let spaceID):
@@ -108,6 +156,9 @@ final class SpaceCreationService {
         guard let displays = CGSCopyManagedDisplaySpaces(_CGSDefaultConnection()) as? [NSDictionary] else {
             return nil
         }
-        return SpaceCreationSnapshot(displays: displays)
+        let mainDisplayUUID = SpaceHelper.getMainDisplayUUID()
+        return SpaceCreationSnapshot(displays: displays) { displayID in
+            SpaceHelper.normalizeDisplayID(displayID, mainUUID: mainDisplayUUID)
+        }
     }
 }

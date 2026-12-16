@@ -312,6 +312,10 @@ enum LauncherOptionItem: String, Identifiable {
     }
     @Published var renameTargetSpace: SpaceGroup? = nil
     @Published var isSpaceMenuOpen: Bool = false
+    @Published var isSpaceCreationDisplayMenuOpen: Bool = false
+    @Published var spaceCreationDisplayTargets: [SpaceCreationDisplay] = []
+    @Published var spaceCreationDisplaySelectedIndex: Int = 0
+    @Published var isCreatingSpace: Bool = false
     @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
     @Published var commandKSelectedIndex: Int = 0
@@ -323,7 +327,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     var isSubmenuOpen: Bool {
-        isCommandKPanelOpen || isSpaceMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
+        isCommandKPanelOpen || isSpaceMenuOpen || isSpaceCreationDisplayMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
     }
 
     var filteredLauncherOptions: [LauncherOptionItem] {
@@ -363,7 +367,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     var isLauncherBusy: Bool {
-        isRearrangingSpace || isExecutingBatchMove || isExecutingAction
+        isRearrangingSpace || isExecutingBatchMove || isExecutingAction || isCreatingSpace
     }
 
     var shouldShowCommandNumbersInMainList: Bool {
@@ -667,6 +671,7 @@ enum LauncherOptionItem: String, Identifiable {
         LauncherCommand(type: .moveWindow, title: NSLocalizedString("Move Window", comment: ""), subtitle: NSLocalizedString("Move the active window to a selected space", comment: ""), iconName: "macwindow.and.cursorarrow", hasSubpage: true),
         LauncherCommand(type: .listWindows, title: NSLocalizedString("List Windows", comment: ""), subtitle: NSLocalizedString("Search and manage open application windows", comment: ""), iconName: "macwindow", hasSubpage: true),
         LauncherCommand(type: .batchMoveWindows, title: NSLocalizedString("Manage Windows", comment: ""), subtitle: NSLocalizedString("Stage and execute window operations across desktops", comment: ""), iconName: "macwindow.on.rectangle", hasSubpage: true),
+        LauncherCommand(type: .createSpace, title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"), subtitle: NSLocalizedString("Create a new desktop", comment: ""), iconName: "plus.rectangle", hasSubpage: false),
         LauncherCommand(type: .renameCurrentSpace, title: NSLocalizedString("Rename Current Space", comment: ""), subtitle: NSLocalizedString("Rename the current space to a new label", comment: ""), iconName: "pencil", hasSubpage: true),
         LauncherCommand(type: .reloadLabels, title: NSLocalizedString("Reload Space Labels", comment: ""), subtitle: NSLocalizedString("Force refresh all space name labels on displays", comment: ""), iconName: "arrow.clockwise", hasSubpage: false),
         LauncherCommand(type: .toggleActiveLabel, title: NSLocalizedString("Toggle Active Space Label", comment: ""), subtitle: NSLocalizedString("Show or hide the active space label overlay", comment: ""), iconName: "rectangle.inset.filled.and.cursorarrow", hasSubpage: false),

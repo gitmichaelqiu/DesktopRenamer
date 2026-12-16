@@ -594,6 +594,7 @@ enum LauncherSubmenuSearchKind {
     case actions
     case spaceActions
     case spaces
+    case spaceCreationDisplays
     case launcherOptions
 }
 
@@ -645,6 +646,9 @@ struct LauncherSubmenuSearchField: View {
         case .spaces:
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
+        case .spaceCreationDisplays:
+            viewModel.isKeyboardSelection = true
+            viewModel.spaceCreationDisplaySelectedIndex = max(viewModel.spaceCreationDisplaySelectedIndex - 1, 0)
         case .launcherOptions:
             viewModel.moveLauncherOptionsSelection(by: -1)
         }
@@ -662,6 +666,12 @@ struct LauncherSubmenuSearchField: View {
                 viewModel.spaceMenuSelectedIndex + 1,
                 max(viewModel.spaceMenuSpaces.count - 1, 0)
             )
+        case .spaceCreationDisplays:
+            viewModel.isKeyboardSelection = true
+            viewModel.spaceCreationDisplaySelectedIndex = min(
+                viewModel.spaceCreationDisplaySelectedIndex + 1,
+                max(viewModel.filteredSpaceCreationDisplays.count - 1, 0)
+            )
         case .launcherOptions:
             viewModel.moveLauncherOptionsSelection(by: 1)
         }
@@ -676,6 +686,8 @@ struct LauncherSubmenuSearchField: View {
             viewModel.executeCommandKAction()
         case .spaces:
             viewModel.executeSpaceMenuSelection()
+        case .spaceCreationDisplays:
+            viewModel.selectSpaceCreationDisplay(at: viewModel.spaceCreationDisplaySelectedIndex)
         case .launcherOptions:
             viewModel.executeLauncherOptionsSelection()
         }
@@ -695,6 +707,8 @@ struct LauncherSubmenuSearchField: View {
             guard viewModel.spaceMenuSpaces.indices.contains(index) else { return }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
+        case .spaceCreationDisplays:
+            viewModel.selectSpaceCreationDisplay(at: index)
         case .launcherOptions:
             guard viewModel.filteredLauncherOptions.indices.contains(index) else { return }
             viewModel.commandKSelectedIndex = index

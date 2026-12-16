@@ -81,6 +81,10 @@ extension LauncherViewModel {
 
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
+        } else if isSpaceCreationDisplayMenuOpen {
+            isSpaceCreationDisplayMenuOpen = false
+            spaceCreationDisplayTargets = []
+            submenuSearchQuery = ""
         } else if isLauncherOptionsMenuOpen {
             isLauncherOptionsMenuOpen = false
         } else if commandKTargetWindow != nil {
@@ -329,6 +333,9 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isSpaceCreationDisplayMenuOpen = false
+        spaceCreationDisplayTargets = []
+        spaceCreationDisplaySelectedIndex = 0
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         isSpaceMenuOpen = false
@@ -360,6 +367,9 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         renameTargetSpace = nil
+        isSpaceCreationDisplayMenuOpen = false
+        spaceCreationDisplayTargets = []
+        spaceCreationDisplaySelectedIndex = 0
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0

@@ -5,6 +5,7 @@ private enum LauncherSubmenu {
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
     case launcherOptions
     case renameSpace(space: SpaceGroup)
+    case createSpaceDisplays
     case spaces(
         fallbackSpaces: [SpaceGroup],
         fallbackStagingWindow: WindowEntry?,
@@ -30,6 +31,9 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenu: LauncherSubmenu? {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
+        }
+        if viewModel.isSpaceCreationDisplayMenuOpen {
+            return .createSpaceDisplays
         }
         if viewModel.isLauncherOptionsMenuOpen {
             return .launcherOptions
@@ -60,6 +64,9 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenuKey: String {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
+        }
+        if viewModel.isSpaceCreationDisplayMenuOpen {
+            return "create-space-displays"
         }
         if viewModel.isLauncherOptionsMenuOpen {
             return "launcher-options"
@@ -140,6 +147,8 @@ struct LauncherSubmenuOverlay: View {
             }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
+        case .createSpaceDisplays:
+            LauncherCreateSpaceDisplayMenuView(viewModel: viewModel)
         case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
             LauncherSpaceMenuView(
                 viewModel: viewModel,
@@ -209,6 +218,80 @@ struct LauncherSubmenuOverlay: View {
                 isPresented = true
             }
             viewModel.requestSubmenuFieldFocus()
+        }
+    }
+}
+
+private struct LauncherCreateSpaceDisplayMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        let displays = viewModel.filteredSpaceCreationDisplays
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    LauncherSubmenuTitleHeader(
+                        title: String(localized: "Menu.CreateSpace"),
+                        color: colors.textSecondary
+                    )
+                }
+
+                LauncherSubmenuSeparator()
+
+                if displays.isEmpty {
+                    Text(String(localized: "No displays connected"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .frame(height: LauncherLayout.submenuRowHeight)
+                } else {
+                    LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                        ForEach(Array(displays.enumerated()), id: \.element.id) { index, display in
+                            LauncherSubmenuRow(
+                                isSelected: viewModel.spaceCreationDisplaySelectedIndex == index,
+                                commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                    ? index + 1
+                                    : nil,
+                                ignoresHover: viewModel.isKeyboardSelection,
+                                action: {
+                                    viewModel.selectSpaceCreationDisplay(at: index)
+                                    viewModel.finishPointerAction()
+                                }
+                            ) {
+                                HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                    Image(systemName: "display")
+                                        .font(.system(size: LauncherLayout.submenuActionIconSymbolSize, weight: .regular))
+                                        .foregroundStyle(colors.textPrimary)
+                                        .frame(width: LauncherLayout.submenuIconSlot)
+
+                                    Text(display.name)
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textPrimary)
+                                        .lineLimit(1)
+
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+                LauncherSubmenuSearchField(
+                    viewModel: viewModel,
+                    kind: .spaceCreationDisplays,
+                    placeholder: String(localized: "Search displays...")
+                )
+            }
+        }
+        .onChange(of: viewModel.submenuSearchQuery) { _ in
+            viewModel.spaceCreationDisplaySelectedIndex = 0
         }
     }
 }
@@ -841,6 +924,8 @@ struct CommandKActionRowView: View {
                 return "arrow.uturn.backward"
             case .rename:
                 return "pencil"
+            case .createSpace:
+                return "plus.rectangle"
             case .moveLeft:
                 return "arrow.left"
             case .moveRight:

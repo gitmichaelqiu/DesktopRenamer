@@ -70,6 +70,16 @@
         }
       }
     },
+    "Create a new desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建一个新桌面"
+          }
+        }
+      }
+    },
     "Menu.CreateSpace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -151,6 +161,16 @@
         }
       }
     },
+    "The connected displays could not be identified." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别已连接的显示器。"
+          }
+        }
+      }
+    },
     "The Space could not be created." : {
       "localizations" : {
         "en" : {
@@ -163,6 +183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法创建桌面。"
+          }
+        }
+      }
+    },
+    "The Space was created, but its name could not be loaded." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面已创建，但无法加载其名称。"
           }
         }
       }
@@ -3630,6 +3660,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索指令..."
+          }
+        }
+      }
+    },
+    "Search displays..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索显示器..."
           }
         }
       }

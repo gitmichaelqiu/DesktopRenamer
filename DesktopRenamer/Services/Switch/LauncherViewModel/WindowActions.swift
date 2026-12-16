@@ -372,6 +372,112 @@ extension LauncherViewModel {
         )
     }
 
+    func beginSpaceCreation() {
+        guard !isLauncherBusy else { return }
+
+        incrementCommandFrequency(LauncherCommandType.createSpace.rawValue)
+        let displays = SpaceCreationService.connectedDisplays()
+        guard !displays.isEmpty else {
+            HUDWindowController.shared.show(
+                message: String(localized: "The connected displays could not be identified."),
+                style: .failure
+            )
+            return
+        }
+
+        spaceCreationDisplayTargets = displays
+        spaceCreationDisplaySelectedIndex = 0
+        submenuSearchQuery = ""
+        isKeyboardSelection = true
+        if displays.count > 1 {
+            isSpaceCreationDisplayMenuOpen = true
+            return
+        }
+
+        createSpace(on: displays[0])
+    }
+
+    func selectSpaceCreationDisplay(at index: Int) {
+        guard !isLauncherBusy,
+              filteredSpaceCreationDisplays.indices.contains(index) else { return }
+        isKeyboardSelection = true
+        spaceCreationDisplaySelectedIndex = index
+        createSpace(on: filteredSpaceCreationDisplays[index])
+    }
+
+    private func createSpace(on display: SpaceCreationDisplay) {
+        isSpaceCreationDisplayMenuOpen = false
+        submenuSearchQuery = ""
+        isCreatingSpace = true
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.isCreatingSpace = false }
+
+            do {
+                let managedSpaceID = try await SpaceCreationService.shared.createSpace(on: display)
+                guard let manager = AppDelegate.shared.spaceManager else { return }
+                let managedID = String(managedSpaceID)
+                var createdSpace: DesktopSpace?
+                for _ in 0..<30 {
+                    manager.refreshSpaceState()
+                    if let space = manager.spaceNameDict.first(where: { $0.id == managedID }) {
+                        createdSpace = space
+                        break
+                    }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+
+                guard let createdSpace else {
+                    HUDWindowController.shared.show(
+                        message: String(localized: "The Space was created, but its name could not be loaded."),
+                        style: .failure
+                    )
+                    return
+                }
+
+                let target = SpaceGroup(
+                    id: managedID,
+                    name: manager.getSpaceName(managedID),
+                    displayName: self.getDisplayName(for: createdSpace.displayID),
+                    num: createdSpace.num,
+                    isFullscreen: false,
+                    appPath: createdSpace.appPath,
+                    displayID: createdSpace.displayID
+                )
+                self.showRenameSubmenu(for: target)
+            } catch {
+                AppDelegate.shared.spaceManager?.refreshSpaceState()
+                HUDWindowController.shared.show(
+                    message: self.spaceCreationFailureMessage(for: error),
+                    style: .failure
+                )
+                self.requestCurrentFieldFocus()
+            }
+        }
+    }
+
+    private func spaceCreationFailureMessage(for error: Error) -> String {
+        switch error {
+        case SpaceCreationService.Failure.accessibilityRequired:
+            let permissionName = String(localized: PermissionManager.accessibilityPermissionLabel)
+            return String(
+                format: String(localized: "Allow DesktopRenamer access to %@ in System Settings to create a Space."),
+                permissionName
+            )
+        case SpaceCreationService.Failure.controlsUnavailable:
+            return String(localized: "Mission Control's add Space control could not be reached.")
+        case SpaceCreationService.Failure.snapshotUnavailable:
+            return String(localized: "The current Space layout could not be read.")
+        case SpaceCreationService.Failure.creationUnconfirmed:
+            return String(localized: "The Space may have been created. Check the Space list before trying again.")
+        case SpaceCreationService.Failure.operationInProgress:
+            return String(localized: "Another Space creation is in progress.")
+        default:
+            return String(localized: "The Space could not be created.")
+        }
+    }
+
     private func launcherSpaceName(for space: DesktopSpace) -> String {
         guard !space.customName.isEmpty else {
             return String(format: String(localized: "Space %lld"), space.num)

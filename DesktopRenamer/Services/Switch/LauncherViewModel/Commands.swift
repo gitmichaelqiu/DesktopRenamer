@@ -100,6 +100,13 @@ extension LauncherViewModel {
         filterSpaceGroups(unfilteredSwitchSpaces, query: searchQuery)
     }
 
+    var filteredSpaceCreationDisplays: [SpaceCreationDisplay] {
+        guard !submenuSearchQuery.isEmpty else { return spaceCreationDisplayTargets }
+        return spaceCreationDisplayTargets.filter {
+            $0.name.localizedCaseInsensitiveContains(submenuSearchQuery)
+        }
+    }
+
     var shouldShowDisplayNameForSpaces: Bool {
         Set(currentSpaces.map(\.displayID)).count > 1
     }

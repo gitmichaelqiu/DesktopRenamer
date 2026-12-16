@@ -46,6 +46,8 @@ enum LauncherCommandKAction: Equatable {
                 return "⌘Z"
             case .rename:
                 return "⌘R"
+            case .createSpace:
+                return "⌘N"
             case .moveLeft:
                 return "⌘⇧←"
             case .moveRight:
@@ -131,11 +133,12 @@ extension LauncherViewModel {
     }
 
     private func spaceActions(for space: SpaceGroup, isHorizontal: Bool) -> [LauncherCommandKAction] {
+        let createSpaceAction: [LauncherCommandKAction] = [.space(.createSpace)]
         let rearrangementActions: [LauncherCommandKAction] = isHorizontal
             ? [.space(.moveLeft), .space(.moveRight)]
             : [.space(.moveUp), .space(.moveDown)]
 
-        guard !space.isFullscreen else { return rearrangementActions }
+        guard !space.isFullscreen else { return createSpaceAction + rearrangementActions }
 
         let isLocked = AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true
         let movedWindowsCount = AppDelegate.shared.spaceManager?.movedWindowsOriginalSpaces.count ?? 0
@@ -143,7 +146,8 @@ extension LauncherViewModel {
             .space(.movePreviouslyActiveWindow),
             .space(.toggleLock(isLocked: isLocked)),
             .space(.restoreMovedWindows(count: movedWindowsCount)),
-            .space(.rename)
+            .space(.rename),
+            .space(.createSpace)
         ] + rearrangementActions
     }
 
@@ -200,6 +204,8 @@ extension LauncherViewModel {
                 return "\(title) (\(count))"
             case .rename:
                 return NSLocalizedString("Rename Space", comment: "")
+            case .createSpace:
+                return NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space")
             case .moveLeft:
                 return NSLocalizedString("Move Space Left", comment: "")
             case .moveRight:
@@ -312,6 +318,13 @@ extension LauncherViewModel {
 
         let directSpace = commandKTargetSpace == nil && isBottomBarFocused && !isSubmenuOpen
         if let space = commandKTargetSpace ?? (directSpace ? selectedSpaceBarSpaceGroup : nil) {
+            if modifiers.subtracting([.command, .numericPad, .function]).isEmpty,
+               modifiers.contains(.command),
+               characters == "n" {
+                beginSpaceCreation()
+                return true
+            }
+
             let availableActions = directSpace
                 ? spaceActions(for: space, isHorizontal: true)
                 : commandKActions
@@ -496,6 +509,8 @@ extension LauncherViewModel {
             closeLauncher()
         case .rename:
             showRenameSubmenu(for: space)
+        case .createSpace:
+            beginSpaceCreation()
         case .moveLeft:
             rearrangeSpaceBarSpace(space, direction: .up)
         case .moveRight:

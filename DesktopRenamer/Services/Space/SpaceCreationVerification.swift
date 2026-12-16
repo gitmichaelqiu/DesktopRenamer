@@ -17,11 +17,13 @@ struct SpaceCreationDiscovery {
     }
 
     private let baseline: Set<UInt64>
+    private let targetDisplayID: String?
     private var candidate: UInt64?
     private var consecutiveObservations = 0
 
-    init(baseline: Set<UInt64>) {
+    init(baseline: Set<UInt64>, targetDisplayID: String? = nil) {
         self.baseline = baseline
+        self.targetDisplayID = targetDisplayID?.uppercased()
     }
 
     mutating func observe(snapshot: SpaceCreationSnapshot?) -> State {
@@ -38,6 +40,10 @@ struct SpaceCreationDiscovery {
             consecutiveObservations = 0
             return .pending
         }
+        if let targetDisplayID,
+           snapshot.displayIDsBySpaceID[id] != targetDisplayID {
+            return .ambiguous
+        }
         if candidate == id {
             consecutiveObservations += 1
         } else {
@@ -52,20 +58,26 @@ struct SpaceCreationDiscovery {
 struct SpaceCreationSnapshot {
     let allIDs: Set<UInt64>
     let desktopIDs: Set<UInt64>
+    let displayIDsBySpaceID: [UInt64: String]
 
-    init?(displays: [NSDictionary]) {
+    init?(displays: [NSDictionary], normalizeDisplayID: (String) -> String = { $0.uppercased() }) {
         guard !displays.isEmpty else { return nil }
         var allIDs = Set<UInt64>()
         var desktopIDs = Set<UInt64>()
+        var displayIDsBySpaceID: [UInt64: String] = [:]
 
         for display in displays {
             guard let spaces = display["Spaces"] as? [[String: Any]] else { return nil }
+            let displayID = (display["Display Identifier"] as? String).map(normalizeDisplayID)
             for space in spaces {
                 let rawID = space["ManagedSpaceID"]
                 let id = (rawID as? NSNumber).flatMap { UInt64($0.stringValue) }
                     ?? (rawID as? String).flatMap(UInt64.init)
                 guard let id, id > 0 else { return nil }
                 allIDs.insert(id)
+                if let displayID {
+                    displayIDsBySpaceID[id] = displayID
+                }
                 if space["TileLayoutManager"] == nil {
                     desktopIDs.insert(id)
                 }
@@ -74,6 +86,7 @@ struct SpaceCreationSnapshot {
 
         self.allIDs = allIDs
         self.desktopIDs = desktopIDs
+        self.displayIDsBySpaceID = displayIDsBySpaceID
     }
 }
 
