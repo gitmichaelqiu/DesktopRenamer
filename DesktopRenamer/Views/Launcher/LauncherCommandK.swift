@@ -666,6 +666,10 @@ struct LauncherSpaceMenuView: View {
         fallbackIsTargetSpaceSelection || stagingWindow != nil
     }
 
+    private var showsCreateSpaceRow: Bool {
+        isTargetSpaceSelection && stagingWindow != nil
+    }
+
     var body: some View {
         LauncherSubmenuPanel {
             VStack(alignment: .leading, spacing: 0) {
@@ -679,7 +683,7 @@ struct LauncherSpaceMenuView: View {
 
                 LauncherSubmenuSeparator()
 
-                if spaces.isEmpty {
+                if spaces.isEmpty && !showsCreateSpaceRow {
                     Text(String(localized: "No spaces found"))
                         .font(LauncherTypography.submenuRow)
                         .foregroundStyle(colors.textSecondary)
@@ -690,52 +694,92 @@ struct LauncherSpaceMenuView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
-                                ForEach(viewModel.spaceDisplaySections(for: spaces)) { section in
-                                    if showsDisplayName {
-                                        LauncherSubmenuSectionHeader(title: section.displayName, colors: colors)
-                                    }
+                                if spaces.isEmpty {
+                                    Text(String(localized: "No spaces found"))
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textSecondary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                                        .frame(height: LauncherLayout.submenuRowHeight)
+                                } else {
+                                    ForEach(viewModel.spaceDisplaySections(for: spaces)) { section in
+                                        if showsDisplayName {
+                                            LauncherSubmenuSectionHeader(title: section.displayName, colors: colors)
+                                        }
 
-                                    ForEach(section.rows) { row in
-                                        let space = row.space
-                                        let index = row.index
-                                        LauncherSpaceMenuRow(
-                                            space: space,
-                                            isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
-                                            isSelected: viewModel.spaceMenuSelectedIndex == index,
-                                            isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
-                                            shortcutNumber: index + 1,
-                                            showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
-                                            showDisplayName: false,
-                                            colors: colors,
-                                            ignoresHover: viewModel.isKeyboardSelection,
-                                            action: {
-                                                guard !viewModel.isLauncherBusy else { return }
-                                                viewModel.isKeyboardSelection = true
-                                                viewModel.spaceMenuSelectedIndex = index
-                                                viewModel.executeSpaceMenuSelection()
-                                                viewModel.finishPointerAction()
-                                            }
-                                        )
-                                        .id(space.id)
+                                        ForEach(section.rows) { row in
+                                            let space = row.space
+                                            let index = row.index
+                                            LauncherSpaceMenuRow(
+                                                space: space,
+                                                isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
+                                                isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                                isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
+                                                shortcutNumber: index + 1,
+                                                showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
+                                                showDisplayName: false,
+                                                colors: colors,
+                                                ignoresHover: viewModel.isKeyboardSelection,
+                                                action: {
+                                                    guard !viewModel.isLauncherBusy else { return }
+                                                    viewModel.isKeyboardSelection = true
+                                                    viewModel.spaceMenuSelectedIndex = index
+                                                    viewModel.executeSpaceMenuSelection()
+                                                    viewModel.finishPointerAction()
+                                                }
+                                            )
+                                            .id(space.id)
+                                        }
                                     }
+                                }
+
+                                if showsCreateSpaceRow {
+                                    let index = spaces.count
+                                    LauncherSubmenuRow(
+                                        isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                        commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                            ? index + 1
+                                            : nil,
+                                        ignoresHover: viewModel.isKeyboardSelection,
+                                        action: {
+                                            guard !viewModel.isLauncherBusy else { return }
+                                            viewModel.isKeyboardSelection = true
+                                            viewModel.spaceMenuSelectedIndex = index
+                                            viewModel.executeSpaceMenuSelection()
+                                            viewModel.finishPointerAction()
+                                        }
+                                    ) {
+                                        HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                            Image(systemName: "plus.rectangle")
+                                                .font(.system(size: LauncherLayout.submenuActionIconSymbolSize, weight: .regular))
+                                                .foregroundStyle(colors.textPrimary)
+                                                .frame(width: LauncherLayout.submenuIconSlot)
+
+                                            Text(String(localized: "Menu.CreateSpace"))
+                                                .font(LauncherTypography.submenuRow)
+                                                .foregroundStyle(colors.textPrimary)
+                                                .lineLimit(1)
+
+                                            Spacer(minLength: 0)
+                                        }
+                                    }
+                                    .id("create-space-row")
                                 }
                             }
                         }
                         .frame(height: spaceMenuHeight)
                         .scrollIndicators(.hidden)
                         .onAppear {
-                            guard spaces.indices.contains(viewModel.spaceMenuSelectedIndex) else { return }
-                            proxy.scrollTo(spaces[viewModel.spaceMenuSelectedIndex].id, anchor: .center)
+                            scrollToSelectedSpace(in: proxy)
                         }
                         .onChange(of: viewModel.spaceMenuSelectedIndex) { index in
-                            guard spaces.indices.contains(index) else { return }
                             withAnimation(.easeInOut(duration: 0.12)) {
-                                proxy.scrollTo(spaces[index].id, anchor: .center)
+                                scrollToSelectedSpace(in: proxy)
                             }
                         }
                         .onChange(of: spaces.count) { count in
-                            guard count > 0, viewModel.spaceMenuSelectedIndex >= count else { return }
-                            viewModel.spaceMenuSelectedIndex = count - 1
+                            guard viewModel.spaceMenuSelectedIndex >= count else { return }
+                            viewModel.spaceMenuSelectedIndex = max(count - 1, 0)
                         }
                     }
                 }
@@ -750,10 +794,25 @@ struct LauncherSpaceMenuView: View {
                 )
             }
         }
+        .onChange(of: viewModel.submenuSearchQuery) { _ in
+            viewModel.spaceMenuSelectedIndex = 0
+        }
+    }
+
+    private func scrollToSelectedSpace(in proxy: ScrollViewProxy) {
+        if showsCreateSpaceRow,
+           viewModel.spaceMenuSelectedIndex == spaces.count {
+            proxy.scrollTo("create-space-row", anchor: .center)
+        } else if spaces.indices.contains(viewModel.spaceMenuSelectedIndex) {
+            proxy.scrollTo(spaces[viewModel.spaceMenuSelectedIndex].id, anchor: .center)
+        }
     }
 
     private var spaceMenuHeight: CGFloat {
-        let rowCount = CGFloat(spaces.count)
+        let includesEmptyMessage = spaces.isEmpty
+        let rowCount = CGFloat(
+            spaces.count + (showsCreateSpaceRow ? 1 : 0) + (includesEmptyMessage ? 1 : 0)
+        )
         let headerCount = showsDisplayName
             ? CGFloat(viewModel.spaceDisplaySections(for: spaces).count)
             : 0

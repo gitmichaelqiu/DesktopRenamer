@@ -80,7 +80,7 @@ struct LauncherView: View {
                                         viewModel.isKeyboardSelection = true
                                         viewModel.spaceMenuSelectedIndex = min(
                                             viewModel.spaceMenuSelectedIndex + 1,
-                                            max(viewModel.spaceMenuSpaces.count - 1, 0)
+                                            max(viewModel.spaceMenuSelectableCount - 1, 0)
                                         )
                                     } else {
                                         viewModel.moveMainListSelection(by: 1)
@@ -164,7 +164,7 @@ struct LauncherView: View {
                                         }
                                     } else if viewModel.isSpaceMenuOpen {
                                         let index = num - 1
-                                        if viewModel.spaceMenuSpaces.indices.contains(index) {
+                                        if index < viewModel.spaceMenuSelectableCount {
                                             viewModel.spaceMenuSelectedIndex = index
                                             viewModel.executeSpaceMenuSelection()
                                         }

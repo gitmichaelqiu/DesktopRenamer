@@ -228,7 +228,7 @@ extension LauncherViewModel {
     
     var visibleRowsCount: Int {
         if isSpaceMenuOpen {
-            return spaceMenuSpaces.count
+            return spaceMenuSelectableCount
         }
 
         if activeCommand == nil {
@@ -272,10 +272,18 @@ extension LauncherViewModel {
         return filterSpaceGroups(candidates, query: submenuSearchQuery)
     }
 
+    var spaceMenuSelectableCount: Int {
+        spaceMenuSpaces.count + (stagingWindow == nil ? 0 : 1)
+    }
+
     func executeSpaceMenuSelection() {
         guard !isLauncherBusy else { return }
 
         let spaces = spaceMenuSpaces
+        if stagingWindow != nil, spaceMenuSelectedIndex == spaces.count {
+            beginSpaceCreation()
+            return
+        }
         guard spaces.indices.contains(spaceMenuSelectedIndex) else { return }
         selectedRowIndex = spaceMenuSelectedIndex
         executeRowAction()

@@ -510,6 +510,19 @@ extension LauncherViewModel {
         manager.renameSpace(space.id, to: newName)
         dismissRenameSubmenu()
         loadData()
+        if let stagingWindow {
+            let renamedSpace = SpaceGroup(
+                id: space.id,
+                name: newName,
+                displayName: space.displayName,
+                num: space.num,
+                isFullscreen: space.isFullscreen,
+                appPath: space.appPath,
+                displayID: space.displayID
+            )
+            completeStagedWindowMove(stagingWindow, to: renamedSpace)
+            return
+        }
         requestCurrentFieldFocus()
     }
 

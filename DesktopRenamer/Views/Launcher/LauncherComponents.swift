@@ -664,7 +664,7 @@ struct LauncherSubmenuSearchField: View {
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = min(
                 viewModel.spaceMenuSelectedIndex + 1,
-                max(viewModel.spaceMenuSpaces.count - 1, 0)
+                max(viewModel.spaceMenuSelectableCount - 1, 0)
             )
         case .spaceCreationDisplays:
             viewModel.isKeyboardSelection = true
@@ -704,7 +704,7 @@ struct LauncherSubmenuSearchField: View {
             viewModel.commandKSelectedIndex = index
             viewModel.executeCommandKAction()
         case .spaces:
-            guard viewModel.spaceMenuSpaces.indices.contains(index) else { return }
+            guard index < viewModel.spaceMenuSelectableCount else { return }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
         case .spaceCreationDisplays:

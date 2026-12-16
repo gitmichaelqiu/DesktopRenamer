@@ -36,36 +36,7 @@ extension LauncherViewModel {
                 let spaces = isSpaceMenuOpen ? spaceMenuSpaces : filteredMoveWindowSpaces
                 guard index >= 0 && index < spaces.count else { return }
                 let space = spaces[index]
-                
-                let (minimized, hidden) = isWindowMinimizedOrAppHidden(staging)
-                let actionType: BatchStagedActionType = (minimized || hidden) ? .restoreTo(targetSpace: space) : .move(targetSpace: space)
-                let originalItems = batchMoveSelectableItems
-                let wasImmediateMove = isExecutingRestoreToImmediately
-                
-                if wasImmediateMove {
-                    isExecutingRestoreToImmediately = false
-                    executeActionImmediately(window: staging, actionType: actionType)
-                } else {
-                    stagedMoves[staging.id] = BatchStagedAction(window: staging, actionType: actionType)
-                }
-                
-                stagingWindow = nil
-                isSpaceMenuOpen = false
-                if wasImmediateMove {
-                    selectedRowIndex = batchMoveLastSelectedIndex
-                } else if showWindowsWhenLauncherOpens {
-                    selectListWindowAfterStaging(
-                        nextWindowID: selectedListWindowIDAfterStaging,
-                        fallbackIndex: selectedListWindowIndexAfterStaging ?? batchMoveLastSelectedIndex
-                    )
-                    selectedListWindowIDAfterStaging = nil
-                    selectedListWindowIndexAfterStaging = nil
-                } else {
-                    restoreBatchMoveSelection(
-                        afterActingOn: batchMoveLastSelectedIndex,
-                        in: originalItems
-                    )
-                }
+                completeStagedWindowMove(staging, to: space)
                 return
             }
             
@@ -122,6 +93,40 @@ extension LauncherViewModel {
             default:
                 break
             }
+        }
+    }
+
+    func completeStagedWindowMove(_ window: WindowEntry, to space: SpaceGroup) {
+        let (minimized, hidden) = isWindowMinimizedOrAppHidden(window)
+        let actionType: BatchStagedActionType = (minimized || hidden)
+            ? .restoreTo(targetSpace: space)
+            : .move(targetSpace: space)
+        let originalItems = batchMoveSelectableItems
+        let wasImmediateMove = isExecutingRestoreToImmediately
+
+        if wasImmediateMove {
+            isExecutingRestoreToImmediately = false
+            executeActionImmediately(window: window, actionType: actionType)
+        } else {
+            stagedMoves[window.id] = BatchStagedAction(window: window, actionType: actionType)
+        }
+
+        stagingWindow = nil
+        isSpaceMenuOpen = false
+        if wasImmediateMove {
+            selectedRowIndex = batchMoveLastSelectedIndex
+        } else if showWindowsWhenLauncherOpens {
+            selectListWindowAfterStaging(
+                nextWindowID: selectedListWindowIDAfterStaging,
+                fallbackIndex: selectedListWindowIndexAfterStaging ?? batchMoveLastSelectedIndex
+            )
+            selectedListWindowIDAfterStaging = nil
+            selectedListWindowIndexAfterStaging = nil
+        } else {
+            restoreBatchMoveSelection(
+                afterActingOn: batchMoveLastSelectedIndex,
+                in: originalItems
+            )
         }
     }
 }
