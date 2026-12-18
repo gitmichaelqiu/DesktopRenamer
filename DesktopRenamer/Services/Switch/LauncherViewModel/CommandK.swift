@@ -316,6 +316,19 @@ extension LauncherViewModel {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
+        if isSpaceMenuOpen,
+           stagingWindow != nil,
+           !isCommandKPanelOpen,
+           !isSpaceCreationDisplayMenuOpen,
+           !isSpaceCreationNameMenuOpen,
+           modifiers.contains(.command),
+           modifiers.subtracting([.command, .numericPad, .function]).isEmpty,
+           characters == "n" {
+            spaceMenuSelectedIndex = spaceMenuSpaces.count
+            executeSpaceMenuSelection()
+            return true
+        }
+
         let directSpace = commandKTargetSpace == nil && isBottomBarFocused && !isSubmenuOpen
         if let space = commandKTargetSpace ?? (directSpace ? selectedSpaceBarSpaceGroup : nil) {
             if modifiers.subtracting([.command, .numericPad, .function]).isEmpty,

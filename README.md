@@ -110,8 +110,9 @@ When staging window moves in the launcher, choosing **Create Space** lets you
 name the destination without creating it yet. The Space is created at the end
 of its display's Space list when the staged batch is executed. If every window
 assigned to that pending destination is unstaged first, no Space is created.
-Creating a Space directly from the space list still inserts it beside the
-selected Space.
+Press **⌘N** in the move destination submenu to choose a new Space; numbered
+command badges remain available. Creating a Space directly from the space list
+still inserts it beside the selected Space.
 
 ## Launcher display order
 

@@ -851,6 +851,18 @@ struct LauncherSpaceMenuView: View {
                                                 .lineLimit(1)
 
                                             Spacer(minLength: 0)
+
+                                            KeycapView(
+                                                text: "⌘N",
+                                                isSelected: viewModel.spaceMenuSelectedIndex == index
+                                            )
+                                            .padding(
+                                                .trailing,
+                                                viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                                    ? LauncherLayout.commandNumberIndicatorWidth
+                                                        + LauncherLayout.commandNumberIndicatorTrailingGap
+                                                    : 0
+                                            )
                                         }
                                     }
                                     .id("create-space-row")
