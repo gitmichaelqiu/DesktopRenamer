@@ -36,6 +36,21 @@ extension LauncherViewModel {
         spaceDisplaySections(for: currentSpaces).flatMap { $0.rows.map(\.space) }
     }
 
+    func placeholderSpace(for pendingSpace: PendingSpaceCreation) -> SpaceGroup {
+        let lastExistingSpaceNumber = spacesGroupedByDisplay
+            .filter { $0.displayID == pendingSpace.display.id && !$0.isFullscreen }
+            .map(\.num)
+            .max() ?? 0
+        let earlierPendingSpaceCount = pendingSpaceCreationsForMove
+            .prefix { $0.id != pendingSpace.id }
+            .filter { $0.display.id == pendingSpace.display.id }
+            .count
+
+        return pendingSpace.placeholderSpace(
+            number: lastExistingSpaceNumber + earlierPendingSpaceCount + 1
+        )
+    }
+
     var filteredWindows: [WindowEntry] {
         let matchingWindows: [WindowEntry]
         if searchQuery.isEmpty {
@@ -259,7 +274,7 @@ extension LauncherViewModel {
         if stagingWindow != nil {
             candidates = unfilteredMoveWindowSpaces
             if !isExecutingRestoreToImmediately {
-                candidates.append(contentsOf: pendingSpaceCreationsForMove.map(\.placeholderSpace))
+                candidates.append(contentsOf: pendingSpaceCreationsForMove.map(placeholderSpace(for:)))
             }
         } else {
             switch activeCommand?.type {

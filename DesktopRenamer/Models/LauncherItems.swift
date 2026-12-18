@@ -158,12 +158,12 @@ struct PendingSpaceCreation: Equatable, Identifiable {
         "pending-space-\(id.uuidString)"
     }
 
-    var placeholderSpace: SpaceGroup {
+    func placeholderSpace(number: Int) -> SpaceGroup {
         SpaceGroup(
             id: placeholderSpaceID,
             name: name,
             displayName: display.name,
-            num: 0,
+            num: number,
             isFullscreen: false,
             displayID: display.id
         )

@@ -100,7 +100,7 @@ extension LauncherViewModel {
         if let pendingSpace = pendingSpaceCreationsForMove.first(where: {
             $0.placeholderSpaceID == space.id
         }) {
-            completeStagedWindowMove(window, to: pendingSpace)
+            completeStagedWindowMove(window, to: space, pendingSpaceCreation: pendingSpace)
             return
         }
 
@@ -110,7 +110,7 @@ extension LauncherViewModel {
     func completeStagedWindowMove(_ window: WindowEntry, to pendingSpace: PendingSpaceCreation) {
         completeStagedWindowMove(
             window,
-            to: pendingSpace.placeholderSpace,
+            to: placeholderSpace(for: pendingSpace),
             pendingSpaceCreation: pendingSpace
         )
     }
