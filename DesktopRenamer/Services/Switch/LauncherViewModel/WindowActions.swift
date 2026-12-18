@@ -419,8 +419,8 @@ extension LauncherViewModel {
                 guard let manager = AppDelegate.shared.spaceManager else { return }
                 let managedID = String(managedSpaceID)
                 var createdSpace: DesktopSpace?
-                for _ in 0..<30 {
-                    manager.refreshSpaceState()
+                manager.refreshSpaceState()
+                for _ in 0..<50 {
                     if let space = manager.spaceNameDict.first(where: { $0.id == managedID }) {
                         createdSpace = space
                         break
@@ -429,8 +429,13 @@ extension LauncherViewModel {
                 }
 
                 guard let createdSpace else {
+                    DiagnosticEventLog.shared.record(
+                        subsystem: "Launcher",
+                        level: "warning",
+                        "Created Space was not synchronized into SpaceManager: id=\(managedID), knownIDs=\(manager.spaceNameDict.map(\.id).joined(separator: ","))"
+                    )
                     HUDWindowController.shared.show(
-                        message: String(localized: "The Space was created, but its name could not be loaded."),
+                        message: String(localized: "The Space was created, but DesktopRenamer has not synchronized it yet."),
                         style: .failure
                     )
                     return

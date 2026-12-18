@@ -5174,12 +5174,12 @@
         }
       }
     },
-    "The Space was created, but its name could not be loaded." : {
+    "The Space was created, but DesktopRenamer has not synchronized it yet." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桌面已创建，但无法加载其名称。"
+            "value" : "桌面已创建，但 DesktopRenamer 尚未同步该桌面。"
           }
         }
       }
