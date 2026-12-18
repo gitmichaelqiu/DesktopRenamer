@@ -313,8 +313,11 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var renameTargetSpace: SpaceGroup? = nil
     @Published var isSpaceMenuOpen: Bool = false
     @Published var isSpaceCreationDisplayMenuOpen: Bool = false
+    @Published var isSpaceCreationNameMenuOpen: Bool = false
     @Published var spaceCreationDisplayTargets: [SpaceCreationDisplay] = []
     @Published var spaceCreationDisplaySelectedIndex: Int = 0
+    @Published var spaceCreationTargetDisplay: SpaceCreationDisplay?
+    @Published var spaceCreationPreferredAnchorSpaceID: String?
     @Published var isCreatingSpace: Bool = false
     @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
@@ -327,7 +330,7 @@ enum LauncherOptionItem: String, Identifiable {
     }
 
     var isSubmenuOpen: Bool {
-        isCommandKPanelOpen || isSpaceMenuOpen || isSpaceCreationDisplayMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
+        isCommandKPanelOpen || isSpaceMenuOpen || isSpaceCreationDisplayMenuOpen || isSpaceCreationNameMenuOpen || isLauncherOptionsMenuOpen || renameTargetSpace != nil
     }
 
     var filteredLauncherOptions: [LauncherOptionItem] {

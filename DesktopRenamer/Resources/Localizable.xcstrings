@@ -1062,6 +1062,22 @@
         }
       }
     },
+    "Create" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        }
+      }
+    },
     "Create a new desktop" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5106,6 +5122,22 @@
         }
       }
     },
+    "The current Space could not be identified." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current Space could not be identified."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别当前桌面。"
+          }
+        }
+      }
+    },
     "The current Space layout could not be read." : {
       "localizations" : {
         "en" : {
@@ -5118,6 +5150,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取当前桌面布局。"
+          }
+        }
+      }
+    },
+    "The Space was created and named, but its position could not be updated." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space was created and named, but its position could not be updated."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面已创建并命名，但无法更新其位置。"
           }
         }
       }

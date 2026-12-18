@@ -372,7 +372,7 @@ extension LauncherViewModel {
         )
     }
 
-    func beginSpaceCreation() {
+    func beginSpaceCreation(relativeTo space: SpaceGroup? = nil) {
         guard !isLauncherBusy else { return }
 
         incrementCommandFrequency(LauncherCommandType.createSpace.rawValue)
@@ -387,6 +387,8 @@ extension LauncherViewModel {
 
         spaceCreationDisplayTargets = displays
         spaceCreationDisplaySelectedIndex = 0
+        spaceCreationTargetDisplay = nil
+        spaceCreationPreferredAnchorSpaceID = (space ?? (isBottomBarFocused ? selectedSpaceBarSpaceGroup : nil))?.id
         submenuSearchQuery = ""
         isKeyboardSelection = true
         if displays.count > 1 {
@@ -394,7 +396,7 @@ extension LauncherViewModel {
             return
         }
 
-        createSpace(on: displays[0])
+        showSpaceCreationNamePrompt(for: displays[0])
     }
 
     func selectSpaceCreationDisplay(at index: Int) {
@@ -402,11 +404,49 @@ extension LauncherViewModel {
               filteredSpaceCreationDisplays.indices.contains(index) else { return }
         isKeyboardSelection = true
         spaceCreationDisplaySelectedIndex = index
-        createSpace(on: filteredSpaceCreationDisplays[index])
+        showSpaceCreationNamePrompt(for: filteredSpaceCreationDisplays[index])
     }
 
-    private func createSpace(on display: SpaceCreationDisplay) {
+    private func showSpaceCreationNamePrompt(for display: SpaceCreationDisplay) {
         isSpaceCreationDisplayMenuOpen = false
+        spaceCreationTargetDisplay = display
+        if !managerSpaceID(spaceCreationPreferredAnchorSpaceID, belongsTo: display.id) {
+            spaceCreationPreferredAnchorSpaceID = nil
+        }
+        renameInputText = ""
+        submenuSearchQuery = ""
+        isSpaceCreationNameMenuOpen = true
+    }
+
+    private func managerSpaceID(_ spaceID: String?, belongsTo displayID: String) -> Bool {
+        guard let spaceID else { return false }
+        return AppDelegate.shared.spaceManager?.spaceNameDict.contains {
+            $0.id == spaceID && $0.displayID == displayID
+        } == true
+    }
+
+    func executeCreateSpaceSubmenu() {
+        guard !isLauncherBusy,
+              isSpaceCreationNameMenuOpen,
+              let display = spaceCreationTargetDisplay else {
+            return
+        }
+
+        let name = renameInputText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+
+        isSpaceCreationNameMenuOpen = false
+        submenuSearchQuery = ""
+        let preferredAnchorSpaceID = spaceCreationPreferredAnchorSpaceID
+        let anchorSpaceID = managerSpaceID(preferredAnchorSpaceID, belongsTo: display.id)
+            ? preferredAnchorSpaceID
+            : SpaceHelper.getCurrentSpaceID(for: display.id)
+        createSpace(on: display, named: name, after: anchorSpaceID)
+    }
+
+    private func createSpace(on display: SpaceCreationDisplay, named name: String, after anchorSpaceID: String?) {
+        isSpaceCreationDisplayMenuOpen = false
+        isSpaceCreationNameMenuOpen = false
         submenuSearchQuery = ""
         isCreatingSpace = true
 
@@ -441,17 +481,65 @@ extension LauncherViewModel {
                     return
                 }
 
+                manager.renameSpace(managedID, to: name)
+                let createdDisplayID = createdSpace.displayID
+                let placement = await self.placeCreatedSpace(
+                    managedID,
+                    after: anchorSpaceID,
+                    on: createdDisplayID,
+                    using: manager
+                )
+                if case .failure(let message) = placement {
+                    DiagnosticEventLog.shared.record(
+                        subsystem: "Launcher",
+                        level: "warning",
+                        "Created Space was named but could not be placed beside its anchor: id=\(managedID), anchor=\(anchorSpaceID ?? "nil"), error=\(message)"
+                    )
+                    HUDWindowController.shared.show(
+                        message: String(localized: "The Space was created and named, but its position could not be updated."),
+                        style: .failure
+                    )
+                }
+
+                manager.refreshSpaceState()
+                if case .success = placement {
+                    await self.waitForSpaceOrderRefresh(
+                        on: createdDisplayID,
+                        expectedSpaceID: managedID,
+                        after: anchorSpaceID,
+                        using: manager
+                    )
+                }
+
+                self.spaceCreationDisplayTargets = []
+                self.spaceCreationTargetDisplay = nil
+                self.spaceCreationPreferredAnchorSpaceID = nil
+                self.renameInputText = ""
+                self.loadData()
+
+                guard let updatedSpace = manager.spaceNameDict.first(where: { $0.id == managedID }) else {
+                    return
+                }
                 let target = SpaceGroup(
                     id: managedID,
                     name: manager.getSpaceName(managedID),
-                    displayName: self.getDisplayName(for: createdSpace.displayID),
-                    num: createdSpace.num,
+                    displayName: self.getDisplayName(for: updatedSpace.displayID),
+                    num: updatedSpace.num,
                     isFullscreen: false,
-                    appPath: createdSpace.appPath,
-                    displayID: createdSpace.displayID
+                    appPath: updatedSpace.appPath,
+                    displayID: updatedSpace.displayID
                 )
-                self.showRenameSubmenu(for: target)
+                if let stagingWindow = self.stagingWindow {
+                    self.completeStagedWindowMove(stagingWindow, to: target)
+                } else {
+                    self.requestCurrentFieldFocus()
+                }
             } catch {
+                self.isSpaceCreationNameMenuOpen = false
+                self.spaceCreationDisplayTargets = []
+                self.spaceCreationTargetDisplay = nil
+                self.spaceCreationPreferredAnchorSpaceID = nil
+                self.renameInputText = ""
                 AppDelegate.shared.spaceManager?.refreshSpaceState()
                 HUDWindowController.shared.show(
                     message: self.spaceCreationFailureMessage(for: error),
@@ -459,6 +547,71 @@ extension LauncherViewModel {
                 )
                 self.requestCurrentFieldFocus()
             }
+        }
+    }
+
+    private func placeCreatedSpace(
+        _ spaceID: String,
+        after anchorSpaceID: String?,
+        on displayID: String,
+        using manager: SpaceManager
+    ) async -> SpaceRearrangementService.Result {
+        let orderedSpaceIDs = manager.spaceNameDict
+            .filter { $0.displayID == displayID }
+            .map(\.id)
+        guard let sourceIndex = orderedSpaceIDs.firstIndex(of: spaceID),
+              let anchorSpaceID,
+              let anchorIndex = orderedSpaceIDs.firstIndex(of: anchorSpaceID) else {
+            return .failure(String(localized: "The current Space could not be identified."))
+        }
+
+        if sourceIndex == anchorIndex + 1 {
+            return .success
+        }
+
+        if anchorIndex + 1 < orderedSpaceIDs.count {
+            let nextSpaceID = orderedSpaceIDs[anchorIndex + 1]
+            guard nextSpaceID != spaceID else { return .success }
+            return await withCheckedContinuation { continuation in
+                SpaceRearrangementService.shared.rearrange(
+                    sourceID: spaceID,
+                    before: nextSpaceID,
+                    orderedSpaceIDs: orderedSpaceIDs,
+                    displayID: displayID
+                ) { result in
+                    continuation.resume(returning: result)
+                }
+            }
+        }
+
+        return await withCheckedContinuation { continuation in
+            SpaceRearrangementService.shared.rearrangeToEnd(
+                sourceID: spaceID,
+                orderedSpaceIDs: orderedSpaceIDs,
+                displayID: displayID
+            ) { result in
+                continuation.resume(returning: result)
+            }
+        }
+    }
+
+    private func waitForSpaceOrderRefresh(
+        on displayID: String,
+        expectedSpaceID: String,
+        after anchorSpaceID: String?,
+        using manager: SpaceManager
+    ) async {
+        for _ in 0..<20 {
+            let orderedIDs = manager.spaceNameDict
+                .filter { $0.displayID == displayID }
+                .map(\.id)
+            if let anchorSpaceID,
+               let anchorIndex = orderedIDs.firstIndex(of: anchorSpaceID),
+               orderedIDs.indices.contains(anchorIndex + 1),
+               orderedIDs[anchorIndex + 1] == expectedSpaceID {
+                return
+            }
+            try? await Task.sleep(nanoseconds: 100_000_000)
         }
     }
 

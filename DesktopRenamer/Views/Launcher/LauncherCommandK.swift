@@ -5,6 +5,7 @@ private enum LauncherSubmenu {
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
     case launcherOptions
     case renameSpace(space: SpaceGroup)
+    case createSpaceName(display: SpaceCreationDisplay)
     case createSpaceDisplays
     case spaces(
         fallbackSpaces: [SpaceGroup],
@@ -31,6 +32,10 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenu: LauncherSubmenu? {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
+        }
+        if viewModel.isSpaceCreationNameMenuOpen,
+           let display = viewModel.spaceCreationTargetDisplay {
+            return .createSpaceName(display: display)
         }
         if viewModel.isSpaceCreationDisplayMenuOpen {
             return .createSpaceDisplays
@@ -64,6 +69,10 @@ struct LauncherSubmenuOverlay: View {
     private var requestedSubmenuKey: String {
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
+        }
+        if viewModel.isSpaceCreationNameMenuOpen,
+           let display = viewModel.spaceCreationTargetDisplay {
+            return "create-space-name-\(display.id)"
         }
         if viewModel.isSpaceCreationDisplayMenuOpen {
             return "create-space-displays"
@@ -147,6 +156,8 @@ struct LauncherSubmenuOverlay: View {
             }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
+        case .createSpaceName(let display):
+            LauncherCreateSpaceNameMenuView(viewModel: viewModel, display: display)
         case .createSpaceDisplays:
             LauncherCreateSpaceDisplayMenuView(viewModel: viewModel)
         case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
@@ -540,6 +551,85 @@ struct LauncherRenameSpaceMenuView: View {
 
                 HStack(spacing: 4) {
                     Text(String(localized: "Rename"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textPrimary)
+                    KeycapView(text: "↵", isSelected: false)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+            }
+        }
+    }
+}
+
+private struct LauncherCreateSpaceNameMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    let display: SpaceCreationDisplay
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
+                        LauncherIconSlot(
+                            systemName: "plus.square.on.square",
+                            tint: colors.textPrimary,
+                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
+                            slot: LauncherLayout.submenuHeaderIconSlot
+                        )
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(localized: "Menu.CreateSpace"))
+                                .font(LauncherTypography.submenuHeader)
+                                .foregroundStyle(colors.textSecondary)
+                            Text(display.name)
+                                .font(LauncherTypography.rowTitle)
+                                .foregroundStyle(colors.textPrimary)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+
+                SearchTextField(
+                    text: $viewModel.renameInputText,
+                    isDark: colors.isDark,
+                    isTypingDisabled: viewModel.isLauncherBusy,
+                    isInteractionDisabled: viewModel.isLauncherBusy,
+                    isSubmenuField: true,
+                    onUpArrow: {},
+                    onDownArrow: {},
+                    onLeftArrow: { false },
+                    onRightArrow: { false },
+                    onEnter: viewModel.executeCreateSpaceSubmenu,
+                    onCommandEnter: viewModel.executeCreateSpaceSubmenu,
+                    onTab: {},
+                    onEscape: viewModel.handleEscapeKey,
+                    onKeyEquivalent: { _ in false },
+                    placeholder: String(localized: "New Space Name..."),
+                    textFieldFont: NSFont.systemFont(ofSize: 16, weight: .regular),
+                    textFieldColor: .labelColor,
+                    placeholderColor: .secondaryLabelColor,
+                    usesSingleLineMode: true,
+                    focusNotificationName: NSNotification.Name("FocusLauncherSubmenuTextField")
+                )
+                .frame(height: LauncherLayout.submenuSearchFieldHeight)
+                .padding(.horizontal, LauncherLayout.submenuSearchHorizontalPadding)
+                .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+
+                LauncherSubmenuSeparator()
+
+                HStack(spacing: 4) {
+                    Text(String(localized: "Create"))
                         .font(LauncherTypography.submenuRow)
                         .foregroundStyle(colors.textPrimary)
                     KeycapView(text: "↵", isSelected: false)

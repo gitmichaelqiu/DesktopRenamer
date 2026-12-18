@@ -81,10 +81,29 @@ extension LauncherViewModel {
 
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
+        } else if isSpaceCreationNameMenuOpen {
+            isSpaceCreationNameMenuOpen = false
+            renameInputText = ""
+            submenuSearchQuery = ""
+            if spaceCreationDisplayTargets.count > 1 {
+                isSpaceCreationDisplayMenuOpen = true
+            } else {
+                spaceCreationDisplayTargets = []
+                spaceCreationTargetDisplay = nil
+                spaceCreationPreferredAnchorSpaceID = nil
+                if stagingWindow != nil {
+                    isSpaceMenuOpen = true
+                }
+            }
         } else if isSpaceCreationDisplayMenuOpen {
             isSpaceCreationDisplayMenuOpen = false
             spaceCreationDisplayTargets = []
+            spaceCreationTargetDisplay = nil
+            spaceCreationPreferredAnchorSpaceID = nil
             submenuSearchQuery = ""
+            if stagingWindow != nil {
+                isSpaceMenuOpen = true
+            }
         } else if isLauncherOptionsMenuOpen {
             isLauncherOptionsMenuOpen = false
         } else if commandKTargetWindow != nil {
@@ -334,8 +353,11 @@ extension LauncherViewModel {
         commandKTargetSpace = nil
         renameTargetSpace = nil
         isSpaceCreationDisplayMenuOpen = false
+        isSpaceCreationNameMenuOpen = false
         spaceCreationDisplayTargets = []
         spaceCreationDisplaySelectedIndex = 0
+        spaceCreationTargetDisplay = nil
+        spaceCreationPreferredAnchorSpaceID = nil
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         isSpaceMenuOpen = false
@@ -368,8 +390,11 @@ extension LauncherViewModel {
         commandKTargetSpace = nil
         renameTargetSpace = nil
         isSpaceCreationDisplayMenuOpen = false
+        isSpaceCreationNameMenuOpen = false
         spaceCreationDisplayTargets = []
         spaceCreationDisplaySelectedIndex = 0
+        spaceCreationTargetDisplay = nil
+        spaceCreationPreferredAnchorSpaceID = nil
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0

@@ -321,7 +321,7 @@ extension LauncherViewModel {
             if modifiers.subtracting([.command, .numericPad, .function]).isEmpty,
                modifiers.contains(.command),
                characters == "n" {
-                beginSpaceCreation()
+                beginSpaceCreation(relativeTo: space)
                 return true
             }
 
@@ -510,7 +510,7 @@ extension LauncherViewModel {
         case .rename:
             showRenameSubmenu(for: space)
         case .createSpace:
-            beginSpaceCreation()
+            beginSpaceCreation(relativeTo: space)
         case .moveLeft:
             rearrangeSpaceBarSpace(space, direction: .up)
         case .moveRight:
