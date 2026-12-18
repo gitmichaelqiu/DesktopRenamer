@@ -106,6 +106,13 @@ and presses its add button on the primary display. This requires Accessibility
 permission. Earlier versions use the native creation operation when available.
 If creation cannot be confirmed, check the Space list before trying again.
 
+When staging window moves in the launcher, choosing **Create Space** lets you
+name the destination without creating it yet. The Space is created at the end
+of its display's Space list when the staged batch is executed. If every window
+assigned to that pending destination is unstaged first, no Space is created.
+Creating a Space directly from the space list still inserts it beside the
+selected Space.
+
 ## Launcher display order
 
 In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.

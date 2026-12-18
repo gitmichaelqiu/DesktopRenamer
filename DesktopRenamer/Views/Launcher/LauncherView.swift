@@ -692,7 +692,7 @@ struct ListAreaView: View {
                                                                     window: item.window,
                                                                     isSelected: isSelected,
                                                                     isStaged: true,
-                                                                    stagedActionText: stagedAction.actionType.description,
+                                                                    stagedActionText: stagedAction.description,
                                                                     shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
                                                                     externalHoverState: isHovered,
                                                                     showsRowSurface: false,
@@ -851,7 +851,7 @@ struct ListAreaView: View {
                                                         window: move.window,
                                                         isSelected: isSelected,
                                                         isStaged: true,
-                                                        stagedActionText: move.actionType.description,
+                                                        stagedActionText: move.description,
                                                         shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
                                                         ignoresHover: viewModel.shouldIgnoreMainListHover,
                                                         hoverResetKey: viewModel.stagedMoves.count

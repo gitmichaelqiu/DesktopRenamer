@@ -47,8 +47,70 @@ extension LauncherViewModel {
             // native panel is ordered out.
             try await Task.sleep(nanoseconds: 200_000_000)
 
+            // Resolve pending destinations only after batch execution begins.
+            // Because they are derived from staged actions, an unstaged final
+            // window leaves no pending creation to perform here.
+            var pendingByID: [UUID: PendingSpaceCreation] = [:]
+            for pending in actions.compactMap(\.pendingSpaceCreation) {
+                pendingByID[pending.id] = pending
+            }
+            let pendingCreations = pendingByID.values.sorted {
+                if $0.createdAt != $1.createdAt {
+                    return $0.createdAt < $1.createdAt
+                }
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            var createdSpacesByPendingID: [UUID: SpaceGroup] = [:]
+            for pending in pendingCreations {
+                HUDWindowController.shared.showProgress(
+                    message: String(format: String(localized: "Creating Space: %@"), pending.name),
+                    appIcon: actions.first.flatMap {
+                        NSRunningApplication(processIdentifier: $0.window.pid)?.icon
+                    }
+                )
+                do {
+                    let preparedSpace = try await self.createAndPrepareSpace(
+                        on: pending.display,
+                        named: pending.name,
+                        placement: .end
+                    )
+                    createdSpacesByPendingID[pending.id] = preparedSpace.space
+                } catch {
+                    let dependentActions = actions.filter {
+                        $0.pendingSpaceCreation?.id == pending.id
+                    }
+                    failedActions.append(contentsOf: dependentActions)
+                    AppDelegate.shared.spaceManager?.refreshSpaceState()
+                    DiagnosticEventLog.shared.record(
+                        subsystem: "Launcher",
+                        level: "warning",
+                        "executeBatchMove: Could not create pending Space name=\(pending.name), display=\(pending.display.id), dependentWindowIDs=\(dependentActions.map { String($0.window.id) }.joined(separator: ",")), error=\(error)"
+                    )
+                }
+            }
+
+            let executableActions: [BatchStagedAction] = actions.compactMap { action in
+                guard let pending = action.pendingSpaceCreation else { return action }
+                guard let targetSpace = createdSpacesByPendingID[pending.id] else { return nil }
+
+                let resolvedActionType: BatchStagedActionType
+                switch action.actionType {
+                case .move:
+                    resolvedActionType = .move(targetSpace: targetSpace)
+                case .restoreTo:
+                    resolvedActionType = .restoreTo(targetSpace: targetSpace)
+                default:
+                    failedActions.append(action)
+                    return nil
+                }
+                return BatchStagedAction(window: action.window, actionType: resolvedActionType)
+            }
+            if !pendingCreations.isEmpty {
+                self.loadData()
+            }
+
             // 1. Filter space-move actions
-            let spaceMoveActions = actions.filter {
+            let spaceMoveActions = executableActions.filter {
                 switch $0.actionType {
                 case .move, .restoreTo: return true
                 default: return false
@@ -56,7 +118,7 @@ extension LauncherViewModel {
             }
             
             // 2. Filter static actions
-            let staticActions = actions.filter {
+            let staticActions = executableActions.filter {
                 switch $0.actionType {
                 case .move, .restoreTo: return false
                 default: return true

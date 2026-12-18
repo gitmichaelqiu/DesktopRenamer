@@ -97,6 +97,29 @@ extension LauncherViewModel {
     }
 
     func completeStagedWindowMove(_ window: WindowEntry, to space: SpaceGroup) {
+        if let pendingSpace = pendingSpaceCreationsForMove.first(where: {
+            $0.placeholderSpaceID == space.id
+        }) {
+            completeStagedWindowMove(window, to: pendingSpace)
+            return
+        }
+
+        completeStagedWindowMove(window, to: space, pendingSpaceCreation: nil)
+    }
+
+    func completeStagedWindowMove(_ window: WindowEntry, to pendingSpace: PendingSpaceCreation) {
+        completeStagedWindowMove(
+            window,
+            to: pendingSpace.placeholderSpace,
+            pendingSpaceCreation: pendingSpace
+        )
+    }
+
+    private func completeStagedWindowMove(
+        _ window: WindowEntry,
+        to space: SpaceGroup,
+        pendingSpaceCreation: PendingSpaceCreation?
+    ) {
         let (minimized, hidden) = isWindowMinimizedOrAppHidden(window)
         let actionType: BatchStagedActionType = (minimized || hidden)
             ? .restoreTo(targetSpace: space)
@@ -108,7 +131,11 @@ extension LauncherViewModel {
             isExecutingRestoreToImmediately = false
             executeActionImmediately(window: window, actionType: actionType)
         } else {
-            stagedMoves[window.id] = BatchStagedAction(window: window, actionType: actionType)
+            stagedMoves[window.id] = BatchStagedAction(
+                window: window,
+                actionType: actionType,
+                pendingSpaceCreation: pendingSpaceCreation
+            )
         }
 
         stagingWindow = nil

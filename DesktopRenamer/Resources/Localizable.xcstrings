@@ -1088,6 +1088,16 @@
         }
       }
     },
+    "Creating Space: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建桌面：%@"
+          }
+        }
+      }
+    },
     "Crystal Clear Labels" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2603,6 +2613,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新桌面名称..."
+          }
+        }
+      }
+    },
+    "→ Move to new Space: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "→ 移动到新桌面：%@"
+          }
+        }
+      }
+    },
+    "→ Restore to new Space: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "→ 恢复到新桌面：%@"
           }
         }
       }
@@ -5118,6 +5148,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法识别已连接的显示器。"
+          }
+        }
+      }
+    },
+    "The created Space could not be identified." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别新创建的桌面。"
           }
         }
       }

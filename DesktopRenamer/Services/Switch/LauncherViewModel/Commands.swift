@@ -71,6 +71,22 @@ extension LauncherViewModel {
         unfilteredSwitchSpaces.filter { !$0.isFullscreen }
     }
 
+    /// Spaces that will be created when the staged batch runs. Derive these
+    /// from staged actions so removing their final referencing action also
+    /// cancels the pending creation.
+    var pendingSpaceCreationsForMove: [PendingSpaceCreation] {
+        var pendingByID: [UUID: PendingSpaceCreation] = [:]
+        for pending in stagedMoves.values.compactMap(\.pendingSpaceCreation) {
+            pendingByID[pending.id] = pending
+        }
+        return pendingByID.values.sorted {
+            if $0.createdAt != $1.createdAt {
+                return $0.createdAt < $1.createdAt
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
     var unfilteredActiveWindowMoveSpaces: [SpaceGroup] {
         guard let previousWindow = previouslyActiveWindow else {
             return unfilteredMoveWindowSpaces

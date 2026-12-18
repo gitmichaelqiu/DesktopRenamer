@@ -255,9 +255,12 @@ extension LauncherViewModel {
     }
 
     var spaceMenuSpaces: [SpaceGroup] {
-        let candidates: [SpaceGroup]
+        var candidates: [SpaceGroup]
         if stagingWindow != nil {
             candidates = unfilteredMoveWindowSpaces
+            if !isExecutingRestoreToImmediately {
+                candidates.append(contentsOf: pendingSpaceCreationsForMove.map(\.placeholderSpace))
+            }
         } else {
             switch activeCommand?.type {
             case .moveWindow:
