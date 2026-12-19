@@ -173,7 +173,7 @@ extension StatusBarController {
         create.keyEquivalentModifierMask = .command
         create.target = self
         create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
-        create.isEnabled = !isCreatingSpace
+        create.isEnabled = !isCreatingSpace && !isNamingSpace
         menu.addItem(create)
 
         let rename = NSMenuItem(
@@ -453,20 +453,40 @@ extension StatusBarController {
     }
 
     @objc func createSpaceFromMenu() {
-        guard !isCreatingSpace else { return }
+        guard !isCreatingSpace, !isNamingSpace else { return }
         let connectedDisplays = SpaceCreationService.connectedDisplays()
         let targetDisplayID = normalizedDisplayIDForMenu(
             menuDisplayID ?? spaceManager.currentDisplayID
         )
         let targetDisplay = connectedDisplays.first { $0.id == targetDisplayID }
         guard let targetDisplay else {
-            isCreatingSpace = false
-            rebuildMenu()
             return
         }
-        guard let spaceName = promptForCreatedSpaceName() else { return }
+        guard let button = StatusBarController.statusItem.button else { return }
+
+        isNamingSpace = true
+        StatusBarController.statusItem.menu?.cancelTracking()
+        let createSpacePopover = RenameViewController(
+            initialName: "",
+            placeholder: NSLocalizedString("New Space Name...", comment: ""),
+            detailText: targetDisplay.name,
+            keepsPopoverOpenForEmptyName: true,
+            onCommit: { [weak self] spaceName in
+                guard let self else { return }
+                self.isNamingSpace = false
+                self.startCreatingSpace(on: targetDisplay, named: spaceName)
+            },
+            completion: { [weak self] in
+                self?.popover.performClose(nil)
+            }
+        )
+        popover.contentViewController = createSpacePopover
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    private func startCreatingSpace(on targetDisplay: SpaceCreationDisplay, named spaceName: String) {
         isCreatingSpace = true
-        rebuildMenu()
+        rebuildMenu(forDisplayID: targetDisplay.id)
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -534,29 +554,6 @@ extension StatusBarController {
                 }
             }
         }
-    }
-
-    private func promptForCreatedSpaceName() -> String? {
-        let alert = NSAlert()
-        alert.alertStyle = .informational
-        alert.messageText = NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space")
-
-        let textField = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
-        textField.placeholderString = NSLocalizedString("New Space Name...", comment: "")
-        textField.textColor = .labelColor
-        alert.accessoryView = textField
-        alert.addButton(withTitle: NSLocalizedString("Create", comment: ""))
-        alert.addButton(withTitle: NSLocalizedString("Button.Cancel", comment: ""))
-        alert.buttons.first?.keyEquivalent = "\r"
-        alert.buttons.last?.keyEquivalent = "\u{1b}"
-        alert.window.initialFirstResponder = textField
-
-        StatusBarController.statusItem.menu?.cancelTracking()
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        let name = textField.stringValue
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "~", with: "")
-        return name.isEmpty ? nil : name
     }
     
     @objc private func toggleLockCurrentSpace() {

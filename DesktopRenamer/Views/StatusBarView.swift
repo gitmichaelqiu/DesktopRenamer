@@ -9,6 +9,7 @@ class StatusBarController: NSObject {
     var cancellables = Set<AnyCancellable>()
     var settingsWindowController: NSWindowController?
     var isCreatingSpace = false
+    var isNamingSpace = false
     var menuDisplayID: String?
     private var isPresentingSpaceAPIAccessRequest = false
     
@@ -37,6 +38,8 @@ class StatusBarController: NSObject {
         popover.behavior = .transient
         
         super.init()
+
+        popover.delegate = self
         
         rebuildMenu()
         updateStatusBarTitle()
@@ -259,7 +262,7 @@ class StatusBarController: NSObject {
 extension StatusBarController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(createSpaceFromMenu) {
-            return !isCreatingSpace
+            return !isCreatingSpace && !isNamingSpace
         }
 
         if menuItem.action == #selector(moveWindowToSpace(_:)) {
@@ -275,6 +278,13 @@ extension StatusBarController: NSMenuItemValidation {
         }
 
         return true
+    }
+}
+
+extension StatusBarController: NSPopoverDelegate {
+    func popoverDidClose(_ notification: Notification) {
+        guard isNamingSpace else { return }
+        isNamingSpace = false
     }
 }
 
