@@ -9,6 +9,7 @@ class StatusBarController: NSObject {
     var cancellables = Set<AnyCancellable>()
     var settingsWindowController: NSWindowController?
     var isCreatingSpace = false
+    var menuDisplayID: String?
     private var isPresentingSpaceAPIAccessRequest = false
     
     var renameItem: NSMenuItem?
