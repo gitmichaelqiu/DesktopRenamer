@@ -72,6 +72,24 @@ class StatusBarController: NSObject {
                 }
             }
             .store(in: &cancellables)
+
+        // SpaceManager publishes the per-display map after it has reconciled
+        // the WindowServer snapshot. Refresh from that settled state as well
+        // as from the earlier active-space notification above; the global
+        // currentSpaceUUID can remain unchanged when another display switches.
+        spaceManager.$currentSpaceByDisplay
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateStatusBarTitle(preferReconciledSpace: true)
+            }
+            .store(in: &cancellables)
+
+        spaceManager.$currentDisplayID
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateStatusBarTitle(preferReconciledSpace: true)
+            }
+            .store(in: &cancellables)
         
         spaceManager.$spaceNameDict
             .receive(on: DispatchQueue.main)

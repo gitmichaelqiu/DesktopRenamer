@@ -55,12 +55,24 @@ extension StatusBarController {
         return combinedImage
     }
     
-    func updateStatusBarTitle(forDisplayID displayID: String? = nil) {
+    func updateStatusBarTitle(
+        forDisplayID displayID: String? = nil,
+        preferReconciledSpace: Bool = false
+    ) {
         if let button = StatusBarController.statusItem.button {
             let titleDisplayID = normalizedDisplayIDForMenu(
-                displayID ?? spaceManager.currentDisplayID
+                displayID
+                    ?? displayIDAtStatusMenuPointer()
+                    ?? menuDisplayID
+                    ?? spaceManager.currentDisplayID
             )
-            let titleSpaceID = currentSpaceIDForMenuDisplay(titleDisplayID)
+            let reconciledSpaceID = spaceManager.currentSpaceByDisplay[titleDisplayID].flatMap { spaceID in
+                spaceManager.spaceNameDict.contains(where: {
+                    $0.id == spaceID && isSpace($0, onMenuDisplayID: titleDisplayID)
+                }) ? spaceID : nil
+            }
+            let titleSpaceID = (preferReconciledSpace ? reconciledSpaceID : nil)
+                ?? currentSpaceIDForMenuDisplay(titleDisplayID)
                 ?? spaceManager.currentSpaceUUID
             let name = spaceManager.getSpaceName(titleSpaceID)
             let baseName = name.isEmpty ? " " : name
