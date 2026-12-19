@@ -538,7 +538,7 @@ struct LauncherRenameSpaceMenuView: View {
                     onKeyEquivalent: { _ in false },
                     placeholder: String(localized: "New Space Name..."),
                     textFieldFont: NSFont.systemFont(ofSize: 16, weight: .regular),
-                    textFieldColor: .labelColor,
+                    textFieldColor: colors.isDark ? .white : .black,
                     placeholderColor: .secondaryLabelColor,
                     usesSingleLineMode: true,
                     focusNotificationName: NSNotification.Name("FocusLauncherSubmenuTextField")
@@ -617,7 +617,7 @@ private struct LauncherCreateSpaceNameMenuView: View {
                     onKeyEquivalent: { _ in false },
                     placeholder: String(localized: "New Space Name..."),
                     textFieldFont: NSFont.systemFont(ofSize: 16, weight: .regular),
-                    textFieldColor: .labelColor,
+                    textFieldColor: colors.isDark ? .white : .black,
                     placeholderColor: .secondaryLabelColor,
                     usesSingleLineMode: true,
                     focusNotificationName: NSNotification.Name("FocusLauncherSubmenuTextField")
