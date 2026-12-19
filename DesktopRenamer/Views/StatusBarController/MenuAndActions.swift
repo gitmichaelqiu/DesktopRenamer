@@ -360,7 +360,7 @@ extension StatusBarController {
         return displayID.uppercased()
     }
 
-    private func displayIDAtStatusMenuPointer() -> String? {
+    func displayIDAtStatusMenuPointer() -> String? {
         let pointerLocation = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointerLocation) }),
               let screenID = displayID(for: screen) else {

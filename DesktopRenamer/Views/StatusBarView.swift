@@ -51,6 +51,17 @@ class StatusBarController: NSObject {
     }
     
     private func setupObservers() {
+        NSWorkspace.shared.notificationCenter
+            .publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                let displayID = self.displayIDAtStatusMenuPointer()
+                    ?? self.spaceManager.currentDisplayID
+                self.updateStatusBarTitle(forDisplayID: displayID)
+            }
+            .store(in: &cancellables)
+
         spaceManager.$currentSpaceUUID
             .receive(on: DispatchQueue.main)
             .sink { [weak self] spaceId in
