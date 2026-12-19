@@ -442,7 +442,6 @@ extension StatusBarController {
 
     @objc func createSpaceFromMenu() {
         guard !isCreatingSpace else { return }
-        isCreatingSpace = true
         let connectedDisplays = SpaceCreationService.connectedDisplays()
         let targetDisplayID = normalizedDisplayIDForMenu(
             menuDisplayID ?? spaceManager.currentDisplayID
@@ -453,6 +452,9 @@ extension StatusBarController {
             rebuildMenu()
             return
         }
+        guard let spaceName = promptForCreatedSpaceName() else { return }
+        isCreatingSpace = true
+        rebuildMenu()
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -462,8 +464,21 @@ extension StatusBarController {
             }
 
             do {
-                _ = try await SpaceCreationService.shared.createSpace(on: targetDisplay)
+                let createdSpaceID = try await SpaceCreationService.shared.createSpace(on: targetDisplay)
+                let managedSpaceID = String(createdSpaceID)
                 self.spaceManager.refreshSpaceState()
+                var didSynchronizeSpace = false
+                for _ in 0..<50 {
+                    if self.spaceManager.spaceNameDict.contains(where: { $0.id == managedSpaceID }) {
+                        self.spaceManager.renameSpace(managedSpaceID, to: spaceName)
+                        didSynchronizeSpace = true
+                        break
+                    }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+                guard didSynchronizeSpace else {
+                    throw SpaceCreationService.Failure.creationUnconfirmed(spaceID: createdSpaceID)
+                }
                 HUDWindowController.shared.show(
                     message: String(localized: "Space created."),
                     style: .success
@@ -507,6 +522,29 @@ extension StatusBarController {
                 }
             }
         }
+    }
+
+    private func promptForCreatedSpaceName() -> String? {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space")
+
+        let textField = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
+        textField.placeholderString = NSLocalizedString("New Space Name...", comment: "")
+        textField.textColor = .labelColor
+        alert.accessoryView = textField
+        alert.addButton(withTitle: NSLocalizedString("Create", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("Button.Cancel", comment: ""))
+        alert.buttons.first?.keyEquivalent = "\r"
+        alert.buttons.last?.keyEquivalent = "\u{1b}"
+        alert.window.initialFirstResponder = textField
+
+        StatusBarController.statusItem.menu?.cancelTracking()
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let name = textField.stringValue
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "~", with: "")
+        return name.isEmpty ? nil : name
     }
     
     @objc private func toggleLockCurrentSpace() {
