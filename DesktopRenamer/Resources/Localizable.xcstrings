@@ -156,6 +156,26 @@
       },
       "shouldTranslate" : false
     },
+    "→ Move to new Space: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "→ 移动到新桌面：%@"
+          }
+        }
+      }
+    },
+    "→ Restore to new Space: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "→ 恢复到新桌面：%@"
+          }
+        }
+      }
+    },
     "↺" : {
       "shouldTranslate" : false
     },
@@ -2613,26 +2633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新桌面名称..."
-          }
-        }
-      }
-    },
-    "→ Move to new Space: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "→ 移动到新桌面：%@"
-          }
-        }
-      }
-    },
-    "→ Restore to new Space: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "→ 恢复到新桌面：%@"
           }
         }
       }
@@ -5194,22 +5194,6 @@
         }
       }
     },
-    "The Space was created and named, but its position could not be updated." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Space was created and named, but its position could not be updated."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "桌面已创建并命名，但无法更新其位置。"
-          }
-        }
-      }
-    },
     "The native space rearrangement bridge is unavailable." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5262,12 +5246,18 @@
         }
       }
     },
-    "The Space was created, but DesktopRenamer has not synchronized it yet." : {
+    "The Space was created and named, but its position could not be updated." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space was created and named, but its position could not be updated."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桌面已创建，但 DesktopRenamer 尚未同步该桌面。"
+            "value" : "桌面已创建并命名，但无法更新其位置。"
           }
         }
       }
