@@ -55,12 +55,17 @@ extension StatusBarController {
         return combinedImage
     }
     
-    func updateStatusBarTitle() {
+    func updateStatusBarTitle(forDisplayID displayID: String? = nil) {
         if let button = StatusBarController.statusItem.button {
-            let name = spaceManager.getSpaceName(spaceManager.currentSpaceUUID)
+            let titleDisplayID = normalizedDisplayIDForMenu(
+                displayID ?? spaceManager.currentDisplayID
+            )
+            let titleSpaceID = currentSpaceIDForMenuDisplay(titleDisplayID)
+                ?? spaceManager.currentSpaceUUID
+            let name = spaceManager.getSpaceName(titleSpaceID)
             let baseName = name.isEmpty ? " " : name
             
-            if spaceManager.lockedSpaceIDs.contains(spaceManager.currentSpaceUUID) {
+            if spaceManager.lockedSpaceIDs.contains(titleSpaceID) {
                 let font = button.font ?? NSFont.menuBarFont(ofSize: 0)
                 let lockedImage = createLockedSpaceImage(baseName: baseName, font: font)
                 button.attributedTitle = NSAttributedString(string: "")
@@ -385,6 +390,7 @@ extension StatusBarController {
                 displayID(for: StatusBarController.statusItem.button?.window?.screen) ??
                 spaceManager.currentDisplayID
         )
+        updateStatusBarTitle(forDisplayID: displayID)
         guard displayID != menuDisplayID else { return }
         rebuildMenu(forDisplayID: displayID, in: menu)
     }
@@ -508,6 +514,7 @@ extension StatusBarController {
             return
         }
         spaceManager.toggleLockSpace(currentSpaceID)
+        updateStatusBarTitle(forDisplayID: menuDisplayID)
         rebuildMenu()
     }
 
@@ -533,8 +540,9 @@ extension StatusBarController {
         guard let button = StatusBarController.statusItem.button else { return }
         StatusBarController.statusItem.menu?.cancelTracking()
         let renameVC = RenameViewController(spaceManager: spaceManager, spaceID: currentSpaceID) { [weak self] in
-            self?.popover.performClose(nil)
-            self?.updateStatusBarTitle()
+            guard let self else { return }
+            self.popover.performClose(nil)
+            self.updateStatusBarTitle(forDisplayID: self.menuDisplayID)
         }
         popover.contentViewController = renameVC
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
