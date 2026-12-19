@@ -138,8 +138,9 @@ extension StatusBarController {
         let create = NSMenuItem(
             title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
             action: #selector(createSpaceFromMenu),
-            keyEquivalent: ""
+            keyEquivalent: "n"
         )
+        create.keyEquivalentModifierMask = .command
         create.target = self
         create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
         create.isEnabled = !isCreatingSpace
