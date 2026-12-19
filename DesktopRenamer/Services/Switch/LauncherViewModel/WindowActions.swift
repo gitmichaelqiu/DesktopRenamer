@@ -382,10 +382,11 @@ extension LauncherViewModel {
         )
     }
 
-    func beginSpaceCreation(relativeTo space: SpaceGroup? = nil) {
+    func beginSpaceCreation(relativeTo space: SpaceGroup? = nil, prefillName: String = "") {
         guard !isLauncherBusy else { return }
 
         incrementCommandFrequency(LauncherCommandType.createSpace.rawValue)
+        spaceCreationNamePrefill = ""
         let displays = SpaceCreationService.connectedDisplays()
         guard !displays.isEmpty else {
             HUDWindowController.shared.show(
@@ -395,6 +396,7 @@ extension LauncherViewModel {
             return
         }
 
+        spaceCreationNamePrefill = prefillName
         spaceCreationDisplayTargets = displays
         spaceCreationDisplaySelectedIndex = 0
         spaceCreationTargetDisplay = nil
@@ -423,7 +425,7 @@ extension LauncherViewModel {
         if !managerSpaceID(spaceCreationPreferredAnchorSpaceID, belongsTo: display.id) {
             spaceCreationPreferredAnchorSpaceID = nil
         }
-        renameInputText = ""
+        renameInputText = spaceCreationNamePrefill
         submenuSearchQuery = ""
         isSpaceCreationNameMenuOpen = true
     }
@@ -445,6 +447,7 @@ extension LauncherViewModel {
         let name = renameInputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
 
+        spaceCreationNamePrefill = ""
         isSpaceCreationNameMenuOpen = false
         submenuSearchQuery = ""
 

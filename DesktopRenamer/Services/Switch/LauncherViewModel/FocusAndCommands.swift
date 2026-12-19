@@ -83,11 +83,15 @@ extension LauncherViewModel {
             dismissRenameSubmenu()
         } else if isSpaceCreationNameMenuOpen {
             isSpaceCreationNameMenuOpen = false
+            if spaceCreationDisplayTargets.count > 1 {
+                spaceCreationNamePrefill = renameInputText
+            }
             renameInputText = ""
             submenuSearchQuery = ""
             if spaceCreationDisplayTargets.count > 1 {
                 isSpaceCreationDisplayMenuOpen = true
             } else {
+                spaceCreationNamePrefill = ""
                 spaceCreationDisplayTargets = []
                 spaceCreationTargetDisplay = nil
                 spaceCreationPreferredAnchorSpaceID = nil
@@ -97,6 +101,7 @@ extension LauncherViewModel {
             }
         } else if isSpaceCreationDisplayMenuOpen {
             isSpaceCreationDisplayMenuOpen = false
+            spaceCreationNamePrefill = ""
             spaceCreationDisplayTargets = []
             spaceCreationTargetDisplay = nil
             spaceCreationPreferredAnchorSpaceID = nil
@@ -358,6 +363,7 @@ extension LauncherViewModel {
         spaceCreationDisplaySelectedIndex = 0
         spaceCreationTargetDisplay = nil
         spaceCreationPreferredAnchorSpaceID = nil
+        spaceCreationNamePrefill = ""
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         isSpaceMenuOpen = false
@@ -395,6 +401,7 @@ extension LauncherViewModel {
         spaceCreationDisplaySelectedIndex = 0
         spaceCreationTargetDisplay = nil
         spaceCreationPreferredAnchorSpaceID = nil
+        spaceCreationNamePrefill = ""
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0

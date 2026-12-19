@@ -318,6 +318,7 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var spaceCreationDisplaySelectedIndex: Int = 0
     @Published var spaceCreationTargetDisplay: SpaceCreationDisplay?
     @Published var spaceCreationPreferredAnchorSpaceID: String?
+    var spaceCreationNamePrefill = ""
     @Published var isCreatingSpace: Bool = false
     @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0

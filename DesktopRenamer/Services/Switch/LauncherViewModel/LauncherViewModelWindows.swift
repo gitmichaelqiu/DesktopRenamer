@@ -299,7 +299,10 @@ extension LauncherViewModel {
 
         let spaces = spaceMenuSpaces
         if stagingWindow != nil, spaceMenuSelectedIndex == spaces.count {
-            beginSpaceCreation()
+            let prefillName = spaces.isEmpty
+                ? submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+                : ""
+            beginSpaceCreation(prefillName: prefillName)
             return
         }
         guard spaces.indices.contains(spaceMenuSelectedIndex) else { return }

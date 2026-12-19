@@ -111,8 +111,10 @@ name the destination without creating it yet. The Space is created at the end
 of its display's Space list when the staged batch is executed. If every window
 assigned to that pending destination is unstaged first, no Space is created.
 Press **⌘N** in the move destination submenu to choose a new Space; numbered
-command badges remain available. Creating a Space directly from the space list
-still inserts it beside the selected Space.
+command badges remain available. If the submenu search has no matching Space,
+the create flow pre-fills its editable name field with that search text.
+Creating a Space directly from the space list still inserts it beside the
+selected Space.
 
 ## Launcher display order
 
