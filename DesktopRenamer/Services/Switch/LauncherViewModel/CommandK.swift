@@ -222,6 +222,7 @@ extension LauncherViewModel {
         guard !isBottomBarFocused else { return }
 
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
@@ -257,6 +258,7 @@ extension LauncherViewModel {
 
     func showCommandKPanel(for space: SpaceGroup, isKeyboardInitiated: Bool = false) {
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
@@ -293,6 +295,7 @@ extension LauncherViewModel {
         }
 
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = true
         commandKTargetWindow = nil

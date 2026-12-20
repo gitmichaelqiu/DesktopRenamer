@@ -98,6 +98,7 @@ extension LauncherViewModel {
                 spaceCreationPreferredAnchorSpaceID = nil
                 if stagingWindow != nil {
                     isSpaceMenuOpen = true
+                    restoreSpaceMenuIfNeeded()
                 } else {
                     restoreCommandKMenuIfNeeded()
                 }
@@ -111,6 +112,7 @@ extension LauncherViewModel {
             submenuSearchQuery = ""
             if stagingWindow != nil {
                 isSpaceMenuOpen = true
+                restoreSpaceMenuIfNeeded()
             } else {
                 restoreCommandKMenuIfNeeded()
             }
@@ -127,6 +129,7 @@ extension LauncherViewModel {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
             isSpaceMenuOpen = false
+            spaceMenuReturnState = nil
             if stagingWindow != nil {
                 let stagedWindowID = stagingWindow?.id
                 stagingWindow = nil
@@ -156,6 +159,7 @@ extension LauncherViewModel {
             selectedListWindowIndexAfterStaging = nil
             isStagingForRestoreTo = false
             isExecutingRestoreToImmediately = false
+            spaceMenuReturnState = nil
             if activeCommand?.type == .batchMoveWindows, let stagedWindowID {
                 restoreBatchMoveSelection(
                     toWindowID: stagedWindowID,
@@ -220,6 +224,15 @@ extension LauncherViewModel {
         return true
     }
 
+    func restoreSpaceMenuIfNeeded() {
+        guard let returnState = spaceMenuReturnState else { return }
+        spaceMenuReturnState = nil
+        submenuSearchQuery = returnState.searchQuery
+        let lastSelectableIndex = max(spaceMenuSelectableCount - 1, 0)
+        spaceMenuSelectedIndex = min(max(returnState.selectedIndex, 0), lastSelectableIndex)
+        isKeyboardSelection = true
+    }
+
     private func returnToRootCommandList() {
         let commandID = rootCommandSelectionID
         activeCommand = nil
@@ -240,6 +253,7 @@ extension LauncherViewModel {
 
         isBottomBarFocused = false
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         dismissRenameSubmenu()
         commandKTargetWindow = nil
         commandKTargetSpace = nil
@@ -255,6 +269,7 @@ extension LauncherViewModel {
 
         showWindowsWhenLauncherOpens = isEnabled
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         rootCommandSelectionID = nil
         isLauncherOptionsMenuOpen = false
         commandKTargetWindow = nil
@@ -329,6 +344,7 @@ extension LauncherViewModel {
         commandKTargetWindow = nil
         commandKTargetSpace = nil
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         spaceBarQuery = ""
         isBottomBarFocused = true
         isKeyboardSelection = isKeyboardInitiated
@@ -428,6 +444,7 @@ extension LauncherViewModel {
         selectedListWindowIDAfterStaging = nil
         selectedListWindowIndexAfterStaging = nil
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
         onClose?()
     }
 
@@ -463,6 +480,7 @@ extension LauncherViewModel {
         renameInputText = ""
         commandKSelectedIndex = 0
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
     }
 
     func requestLauncherFieldFocus() {
@@ -477,6 +495,7 @@ extension LauncherViewModel {
         spaceMenuSelectedIndex = 0
         commandKSelectedIndex = 0
         commandKMenuReturnState = nil
+        spaceMenuReturnState = nil
     }
 
     func requestSubmenuFieldFocus() {

@@ -302,7 +302,15 @@ extension LauncherViewModel {
             let prefillName = spaces.isEmpty
                 ? submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
                 : ""
+            // Create Space replaces this picker, so retain its row and filter for Escape.
+            spaceMenuReturnState = LauncherSpaceMenuReturnState(
+                selectedIndex: spaceMenuSelectedIndex,
+                searchQuery: submenuSearchQuery
+            )
             beginSpaceCreation(prefillName: prefillName)
+            if !isSpaceCreationDisplayMenuOpen && !isSpaceCreationNameMenuOpen {
+                restoreSpaceMenuIfNeeded()
+            }
             return
         }
         guard spaces.indices.contains(spaceMenuSelectedIndex) else { return }

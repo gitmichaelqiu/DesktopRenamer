@@ -67,6 +67,11 @@ struct LauncherCommandKMenuReturnState {
     let searchQuery: String
 }
 
+struct LauncherSpaceMenuReturnState {
+    let selectedIndex: Int
+    let searchQuery: String
+}
+
 @MainActor class LauncherViewModel: ObservableObject {
     @AppStorage("com.michaelqiu.desktoprenamer.automaticallyRankCommands") var automaticallyRankCommands: Bool = true
     @AppStorage("com.michaelqiu.desktoprenamer.launcherManualCommandOrder") var launcherManualCommandOrder: String = ""
@@ -333,6 +338,8 @@ struct LauncherCommandKMenuReturnState {
     @Published var commandKSelectedIndex: Int = 0
     // Keep the parent action menu state while a command opens a nested picker or editor.
     var commandKMenuReturnState: LauncherCommandKMenuReturnState?
+    // Keep the target picker state while Create Space temporarily replaces it.
+    var spaceMenuReturnState: LauncherSpaceMenuReturnState?
     @Published var isStagingForRestoreTo: Bool = false
     @Published var isExecutingRestoreToImmediately: Bool = false
 

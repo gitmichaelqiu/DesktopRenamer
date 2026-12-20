@@ -154,6 +154,7 @@ extension LauncherViewModel {
             selectedListWindowIDAfterStaging = listWindowIDBelow(window, in: windows)
             selectedListWindowIndexAfterStaging = previousRowIndex
         }
+        spaceMenuReturnState = nil
         submenuSearchQuery = ""
         stagingWindow = window
         isSpaceMenuOpen = true
@@ -525,6 +526,9 @@ extension LauncherViewModel {
                     message: self.spaceCreationFailureMessage(for: error),
                     style: .failure
                 )
+                if self.stagingWindow != nil {
+                    self.restoreSpaceMenuIfNeeded()
+                }
                 self.requestCurrentFieldFocus()
             }
         }
