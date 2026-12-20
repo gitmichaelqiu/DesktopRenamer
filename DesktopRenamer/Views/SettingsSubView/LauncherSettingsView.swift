@@ -28,6 +28,17 @@ struct LauncherSettingsView: View {
                             .toggleStyle(.switch)
                             .labelsHidden()
                     }
+
+                    Divider()
+
+                    SettingsRow(
+                        "Show source space in Move to menu",
+                        helperText: "Include the window's current Space among move destinations."
+                    ) {
+                        Toggle("", isOn: $viewModel.showSourceSpaceInMoveWindowToSubmenu)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
                 }
 
                 if viewModel.showWindowsWhenLauncherOpens {

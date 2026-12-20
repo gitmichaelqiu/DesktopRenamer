@@ -64,6 +64,7 @@ extension LauncherViewModel {
     
     var unfilteredSwitchSpaces: [SpaceGroup] {
         guard let staging = stagingWindow else { return spacesGroupedByDisplay }
+        guard !showSourceSpaceInMoveWindowToSubmenu else { return spacesGroupedByDisplay }
         return spacesGroupedByDisplay.filter { $0.id != staging.space.id }
     }
 
@@ -96,6 +97,9 @@ extension LauncherViewModel {
         let sourceSpaceID = displayID.flatMap { SpaceHelper.getCurrentSpaceID(for: $0) }
 
         guard let sourceSpaceID else {
+            return unfilteredMoveWindowSpaces
+        }
+        guard !showSourceSpaceInMoveWindowToSubmenu else {
             return unfilteredMoveWindowSpaces
         }
         return unfilteredMoveWindowSpaces.filter { $0.id != sourceSpaceID }

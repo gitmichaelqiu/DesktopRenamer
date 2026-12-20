@@ -1862,6 +1862,16 @@
         }
       }
     },
+    "Include the window's current Space among move destinations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口当前所在的空间包含在移动目标中。"
+          }
+        }
+      }
+    },
     "Information" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4680,6 +4690,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示预览标签"
+          }
+        }
+      }
+    },
+    "Show source space in Move to menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“移动到”菜单中显示源空间"
           }
         }
       }
