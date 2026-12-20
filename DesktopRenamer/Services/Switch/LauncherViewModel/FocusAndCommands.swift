@@ -81,6 +81,7 @@ extension LauncherViewModel {
 
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
+            restoreCommandKMenuIfNeeded()
         } else if isSpaceCreationNameMenuOpen {
             isSpaceCreationNameMenuOpen = false
             if spaceCreationDisplayTargets.count > 1 {
@@ -97,6 +98,8 @@ extension LauncherViewModel {
                 spaceCreationPreferredAnchorSpaceID = nil
                 if stagingWindow != nil {
                     isSpaceMenuOpen = true
+                } else {
+                    restoreCommandKMenuIfNeeded()
                 }
             }
         } else if isSpaceCreationDisplayMenuOpen {
@@ -108,13 +111,18 @@ extension LauncherViewModel {
             submenuSearchQuery = ""
             if stagingWindow != nil {
                 isSpaceMenuOpen = true
+            } else {
+                restoreCommandKMenuIfNeeded()
             }
         } else if isLauncherOptionsMenuOpen {
             isLauncherOptionsMenuOpen = false
+            commandKMenuReturnState = nil
         } else if commandKTargetWindow != nil {
             commandKTargetWindow = nil
+            commandKMenuReturnState = nil
         } else if commandKTargetSpace != nil {
             commandKTargetSpace = nil
+            commandKMenuReturnState = nil
         } else if isBottomBarFocused {
             leaveSpaceBarFocus()
         } else if isSpaceMenuOpen {
@@ -135,8 +143,11 @@ extension LauncherViewModel {
                 } else {
                     selectedRowIndex = batchMoveLastSelectedIndex
                 }
+                restoreCommandKMenuIfNeeded()
             } else {
-                returnToRootCommandList()
+                if !restoreCommandKMenuIfNeeded() {
+                    returnToRootCommandList()
+                }
             }
         } else if stagingWindow != nil {
             let stagedWindowID = stagingWindow?.id
@@ -154,6 +165,7 @@ extension LauncherViewModel {
             } else {
                 selectedRowIndex = batchMoveLastSelectedIndex
             }
+            restoreCommandKMenuIfNeeded()
         } else if activeCommand != nil {
             if showWindowsWhenLauncherOpens && activeCommand?.type == .listWindows {
                 closeLauncher()
@@ -165,6 +177,47 @@ extension LauncherViewModel {
         } else {
             closeLauncher()
         }
+    }
+
+    @discardableResult
+    func restoreCommandKMenuIfNeeded() -> Bool {
+        guard let returnState = commandKMenuReturnState else { return false }
+        commandKMenuReturnState = nil
+
+        renameTargetSpace = nil
+        isSpaceCreationDisplayMenuOpen = false
+        isSpaceCreationNameMenuOpen = false
+        spaceCreationDisplayTargets = []
+        spaceCreationDisplaySelectedIndex = 0
+        spaceCreationTargetDisplay = nil
+        spaceCreationPreferredAnchorSpaceID = nil
+        spaceCreationNamePrefill = ""
+        renameInputText = ""
+        isSpaceMenuOpen = false
+        commandKTargetWindow = nil
+        commandKTargetSpace = nil
+        submenuSearchQuery = returnState.searchQuery
+
+        if let targetWindow = returnState.targetWindow {
+            commandKTargetWindow = targetWindow
+        } else if let targetSpace = returnState.targetSpace {
+            commandKTargetSpace = targetSpace
+        } else {
+            return false
+        }
+
+        // Target and query changes reset the index, so restore the same action by identity.
+        let actions = commandKActions
+        if let selectedAction = returnState.selectedAction,
+           let restoredIndex = actions.firstIndex(of: selectedAction) {
+            commandKSelectedIndex = restoredIndex
+        } else {
+            commandKSelectedIndex = actions.isEmpty
+                ? 0
+                : min(max(returnState.selectedIndex, 0), actions.count - 1)
+        }
+        isKeyboardSelection = true
+        return true
     }
 
     private func returnToRootCommandList() {
@@ -186,6 +239,7 @@ extension LauncherViewModel {
         }
 
         isBottomBarFocused = false
+        commandKMenuReturnState = nil
         dismissRenameSubmenu()
         commandKTargetWindow = nil
         commandKTargetSpace = nil
@@ -200,6 +254,7 @@ extension LauncherViewModel {
               showWindowsWhenLauncherOpens != isEnabled else { return }
 
         showWindowsWhenLauncherOpens = isEnabled
+        commandKMenuReturnState = nil
         rootCommandSelectionID = nil
         isLauncherOptionsMenuOpen = false
         commandKTargetWindow = nil
@@ -273,6 +328,7 @@ extension LauncherViewModel {
 
         commandKTargetWindow = nil
         commandKTargetSpace = nil
+        commandKMenuReturnState = nil
         spaceBarQuery = ""
         isBottomBarFocused = true
         isKeyboardSelection = isKeyboardInitiated
@@ -371,6 +427,7 @@ extension LauncherViewModel {
         isBottomBarFocused = false
         selectedListWindowIDAfterStaging = nil
         selectedListWindowIndexAfterStaging = nil
+        commandKMenuReturnState = nil
         onClose?()
     }
 
@@ -405,6 +462,7 @@ extension LauncherViewModel {
         isLauncherOptionsMenuOpen = false
         renameInputText = ""
         commandKSelectedIndex = 0
+        commandKMenuReturnState = nil
     }
 
     func requestLauncherFieldFocus() {
@@ -418,6 +476,7 @@ extension LauncherViewModel {
         renameInputText = ""
         spaceMenuSelectedIndex = 0
         commandKSelectedIndex = 0
+        commandKMenuReturnState = nil
     }
 
     func requestSubmenuFieldFocus() {

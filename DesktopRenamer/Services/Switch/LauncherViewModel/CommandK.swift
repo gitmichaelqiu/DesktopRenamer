@@ -221,6 +221,7 @@ extension LauncherViewModel {
     func showCommandKPanel(isKeyboardInitiated: Bool = true) {
         guard !isBottomBarFocused else { return }
 
+        commandKMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
@@ -255,6 +256,7 @@ extension LauncherViewModel {
     }
 
     func showCommandKPanel(for space: SpaceGroup, isKeyboardInitiated: Bool = false) {
+        commandKMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = isKeyboardInitiated
         renameTargetSpace = nil
@@ -290,6 +292,7 @@ extension LauncherViewModel {
             return
         }
 
+        commandKMenuReturnState = nil
         submenuSearchQuery = ""
         isKeyboardSelection = true
         commandKTargetWindow = nil
@@ -334,7 +337,11 @@ extension LauncherViewModel {
             if modifiers.subtracting([.command, .numericPad, .function]).isEmpty,
                modifiers.contains(.command),
                characters == "n" {
-                beginSpaceCreation(relativeTo: space)
+                if directSpace {
+                    beginSpaceCreation(relativeTo: space)
+                } else {
+                    executeSpaceActionFromCommandKMenu(.createSpace, for: space)
+                }
                 return true
             }
 
@@ -465,9 +472,11 @@ extension LauncherViewModel {
         let action = available[commandKSelectedIndex]
 
         if let space = commandKTargetSpace {
-            commandKTargetSpace = nil
-            guard case .space(let spaceAction) = action else { return }
-            executeSpaceAction(spaceAction, for: space)
+            guard case .space(let spaceAction) = action else {
+                commandKTargetSpace = nil
+                return
+            }
+            executeSpaceActionFromCommandKMenu(spaceAction, for: space)
             return
         }
 
@@ -482,10 +491,12 @@ extension LauncherViewModel {
             moveSelectedListWindowToCurrentDesktop()
         case .moveWindowTo:
             guard isListWindows else { return }
+            let returnState = commandKMenuReturnStateForCurrentMenu()
             guard stageSelectedListWindowForMove() else { return }
             // Clear the action target only after the target-space state is
             // ready, so the overlay transitions directly to the space menu.
             commandKTargetWindow = nil
+            commandKMenuReturnState = returnState
         case .window(let actionType):
             commandKTargetWindow = nil
             if isListWindows {
@@ -505,6 +516,41 @@ extension LauncherViewModel {
             }
         case .space:
             break
+        }
+    }
+
+    private func commandKMenuReturnStateForCurrentMenu() -> LauncherCommandKMenuReturnState? {
+        guard isCommandKPanelOpen else { return nil }
+        let actions = commandKActions
+        let selectedAction = actions.indices.contains(commandKSelectedIndex)
+            ? actions[commandKSelectedIndex]
+            : nil
+        return LauncherCommandKMenuReturnState(
+            targetWindow: commandKTargetWindow,
+            targetSpace: commandKTargetSpace,
+            selectedAction: selectedAction,
+            selectedIndex: commandKSelectedIndex,
+            searchQuery: submenuSearchQuery
+        )
+    }
+
+    private func executeSpaceActionFromCommandKMenu(_ action: LauncherSpaceAction, for space: SpaceGroup) {
+        let returnsToMenu = action == .rename || action == .createSpace
+        let returnState = returnsToMenu ? commandKMenuReturnStateForCurrentMenu() : nil
+        commandKTargetSpace = nil
+        executeSpaceAction(action, for: space)
+
+        guard let returnState else {
+            commandKMenuReturnState = nil
+            return
+        }
+
+        commandKMenuReturnState = returnState
+        let didOpenNestedSubmenu = renameTargetSpace != nil ||
+            isSpaceCreationDisplayMenuOpen ||
+            isSpaceCreationNameMenuOpen
+        if !didOpenNestedSubmenu {
+            restoreCommandKMenuIfNeeded()
         }
     }
 

@@ -59,6 +59,14 @@ enum LauncherOptionItem: String, Identifiable {
     }
 }
 
+struct LauncherCommandKMenuReturnState {
+    let targetWindow: WindowEntry?
+    let targetSpace: SpaceGroup?
+    let selectedAction: LauncherCommandKAction?
+    let selectedIndex: Int
+    let searchQuery: String
+}
+
 @MainActor class LauncherViewModel: ObservableObject {
     @AppStorage("com.michaelqiu.desktoprenamer.automaticallyRankCommands") var automaticallyRankCommands: Bool = true
     @AppStorage("com.michaelqiu.desktoprenamer.launcherManualCommandOrder") var launcherManualCommandOrder: String = ""
@@ -323,6 +331,8 @@ enum LauncherOptionItem: String, Identifiable {
     @Published var isLauncherOptionsMenuOpen: Bool = false
     @Published var spaceMenuSelectedIndex: Int = 0
     @Published var commandKSelectedIndex: Int = 0
+    // Keep the parent action menu state while a command opens a nested picker or editor.
+    var commandKMenuReturnState: LauncherCommandKMenuReturnState?
     @Published var isStagingForRestoreTo: Bool = false
     @Published var isExecutingRestoreToImmediately: Bool = false
 
