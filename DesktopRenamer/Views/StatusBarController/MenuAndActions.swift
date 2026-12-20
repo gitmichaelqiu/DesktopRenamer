@@ -165,12 +165,13 @@ extension StatusBarController {
             spaceManager.spaceNameDict.first(where: { $0.id == currentSpaceID })?.isFullscreen
         } ?? false
 
+        // Keep ⌘N available for the launcher; the menu uses ⌘⇧N.
         let create = NSMenuItem(
             title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
             action: #selector(createSpaceFromMenu),
             keyEquivalent: "n"
         )
-        create.keyEquivalentModifierMask = .command
+        create.keyEquivalentModifierMask = [.command, .shift]
         create.target = self
         create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
         create.isEnabled = !isCreatingSpace && !isNamingSpace
