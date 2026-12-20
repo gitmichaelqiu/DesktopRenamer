@@ -141,11 +141,41 @@ enum BatchStagedActionType: Equatable {
     }
 }
 
+struct PendingSpaceCreation: Equatable, Identifiable {
+    let id: UUID
+    let name: String
+    let display: SpaceCreationDisplay
+    let createdAt: Date
+
+    init(name: String, display: SpaceCreationDisplay) {
+        self.id = UUID()
+        self.name = name
+        self.display = display
+        self.createdAt = Date()
+    }
+
+    var placeholderSpaceID: String {
+        "pending-space-\(id.uuidString)"
+    }
+
+    func placeholderSpace(number: Int) -> SpaceGroup {
+        SpaceGroup(
+            id: placeholderSpaceID,
+            name: name,
+            displayName: display.name,
+            num: number,
+            isFullscreen: false,
+            displayID: display.id
+        )
+    }
+}
+
 enum LauncherSpaceAction: Equatable {
     case movePreviouslyActiveWindow
     case toggleLock(isLocked: Bool)
     case restoreMovedWindows(count: Int)
     case rename
+    case createSpace
     case moveLeft
     case moveRight
     case moveUp
@@ -161,6 +191,8 @@ enum LauncherSpaceAction: Equatable {
             return "Restore Moved Windows (\(count))"
         case .rename:
             return "Rename Space"
+        case .createSpace:
+            return "Create Space"
         case .moveLeft:
             return "Move Space Left"
         case .moveRight:
@@ -176,6 +208,35 @@ enum LauncherSpaceAction: Equatable {
 struct BatchStagedAction: Equatable {
     let window: WindowEntry
     let actionType: BatchStagedActionType
+    let pendingSpaceCreation: PendingSpaceCreation?
+
+    init(
+        window: WindowEntry,
+        actionType: BatchStagedActionType,
+        pendingSpaceCreation: PendingSpaceCreation? = nil
+    ) {
+        self.window = window
+        self.actionType = actionType
+        self.pendingSpaceCreation = pendingSpaceCreation
+    }
+
+    var description: String {
+        guard let pendingSpaceCreation else { return actionType.description }
+        switch actionType {
+        case .move:
+            return String(
+                format: String(localized: "→ Move to new Space: %@"),
+                pendingSpaceCreation.name
+            )
+        case .restoreTo:
+            return String(
+                format: String(localized: "→ Restore to new Space: %@"),
+                pendingSpaceCreation.name
+            )
+        default:
+            return actionType.description
+        }
+    }
 }
 
 enum BatchMoveItem: Identifiable, Equatable {

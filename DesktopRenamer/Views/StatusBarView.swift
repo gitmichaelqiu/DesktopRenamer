@@ -8,6 +8,9 @@ class StatusBarController: NSObject {
     var popover: NSPopover
     var cancellables = Set<AnyCancellable>()
     var settingsWindowController: NSWindowController?
+    var isCreatingSpace = false
+    var isNamingSpace = false
+    var menuDisplayID: String?
     private var isPresentingSpaceAPIAccessRequest = false
     
     var renameItem: NSMenuItem?
@@ -35,6 +38,8 @@ class StatusBarController: NSObject {
         popover.behavior = .transient
         
         super.init()
+
+        popover.delegate = self
         
         rebuildMenu()
         updateStatusBarTitle()
@@ -49,6 +54,17 @@ class StatusBarController: NSObject {
     }
     
     private func setupObservers() {
+        NSWorkspace.shared.notificationCenter
+            .publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                let displayID = self.displayIDAtStatusMenuPointer()
+                    ?? self.spaceManager.currentDisplayID
+                self.updateStatusBarTitle(forDisplayID: displayID)
+            }
+            .store(in: &cancellables)
+
         spaceManager.$currentSpaceUUID
             .receive(on: DispatchQueue.main)
             .sink { [weak self] spaceId in
@@ -57,6 +73,24 @@ class StatusBarController: NSObject {
                 if let name = self?.spaceManager.getSpaceName(spaceId) {
                     self?.labelManager.updateLabel(for: spaceId, name: name)
                 }
+            }
+            .store(in: &cancellables)
+
+        // SpaceManager publishes the per-display map after it has reconciled
+        // the WindowServer snapshot. Refresh from that settled state as well
+        // as from the earlier active-space notification above; the global
+        // currentSpaceUUID can remain unchanged when another display switches.
+        spaceManager.$currentSpaceByDisplay
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateStatusBarTitle(preferReconciledSpace: true)
+            }
+            .store(in: &cancellables)
+
+        spaceManager.$currentDisplayID
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateStatusBarTitle(preferReconciledSpace: true)
             }
             .store(in: &cancellables)
         
@@ -227,6 +261,10 @@ class StatusBarController: NSObject {
 
 extension StatusBarController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(createSpaceFromMenu) {
+            return !isCreatingSpace && !isNamingSpace
+        }
+
         if menuItem.action == #selector(moveWindowToSpace(_:)) {
             // Fullscreen source and target spaces are intentionally left enabled.
             // SpaceManager performs the safe no-op for fullscreen targets and exits
@@ -240,6 +278,13 @@ extension StatusBarController: NSMenuItemValidation {
         }
 
         return true
+    }
+}
+
+extension StatusBarController: NSPopoverDelegate {
+    func popoverDidClose(_ notification: Notification) {
+        guard isNamingSpace else { return }
+        isNamingSpace = false
     }
 }
 

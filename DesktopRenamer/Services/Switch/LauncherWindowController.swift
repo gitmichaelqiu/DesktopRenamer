@@ -511,7 +511,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeLauncherOptionsSelection(at: index)
         } else if viewModel.isSpaceMenuOpen {
             let index = number - 1
-            guard viewModel.spaceMenuSpaces.indices.contains(index) else { return true }
+            guard index < viewModel.spaceMenuSelectableCount else { return true }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
         } else {

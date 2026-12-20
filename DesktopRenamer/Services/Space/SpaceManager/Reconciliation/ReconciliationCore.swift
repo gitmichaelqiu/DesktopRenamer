@@ -162,6 +162,46 @@ extension SpaceManager {
                 return
             }
             
+            // Retire the old name aliases for deleted or identity-replaced
+            // desktops before a recycled ManagedSpaceID can inherit them.
+            let connectedDisplayIDs = Set(SpaceHelper.getAllDisplayUUIDs().map { $0.uppercased() })
+            let mainDisplayID = SpaceHelper.getMainDisplayUUID()
+            let retiredSpaceCacheEntries: [DesktopSpace] = shouldRestoreNamesByPositionAfterBoot
+                ? []
+                : spaceNameDict.filter { previousSpace in
+                    guard !previousSpace.isFullscreen else { return false }
+                    if let currentSpace = cgsState.spaces.first(where: {
+                        $0.id == previousSpace.id
+                    }) {
+                        guard let previousPersistentID = previousSpace.persistentID,
+                              let currentPersistentID = currentSpace.persistentID else {
+                            return false
+                        }
+                        return previousPersistentID != currentPersistentID
+                    }
+
+                    let displayID = previousSpace.displayID.uppercased()
+                    return connectedDisplayIDs.contains(displayID)
+                        || (displayID == "MAIN" && mainDisplayID.map(connectedDisplayIDs.contains) == true)
+                }
+            let retiredSpaceIDs = Set(retiredSpaceCacheEntries.map(\.id))
+            let retiredNamesByDisplay = Dictionary(
+                grouping: retiredSpaceCacheEntries.filter { !$0.customName.isEmpty },
+                by: \.displayID
+            ).mapValues { Set($0.map(\.customName)) }
+            var retiredIndexCacheKeys = Set<String>()
+            let previousDesktopsByDisplay = Dictionary(
+                grouping: spaceNameDict.filter { !$0.isFullscreen },
+                by: \.displayID
+            )
+            for (displayID, spaces) in previousDesktopsByDisplay {
+                for (index, space) in spaces.sorted(by: { $0.num < $1.num }).enumerated()
+                    where retiredSpaceIDs.contains(space.id) {
+                    retiredIndexCacheKeys.insert("\(displayID)|Desktop|\(index + 1)")
+                    retiredIndexCacheKeys.insert("\(displayID)|\(space.num)")
+                }
+            }
+
             // First, see which names are already taken by active UUIDs so we don't double-assign.
             var claimedNames: Set<String> = []
             for space in cgsState.spaces where !space.isFullscreen {
@@ -170,6 +210,7 @@ extension SpaceManager {
                    !name.isEmpty {
                     claimedNames.insert(name)
                 } else if !shouldRestoreNamesByPositionAfterBoot,
+                          !retiredSpaceIDs.contains(space.id),
                           let name = nameCache[space.id],
                           !name.isEmpty {
                     claimedNames.insert(name)
@@ -214,6 +255,7 @@ extension SpaceManager {
                     let positionalName = indexCache[indexKey]
                     let legacyPositionalName = indexCache[legacyIndexKey]
                     let managedIDName = shouldRestoreNamesByPositionAfterBoot
+                        || retiredSpaceIDs.contains(sysSpace.id)
                         ? nil
                         : nameCache[sysSpace.id]
 
@@ -223,13 +265,16 @@ extension SpaceManager {
                         finalSpace.customName = managedIDName
                     } else if let positionalName,
                               !positionalName.isEmpty,
+                              !(retiredNamesByDisplay[finalSpace.displayID]?.contains(positionalName) ?? false),
                               !claimedNames.contains(positionalName) {
                         finalSpace.customName = positionalName
                     } else if let legacyPositionalName,
                               !legacyPositionalName.isEmpty,
+                              !(retiredNamesByDisplay[finalSpace.displayID]?.contains(legacyPositionalName) ?? false),
                               !claimedNames.contains(legacyPositionalName) {
                         finalSpace.customName = legacyPositionalName
                     } else if !shouldRestoreNamesByPositionAfterBoot,
+                              !retiredSpaceIDs.contains(sysSpace.id),
                               let existing = spaceNameDict.first(where: { $0.id == sysSpace.id }),
                               !existing.customName.isEmpty {
                         finalSpace.customName = existing.customName
@@ -290,6 +335,24 @@ extension SpaceManager {
                     self.currentSpaceUUID = cgsState.currentUUID
                 }
                 return
+            }
+
+            for space in retiredSpaceCacheEntries {
+                nameCache.removeValue(forKey: space.id)
+            }
+            for key in retiredIndexCacheKeys {
+                indexCache.removeValue(forKey: key)
+            }
+            for (displayID, retiredNames) in retiredNamesByDisplay {
+                let namesStillInUse = retiredNames.subtracting(claimedNames)
+                let staleIndexKeys = indexCache.compactMap { key, value in
+                    key.hasPrefix("\(displayID)|") && namesStillInUse.contains(value)
+                        ? key
+                        : nil
+                }
+                for key in staleIndexKeys {
+                    indexCache.removeValue(forKey: key)
+                }
             }
 
             // The space list publisher is delivered independently from the

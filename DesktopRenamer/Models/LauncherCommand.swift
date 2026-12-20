@@ -6,6 +6,7 @@ enum LauncherCommandType: String, Codable, CaseIterable {
     case moveWindow = "move-window"
     case listWindows = "list-windows"
     case batchMoveWindows = "batch-move-windows"
+    case createSpace = "create-space"
     case renameCurrentSpace = "rename-current-space"
     case reloadLabels = "reload-labels"
     case toggleActiveLabel = "toggle-active-label"
