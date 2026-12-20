@@ -168,7 +168,7 @@ extension StatusBarController {
         let create = NSMenuItem(
             title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
             action: #selector(createSpaceFromMenu),
-            keyEquivalent: ""
+            keyEquivalent: "n"
         )
         create.keyEquivalentModifierMask = .command
         create.target = self
@@ -179,7 +179,7 @@ extension StatusBarController {
         let rename = NSMenuItem(
             title: NSLocalizedString("Menu.RenameCurrentSpace", comment: ""),
             action: nil,
-            keyEquivalent: "n"
+            keyEquivalent: "r"
         )
         rename.image = NSImage(systemSymbolName: "pencil.line", accessibilityDescription: nil)
 
