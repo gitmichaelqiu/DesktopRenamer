@@ -743,6 +743,7 @@ struct LauncherSubmenuRow<Content: View>: View {
     let isSelected: Bool
     let commandNumber: Int?
     let ignoresHover: Bool
+    let isDisabled: Bool
     let action: () -> Void
     private let content: Content
     @Environment(\.colorScheme) private var colorScheme
@@ -752,12 +753,14 @@ struct LauncherSubmenuRow<Content: View>: View {
         isSelected: Bool,
         commandNumber: Int? = nil,
         ignoresHover: Bool = false,
+        isDisabled: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
         self.isSelected = isSelected
         self.commandNumber = commandNumber
         self.ignoresHover = ignoresHover
+        self.isDisabled = isDisabled
         self.action = action
         self.content = content()
     }
@@ -776,6 +779,8 @@ struct LauncherSubmenuRow<Content: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.55 : 1)
         .launcherCommandNumberOverlay(
             commandNumber,
             trailingPadding: LauncherLayout.submenuRowHorizontalPadding

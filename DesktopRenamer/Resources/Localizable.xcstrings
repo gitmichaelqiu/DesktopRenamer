@@ -1862,12 +1862,12 @@
         }
       }
     },
-    "Include the window's current Space among move destinations." : {
+    "Show the current Space to keep destination numbers aligned. Selecting it does nothing." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将窗口当前所在的空间包含在移动目标中。"
+            "value" : "显示当前空间以使目标编号保持对应。选择当前空间不会执行任何操作。"
           }
         }
       }

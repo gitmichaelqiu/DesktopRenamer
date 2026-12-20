@@ -33,7 +33,7 @@ struct LauncherSettingsView: View {
 
                     SettingsRow(
                         "Show source space in Move to menu",
-                        helperText: "Include the window's current Space among move destinations."
+                        helperText: "Show the current Space to keep destination numbers aligned. Selecting it does nothing."
                     ) {
                         Toggle("", isOn: $viewModel.showSourceSpaceInMoveWindowToSubmenu)
                             .toggleStyle(.switch)
