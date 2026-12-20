@@ -420,9 +420,11 @@ extension SpaceManager {
                     let now = Date().timeIntervalSince1970
                     let isOurAppManual = (now - self.lastManualSwitchTime < 2.0) && (targetUUID == self.lastManualSwitchTargetUUID)
                     let isTrackpadManual = now - GestureManager.lastTrackpadSwipeTime < 1.5
+                    let systemShortcutAge = now - SystemSpaceShortcutMonitor.shared.lastShortcutTime
+                    let isSystemShortcutManual = systemShortcutAge >= 0 && systemShortcutAge < 1.5
                     let isOurAppProgrammatic = (now - SpaceHelper.lastProgrammaticSwitchTime < 2.0) && (targetUUID == SpaceHelper.lastProgrammaticTargetSpaceID)
                     
-                    let isManual = isOurAppManual || isTrackpadManual || isOurAppProgrammatic
+                    let isManual = isOurAppManual || isTrackpadManual || isSystemShortcutManual || isOurAppProgrammatic
                     
                     if !isManual {
                         print("SpaceManager: Locked space switch detected from \(previousUUID) to \(targetUUID) (AUTOMATIC)")

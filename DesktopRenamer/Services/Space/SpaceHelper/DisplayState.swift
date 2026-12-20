@@ -87,6 +87,7 @@ extension SpaceHelper {
     }
 
     static func detectSpaceChange() {
+        SystemSpaceShortcutMonitor.shared.startIfNeeded()
         let gestureID = syntheticGestureAnimationID ?? "none"
         DiagnosticEventLog.shared.record(
             subsystem: "SpaceHelper",

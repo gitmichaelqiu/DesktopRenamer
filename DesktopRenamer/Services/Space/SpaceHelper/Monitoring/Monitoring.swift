@@ -430,6 +430,12 @@ extension SpaceHelper {
     }
 
     static func normalizeDisplayID(_ id: String, mainUUID: String?) -> String {
+        // With "Displays have separate Spaces" off, WindowServer reports one
+        // shared "Main" entry, so every physical display resolves to it.
+        if !NSScreen.screensHaveSeparateSpaces {
+            return mainUUID?.uppercased() ?? "MAIN"
+        }
+
         let cleanId = id.trimmingCharacters(in: .whitespacesAndNewlines)
         let uppercased = cleanId.uppercased()
         if cleanId.isEmpty || uppercased == "MAIN" || uppercased == "UNKNOWN" {
