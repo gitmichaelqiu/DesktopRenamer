@@ -299,9 +299,7 @@ extension LauncherViewModel {
 
         let spaces = spaceMenuSpaces
         if stagingWindow != nil, spaceMenuSelectedIndex == spaces.count {
-            let prefillName = spaces.isEmpty
-                ? submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-                : ""
+            let prefillName = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
             // Create Space replaces this picker, so retain its row and filter for Escape.
             spaceMenuReturnState = LauncherSpaceMenuReturnState(
                 selectedIndex: spaceMenuSelectedIndex,
