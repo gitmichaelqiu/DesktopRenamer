@@ -804,7 +804,6 @@ struct LauncherSpaceMenuView: View {
                                                 space: space,
                                                 isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
                                                 isSelected: viewModel.spaceMenuSelectedIndex == index,
-                                                isDisabled: viewModel.isNonActionableMoveSourceSpace(space),
                                                 isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
                                                 shortcutNumber: index + 1,
                                                 showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
@@ -932,7 +931,6 @@ private struct LauncherSpaceMenuRow: View {
     let space: SpaceGroup
     let isLocked: Bool
     let isSelected: Bool
-    let isDisabled: Bool
     let isCurrent: Bool
     let shortcutNumber: Int
     let showShortcut: Bool
@@ -958,7 +956,6 @@ private struct LauncherSpaceMenuRow: View {
             isSelected: isSelected,
             commandNumber: showShortcut ? shortcutNumber : nil,
             ignoresHover: ignoresHover,
-            isDisabled: isDisabled,
             action: action
         ) {
             HStack(spacing: LauncherLayout.submenuRowContentSpacing) {

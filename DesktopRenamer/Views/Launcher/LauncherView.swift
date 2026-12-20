@@ -622,7 +622,6 @@ struct ListAreaView: View {
                                                             isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
                                                             isSelected: isSelected,
                                                             isCurrent: isCurrent,
-                                                            isDisabled: viewModel.isNonActionableMoveSourceSpace(space),
                                                             showDisplayName: false,
                                                             shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
                                                             ignoresHover: viewModel.shouldIgnoreMainListHover
