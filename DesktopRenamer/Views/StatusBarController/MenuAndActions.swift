@@ -469,7 +469,7 @@ extension StatusBarController {
         StatusBarController.statusItem.menu?.cancelTracking()
         let createSpacePopover = RenameViewController(
             initialName: "",
-            placeholder: NSLocalizedString("New Space Name...", comment: ""),
+            placeholder: NSLocalizedString("New space name...", comment: ""),
             detailText: targetDisplay.name,
             keepsPopoverOpenForEmptyName: true,
             onCommit: { [weak self] spaceName in

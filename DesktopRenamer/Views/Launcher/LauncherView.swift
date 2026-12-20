@@ -50,7 +50,7 @@ struct LauncherView: View {
                                     viewModel.handleEscapeKey()
                                 },
                                 onKeyEquivalent: { _ in false },
-                                placeholder: NSLocalizedString("New Space Name...", comment: ""),
+                                placeholder: NSLocalizedString("New space name...", comment: ""),
                                 textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
                                 textFieldColor: .labelColor,
                                 placeholderColor: .placeholderTextColor,
