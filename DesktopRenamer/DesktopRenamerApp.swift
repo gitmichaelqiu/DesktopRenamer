@@ -73,6 +73,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         coreServicesStartupWorkItem?.cancel()
         coreServicesStartupWorkItem = nil
 
+        #if DEBUG
+        // Temporary experiment: remove main-menu Command-N conflicts.
+        if let mainMenu = NSApp.mainMenu {
+            var removedCount = 0
+            func removeCommandN(from menu: NSMenu) {
+                for item in menu.items {
+                    if let submenu = item.submenu {
+                        removeCommandN(from: submenu)
+                    }
+                    if item.keyEquivalent.lowercased() == "n",
+                       item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == .command {
+                        print("Shortcut experiment: removing main-menu item \(item.title)")
+                        menu.removeItem(item)
+                        removedCount += 1
+                    }
+                }
+            }
+            removeCommandN(from: mainMenu)
+            print("Shortcut experiment: removed \(removedCount) main-menu Command-N items")
+        } else {
+            print("Shortcut experiment: no main menu found")
+        }
+        #endif
+
         spaceManager = SpaceManager()
         gestureManager = GestureManager(spaceManager: spaceManager)
 
