@@ -484,7 +484,6 @@ extension LauncherViewModel {
 
         Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { self.isCreatingSpace = false }
 
             do {
                 let result = try await self.createAndPrepareSpace(
@@ -509,13 +508,17 @@ extension LauncherViewModel {
                 self.spaceCreationPreferredAnchorSpaceID = nil
                 self.renameInputText = ""
                 self.loadData()
+                self.isCreatingSpace = false
 
                 if let stagingWindow = self.stagingWindow {
                     self.completeStagedWindowMove(stagingWindow, to: result.space)
                 } else {
+                    self.restoreCommandKMenuIfNeeded()
+                    self.finishSubmenuDismissal()
                     self.requestCurrentFieldFocus()
                 }
             } catch {
+                self.isCreatingSpace = false
                 self.isSpaceCreationNameMenuOpen = false
                 self.spaceCreationDisplayTargets = []
                 self.spaceCreationTargetDisplay = nil
@@ -528,6 +531,9 @@ extension LauncherViewModel {
                 )
                 if self.stagingWindow != nil {
                     self.restoreSpaceMenuIfNeeded()
+                } else {
+                    self.restoreCommandKMenuIfNeeded()
+                    self.finishSubmenuDismissal()
                 }
                 self.requestCurrentFieldFocus()
             }

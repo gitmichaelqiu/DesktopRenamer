@@ -488,7 +488,7 @@ extension LauncherViewModel {
     }
 
     func finishSubmenuDismissal() {
-        guard !isSubmenuOpen else { return }
+        guard !isSubmenuOpen, !isCreatingSpace else { return }
 
         submenuSearchQuery = ""
         renameInputText = ""
