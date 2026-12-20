@@ -105,6 +105,7 @@ struct SpaceRowView: View {
     let isLocked: Bool
     let isSelected: Bool
     let isCurrent: Bool
+    var isSourceSpace: Bool = false
     var showDisplayName: Bool = true
     var shortcutNumber: Int? = nil
     var ignoresHover: Bool = false
@@ -159,10 +160,14 @@ struct SpaceRowView: View {
             Spacer()
 
         }
+        .opacity(isSourceSpace ? 0.55 : 1)
         .padding(.horizontal, LauncherLayout.rowHorizontalPadding)
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
         .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
-        .launcherCommandNumberOverlay(shortcutNumber)
+        .launcherCommandNumberOverlay(
+            shortcutNumber,
+            indicatorOpacity: isSourceSpace ? 0.55 : 1
+        )
         .onHover { hovering in
             isHovered = hovering
         }

@@ -11,6 +11,7 @@ private enum LauncherSubmenu {
         fallbackSpaces: [SpaceGroup],
         fallbackStagingWindow: WindowEntry?,
         fallbackTitle: String,
+        fallbackSourceSpaceID: String?,
         isTargetSpaceSelection: Bool
     )
 }
@@ -23,6 +24,7 @@ struct LauncherSubmenuOverlay: View {
         fallbackSpaces: [],
         fallbackStagingWindow: nil,
         fallbackTitle: "",
+        fallbackSourceSpaceID: nil,
         isTargetSpaceSelection: false
     )
     @State private var displayedSubmenuKey = "none"
@@ -60,6 +62,7 @@ struct LauncherSubmenuOverlay: View {
                 fallbackSpaces: viewModel.spaceMenuSpaces,
                 fallbackStagingWindow: viewModel.stagingWindow,
                 fallbackTitle: viewModel.activeCommand?.title ?? String(localized: "Select Space"),
+                fallbackSourceSpaceID: viewModel.sourceSpaceIDForMoveWindowSelection,
                 isTargetSpaceSelection: viewModel.stagingWindow != nil
             )
         }
@@ -160,13 +163,20 @@ struct LauncherSubmenuOverlay: View {
             LauncherCreateSpaceNameMenuView(viewModel: viewModel, display: display)
         case .createSpaceDisplays:
             LauncherCreateSpaceDisplayMenuView(viewModel: viewModel)
-        case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
+        case .spaces(
+            let fallbackSpaces,
+            let fallbackStagingWindow,
+            let fallbackTitle,
+            let fallbackSourceSpaceID,
+            let isTargetSpaceSelection
+        ):
             LauncherSpaceMenuView(
                 viewModel: viewModel,
                 spaceManager: spaceManager,
                 fallbackSpaces: fallbackSpaces,
                 fallbackStagingWindow: fallbackStagingWindow,
                 fallbackTitle: fallbackTitle,
+                fallbackSourceSpaceID: fallbackSourceSpaceID,
                 fallbackIsTargetSpaceSelection: isTargetSpaceSelection
             )
         }
@@ -727,6 +737,7 @@ struct LauncherSpaceMenuView: View {
     let fallbackSpaces: [SpaceGroup]
     let fallbackStagingWindow: WindowEntry?
     let fallbackTitle: String
+    let fallbackSourceSpaceID: String?
     let fallbackIsTargetSpaceSelection: Bool
     @Environment(\.colorScheme) var colorScheme
 
@@ -750,6 +761,14 @@ struct LauncherSpaceMenuView: View {
 
     private var stagingWindow: WindowEntry? {
         viewModel.stagingWindow ?? fallbackStagingWindow
+    }
+
+    private var sourceSpaceID: String? {
+        stagingWindow?.space.id ?? fallbackSourceSpaceID
+    }
+
+    private func isSourceSpace(_ space: SpaceGroup) -> Bool {
+        viewModel.showSourceSpaceInMoveWindowToSubmenu && sourceSpaceID == space.id
     }
 
     private var isTargetSpaceSelection: Bool {
@@ -804,6 +823,7 @@ struct LauncherSpaceMenuView: View {
                                                 space: space,
                                                 isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
                                                 isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                                isSourceSpace: isSourceSpace(space),
                                                 isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
                                                 shortcutNumber: index + 1,
                                                 showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
@@ -931,6 +951,7 @@ private struct LauncherSpaceMenuRow: View {
     let space: SpaceGroup
     let isLocked: Bool
     let isSelected: Bool
+    let isSourceSpace: Bool
     let isCurrent: Bool
     let shortcutNumber: Int
     let showShortcut: Bool
@@ -956,6 +977,7 @@ private struct LauncherSpaceMenuRow: View {
             isSelected: isSelected,
             commandNumber: showShortcut ? shortcutNumber : nil,
             ignoresHover: ignoresHover,
+            contentOpacity: isSourceSpace ? 0.55 : 1,
             action: action
         ) {
             HStack(spacing: LauncherLayout.submenuRowContentSpacing) {

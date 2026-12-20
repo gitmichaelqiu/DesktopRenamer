@@ -292,6 +292,7 @@ struct LauncherCommandNumberIndicator: View {
 struct LauncherCommandNumberOverlay: ViewModifier {
     let number: Int?
     let trailingPadding: CGFloat
+    let indicatorOpacity: Double
 
     func body(content: Content) -> some View {
         content
@@ -299,6 +300,7 @@ struct LauncherCommandNumberOverlay: ViewModifier {
                 if let number {
                     LauncherCommandNumberIndicator(number: number)
                         .padding(.trailing, trailingPadding)
+                        .opacity(indicatorOpacity)
                         .allowsHitTesting(false)
                 }
             }
@@ -308,12 +310,14 @@ struct LauncherCommandNumberOverlay: ViewModifier {
 extension View {
     func launcherCommandNumberOverlay(
         _ number: Int?,
-        trailingPadding: CGFloat = LauncherLayout.rowHorizontalPadding
+        trailingPadding: CGFloat = LauncherLayout.rowHorizontalPadding,
+        indicatorOpacity: Double = 1
     ) -> some View {
         modifier(
             LauncherCommandNumberOverlay(
                 number: number,
-                trailingPadding: trailingPadding
+                trailingPadding: trailingPadding,
+                indicatorOpacity: indicatorOpacity
             )
         )
     }
@@ -743,6 +747,7 @@ struct LauncherSubmenuRow<Content: View>: View {
     let isSelected: Bool
     let commandNumber: Int?
     let ignoresHover: Bool
+    let contentOpacity: Double
     let action: () -> Void
     private let content: Content
     @Environment(\.colorScheme) private var colorScheme
@@ -752,12 +757,14 @@ struct LauncherSubmenuRow<Content: View>: View {
         isSelected: Bool,
         commandNumber: Int? = nil,
         ignoresHover: Bool = false,
+        contentOpacity: Double = 1,
         action: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
         self.isSelected = isSelected
         self.commandNumber = commandNumber
         self.ignoresHover = ignoresHover
+        self.contentOpacity = contentOpacity
         self.action = action
         self.content = content()
     }
@@ -766,6 +773,7 @@ struct LauncherSubmenuRow<Content: View>: View {
         let colors = ThemeColors(isDark: colorScheme == .dark)
         Button(action: action) {
             content
+                .opacity(contentOpacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
                 .frame(height: LauncherLayout.submenuRowHeight, alignment: .leading)
@@ -778,7 +786,8 @@ struct LauncherSubmenuRow<Content: View>: View {
         .buttonStyle(.plain)
         .launcherCommandNumberOverlay(
             commandNumber,
-            trailingPadding: LauncherLayout.submenuRowHorizontalPadding
+            trailingPadding: LauncherLayout.submenuRowHorizontalPadding,
+            indicatorOpacity: contentOpacity
         )
         .onHover {
             isHovered = $0
