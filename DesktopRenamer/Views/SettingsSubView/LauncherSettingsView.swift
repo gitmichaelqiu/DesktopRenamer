@@ -22,7 +22,6 @@ struct LauncherSettingsView: View {
 
                     SettingsRow(
                         "Return to original spaces after window actions",
-                        helperText: "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching."
                     ) {
                         Toggle("", isOn: $spaceManager.returnToOriginalAfterBatchMove)
                             .toggleStyle(.switch)
@@ -33,7 +32,6 @@ struct LauncherSettingsView: View {
 
                     SettingsRow(
                         "Show source space in Move to menu",
-                        helperText: "Show the current Space to keep destination numbers aligned. Selecting it does nothing."
                     ) {
                         Toggle("", isOn: $viewModel.showSourceSpaceInMoveWindowToSubmenu)
                             .toggleStyle(.switch)
