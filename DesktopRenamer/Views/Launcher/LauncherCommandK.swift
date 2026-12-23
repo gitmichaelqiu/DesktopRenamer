@@ -11,6 +11,7 @@ private enum LauncherSubmenu {
         fallbackSpaces: [SpaceGroup],
         fallbackStagingWindow: WindowEntry?,
         fallbackTitle: String,
+        fallbackSourceSpaceID: String?,
         isTargetSpaceSelection: Bool
     )
 }
@@ -23,6 +24,7 @@ struct LauncherSubmenuOverlay: View {
         fallbackSpaces: [],
         fallbackStagingWindow: nil,
         fallbackTitle: "",
+        fallbackSourceSpaceID: nil,
         isTargetSpaceSelection: false
     )
     @State private var displayedSubmenuKey = "none"
@@ -60,6 +62,7 @@ struct LauncherSubmenuOverlay: View {
                 fallbackSpaces: viewModel.spaceMenuSpaces,
                 fallbackStagingWindow: viewModel.stagingWindow,
                 fallbackTitle: viewModel.activeCommand?.title ?? String(localized: "Select Space"),
+                fallbackSourceSpaceID: viewModel.sourceSpaceIDForMoveWindowSelection,
                 isTargetSpaceSelection: viewModel.stagingWindow != nil
             )
         }
@@ -160,13 +163,20 @@ struct LauncherSubmenuOverlay: View {
             LauncherCreateSpaceNameMenuView(viewModel: viewModel, display: display)
         case .createSpaceDisplays:
             LauncherCreateSpaceDisplayMenuView(viewModel: viewModel)
-        case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
+        case .spaces(
+            let fallbackSpaces,
+            let fallbackStagingWindow,
+            let fallbackTitle,
+            let fallbackSourceSpaceID,
+            let isTargetSpaceSelection
+        ):
             LauncherSpaceMenuView(
                 viewModel: viewModel,
                 spaceManager: spaceManager,
                 fallbackSpaces: fallbackSpaces,
                 fallbackStagingWindow: fallbackStagingWindow,
                 fallbackTitle: fallbackTitle,
+                fallbackSourceSpaceID: fallbackSourceSpaceID,
                 fallbackIsTargetSpaceSelection: isTargetSpaceSelection
             )
         }
@@ -727,6 +737,7 @@ struct LauncherSpaceMenuView: View {
     let fallbackSpaces: [SpaceGroup]
     let fallbackStagingWindow: WindowEntry?
     let fallbackTitle: String
+    let fallbackSourceSpaceID: String?
     let fallbackIsTargetSpaceSelection: Bool
     @Environment(\.colorScheme) var colorScheme
 
@@ -750,6 +761,14 @@ struct LauncherSpaceMenuView: View {
 
     private var stagingWindow: WindowEntry? {
         viewModel.stagingWindow ?? fallbackStagingWindow
+    }
+
+    private var sourceSpaceID: String? {
+        stagingWindow?.space.id ?? fallbackSourceSpaceID
+    }
+
+    private func isSourceSpace(_ space: SpaceGroup) -> Bool {
+        viewModel.showSourceSpaceInMoveWindowToSubmenu && sourceSpaceID == space.id
     }
 
     private var isTargetSpaceSelection: Bool {
@@ -800,18 +819,24 @@ struct LauncherSpaceMenuView: View {
                                         ForEach(section.rows) { row in
                                             let space = row.space
                                             let index = row.index
+                                            let showsSpaceNumberBadge = viewModel.showSourceSpaceInMoveWindowToSubmenu &&
+                                                (isTargetSpaceSelection || viewModel.activeCommand?.type == .moveWindow) &&
+                                                viewModel.shouldShowCommandNumbersInSubmenu
                                             LauncherSpaceMenuRow(
                                                 space: space,
                                                 isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
                                                 isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                                isSourceSpace: isSourceSpace(space),
                                                 isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
                                                 shortcutNumber: index + 1,
                                                 showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
+                                                spaceNumberBadge: showsSpaceNumberBadge ? space.num : nil,
                                                 showDisplayName: false,
                                                 colors: colors,
                                                 ignoresHover: viewModel.isKeyboardSelection,
                                                 action: {
-                                                    guard !viewModel.isLauncherBusy else { return }
+                                                    guard !viewModel.isLauncherBusy,
+                                                          !viewModel.isNonActionableMoveSourceSpace(space) else { return }
                                                     viewModel.isKeyboardSelection = true
                                                     viewModel.spaceMenuSelectedIndex = index
                                                     viewModel.executeSpaceMenuSelection()
@@ -930,13 +955,29 @@ private struct LauncherSpaceMenuRow: View {
     let space: SpaceGroup
     let isLocked: Bool
     let isSelected: Bool
+    let isSourceSpace: Bool
     let isCurrent: Bool
     let shortcutNumber: Int
     let showShortcut: Bool
+    let spaceNumberBadge: Int?
     let showDisplayName: Bool
     let colors: ThemeColors
     let ignoresHover: Bool
     let action: () -> Void
+
+    private var numberBadge: Int? {
+        spaceNumberBadge ?? (showShortcut ? shortcutNumber : nil)
+    }
+
+    private var numberBadgeWidth: CGFloat {
+        guard let numberBadge else { return 0 }
+        return LauncherLayout.commandNumberIndicatorWidth(for: numberBadge)
+    }
+
+    private var showsSeparateCommandShortcut: Bool {
+        guard let spaceNumberBadge, showShortcut else { return false }
+        return spaceNumberBadge != shortcutNumber
+    }
 
     private var metadata: String {
         if space.isFullscreen {
@@ -953,8 +994,10 @@ private struct LauncherSpaceMenuRow: View {
     var body: some View {
         LauncherSubmenuRow(
             isSelected: isSelected,
-            commandNumber: showShortcut ? shortcutNumber : nil,
+            commandNumber: numberBadge,
+            commandNumberRepresentsSpace: spaceNumberBadge != nil,
             ignoresHover: ignoresHover,
+            contentOpacity: isSourceSpace ? 0.55 : 1,
             action: action
         ) {
             HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
@@ -990,11 +1033,20 @@ private struct LauncherSpaceMenuRow: View {
                 )
                 .padding(
                     .trailing,
-                    showShortcut
-                        ? LauncherLayout.commandNumberIndicatorWidth
-                            + LauncherLayout.commandNumberIndicatorTrailingGap
-                        : 0
+                    numberBadge == nil
+                        ? 0
+                        : showsSeparateCommandShortcut
+                            ? LauncherLayout.submenuRowContentSpacing
+                            : numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
                 )
+
+                if showsSeparateCommandShortcut {
+                    KeycapView(text: "⌘\(shortcutNumber)", isSelected: isSelected)
+                        .padding(
+                            .trailing,
+                            numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
+                        )
+                }
             }
         }
     }

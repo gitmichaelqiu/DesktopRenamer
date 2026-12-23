@@ -64,6 +64,7 @@ extension LauncherViewModel {
     
     var unfilteredSwitchSpaces: [SpaceGroup] {
         guard let staging = stagingWindow else { return spacesGroupedByDisplay }
+        guard !showSourceSpaceInMoveWindowToSubmenu else { return spacesGroupedByDisplay }
         return spacesGroupedByDisplay.filter { $0.id != staging.space.id }
     }
 
@@ -87,18 +88,35 @@ extension LauncherViewModel {
         }
     }
 
-    var unfilteredActiveWindowMoveSpaces: [SpaceGroup] {
+    private var activeWindowMoveSourceSpaceID: String? {
         guard let previousWindow = previouslyActiveWindow else {
-            return unfilteredMoveWindowSpaces
+            return nil
         }
 
         let displayID = SpaceHelper.getWindowDisplayID(for: previousWindow.frame)
-        let sourceSpaceID = displayID.flatMap { SpaceHelper.getCurrentSpaceID(for: $0) }
+        return displayID.flatMap { SpaceHelper.getCurrentSpaceID(for: $0) }
+    }
 
-        guard let sourceSpaceID else {
-            return unfilteredMoveWindowSpaces
+    var sourceSpaceIDForMoveWindowSelection: String? {
+        if let stagingWindow {
+            return stagingWindow.space.id
         }
-        return unfilteredMoveWindowSpaces.filter { $0.id != sourceSpaceID }
+        guard activeCommand?.type == .moveWindow else { return nil }
+        return activeWindowMoveSourceSpaceID
+    }
+
+    func isNonActionableMoveSourceSpace(_ space: SpaceGroup) -> Bool {
+        showSourceSpaceInMoveWindowToSubmenu && sourceSpaceIDForMoveWindowSelection == space.id
+    }
+
+    var unfilteredActiveWindowMoveSpaces: [SpaceGroup] {
+        let spaces = unfilteredMoveWindowSpaces
+        guard !showSourceSpaceInMoveWindowToSubmenu,
+              let sourceSpaceID = activeWindowMoveSourceSpaceID else {
+            return spaces
+        }
+
+        return spaces.filter { $0.id != sourceSpaceID }
     }
 
     func filterSpaceGroups(_ spaces: [SpaceGroup], query: String) -> [SpaceGroup] {

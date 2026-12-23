@@ -36,6 +36,7 @@ extension LauncherViewModel {
                 let spaces = isSpaceMenuOpen ? spaceMenuSpaces : filteredMoveWindowSpaces
                 guard index >= 0 && index < spaces.count else { return }
                 let space = spaces[index]
+                guard !isNonActionableMoveSourceSpace(space) else { return }
                 completeStagedWindowMove(staging, to: space)
                 return
             }
@@ -49,7 +50,9 @@ extension LauncherViewModel {
             case .moveWindow:
                 let spaces = isSpaceMenuOpen ? spaceMenuSpaces : filteredActiveWindowMoveSpaces
                 guard index >= 0 && index < spaces.count else { return }
-                executeMoveWindow(spaces[index])
+                let space = spaces[index]
+                guard !isNonActionableMoveSourceSpace(space) else { return }
+                executeMoveWindow(space)
                 
             case .listWindows:
                 guard let window = selectedWindowForListWindows else { return }

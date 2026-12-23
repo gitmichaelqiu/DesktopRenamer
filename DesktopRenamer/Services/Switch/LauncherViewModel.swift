@@ -76,6 +76,7 @@ struct LauncherSpaceMenuReturnState {
     @AppStorage("com.michaelqiu.desktoprenamer.automaticallyRankCommands") var automaticallyRankCommands: Bool = true
     @AppStorage("com.michaelqiu.desktoprenamer.launcherManualCommandOrder") var launcherManualCommandOrder: String = ""
     @AppStorage("com.michaelqiu.desktoprenamer.showWindowsWhenLauncherOpens") var showWindowsWhenLauncherOpens: Bool = false
+    @AppStorage("com.michaelqiu.desktoprenamer.showSourceSpaceInMoveWindowToSubmenu") var showSourceSpaceInMoveWindowToSubmenu: Bool = false
 
     var manualCommandOrder: [String] {
         if launcherManualCommandOrder.isEmpty {
