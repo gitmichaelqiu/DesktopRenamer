@@ -1862,16 +1862,6 @@
         }
       }
     },
-    "Show the current Space to keep destination numbers aligned. Selecting it does nothing." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示当前空间以使目标编号保持对应。选择当前空间不会执行任何操作。"
-          }
-        }
-      }
-    },
     "Information" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5691,16 +5681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欢迎使用"
-          }
-        }
-      }
-    },
-    "When a DesktopRenamer window action temporarily switches spaces, restore each display to its previous space. This does not affect Option-drag movement or regular space switching." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当 DesktopRenamer 的窗口操作临时切换桌面时，将每台显示器恢复到之前所在的桌面。此设置不影响按住 Option 键拖动窗口或常规桌面切换。"
           }
         }
       }
