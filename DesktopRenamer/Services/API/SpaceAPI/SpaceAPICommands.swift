@@ -34,6 +34,39 @@ extension SpaceAPI {
             }
             manager.switchToSpace(space, forceInstant: true)
             return ""
+        case "closeSpace":
+            guard let requestedSpaceID = arguments["spaceID"],
+                  let spaceID = managedSpaceID(forSpaceIdentifier: requestedSpaceID, manager: manager),
+                  let space = manager.spaceNameDict.first(where: { $0.id == spaceID }),
+                  let managedSpaceID = UInt64(space.id) else {
+                throw SpaceAPIError.invalidArgument("Invalid space ID.")
+            }
+            guard !manager.pendingProgrammaticSpaceSwitches.values.contains(where: {
+                $0.spaceID == space.id
+            }) else {
+                throw SpaceAPIError.operationFailed(
+                    "Wait for the Space switch to finish before closing this Space."
+                )
+            }
+            guard !manager.movedWindowsOriginalSpaces.values.contains(where: {
+                $0.originalSpaceUUID == space.id || $0.currentSpaceUUID == space.id
+            }) else {
+                throw SpaceAPIError.operationFailed(
+                    "Restore moved windows before closing this Space."
+                )
+            }
+            do {
+                try await SpaceRemovalService.shared.closeSpace(managedSpaceID: managedSpaceID)
+            } catch let failure as SpaceRemovalService.Failure {
+                if failure == .spaceNotFound {
+                    throw SpaceAPIError.invalidArgument("Invalid space ID.")
+                }
+                throw SpaceAPIError.operationFailed(failure.localizedDescription)
+            }
+            manager.lockedSpaceIDs.remove(space.id)
+            UserDefaults.standard.set(Array(manager.lockedSpaceIDs), forKey: SpaceManager.lockedSpaceIDsKey)
+            manager.refreshSpaceState(afterConfirmedRemoval: space.id)
+            return ""
         case "toggleLockSpace":
             guard let requestedSpaceID = arguments["spaceID"],
                   let spaceID = managedSpaceID(forSpaceIdentifier: requestedSpaceID, manager: manager),
