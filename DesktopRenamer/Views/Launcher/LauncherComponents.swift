@@ -66,6 +66,10 @@ enum LauncherLayout {
     static let commandNumberIndicatorWidth: CGFloat = 18
     static let commandNumberIndicatorHeight: CGFloat = 18
     static let commandNumberIndicatorTrailingGap: CGFloat = 4
+
+    static func commandNumberIndicatorWidth(for number: Int) -> CGFloat {
+        max(commandNumberIndicatorWidth, CGFloat(String(number).count) * 7.5 + 8)
+    }
 }
 
 /// Shared typography for the launcher surface, following Raycast's title/trailing-label hierarchy.
@@ -256,6 +260,7 @@ struct KeycapView: View {
 /// A compact Raycast-style command number that floats over the row's trailing content.
 struct LauncherCommandNumberIndicator: View {
     let number: Int
+    var representsSpaceNumber: Bool = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var colors: ThemeColors {
@@ -280,11 +285,15 @@ struct LauncherCommandNumberIndicator: View {
                 .foregroundStyle(colors.textPrimary)
         }
         .frame(
-            width: LauncherLayout.commandNumberIndicatorWidth,
+            width: LauncherLayout.commandNumberIndicatorWidth(for: number),
             height: LauncherLayout.commandNumberIndicatorHeight
         )
         .compositingGroup()
-        .accessibilityLabel(Text("Command \(number)"))
+        .accessibilityLabel(
+            representsSpaceNumber
+                ? Text(String(format: String(localized: "Space %lld"), number))
+                : Text("Command \(number)")
+        )
     }
 }
 
@@ -293,12 +302,16 @@ struct LauncherCommandNumberOverlay: ViewModifier {
     let number: Int?
     let trailingPadding: CGFloat
     let indicatorOpacity: Double
+    let representsSpaceNumber: Bool
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .trailing) {
                 if let number {
-                    LauncherCommandNumberIndicator(number: number)
+                    LauncherCommandNumberIndicator(
+                        number: number,
+                        representsSpaceNumber: representsSpaceNumber
+                    )
                         .padding(.trailing, trailingPadding)
                         .opacity(indicatorOpacity)
                         .allowsHitTesting(false)
@@ -311,13 +324,15 @@ extension View {
     func launcherCommandNumberOverlay(
         _ number: Int?,
         trailingPadding: CGFloat = LauncherLayout.rowHorizontalPadding,
-        indicatorOpacity: Double = 1
+        indicatorOpacity: Double = 1,
+        representsSpaceNumber: Bool = false
     ) -> some View {
         modifier(
             LauncherCommandNumberOverlay(
                 number: number,
                 trailingPadding: trailingPadding,
-                indicatorOpacity: indicatorOpacity
+                indicatorOpacity: indicatorOpacity,
+                representsSpaceNumber: representsSpaceNumber
             )
         )
     }
@@ -746,6 +761,7 @@ struct LauncherSubmenuPanel<Content: View>: View {
 struct LauncherSubmenuRow<Content: View>: View {
     let isSelected: Bool
     let commandNumber: Int?
+    let commandNumberRepresentsSpace: Bool
     let ignoresHover: Bool
     let contentOpacity: Double
     let action: () -> Void
@@ -756,6 +772,7 @@ struct LauncherSubmenuRow<Content: View>: View {
     init(
         isSelected: Bool,
         commandNumber: Int? = nil,
+        commandNumberRepresentsSpace: Bool = false,
         ignoresHover: Bool = false,
         contentOpacity: Double = 1,
         action: @escaping () -> Void,
@@ -763,6 +780,7 @@ struct LauncherSubmenuRow<Content: View>: View {
     ) {
         self.isSelected = isSelected
         self.commandNumber = commandNumber
+        self.commandNumberRepresentsSpace = commandNumberRepresentsSpace
         self.ignoresHover = ignoresHover
         self.contentOpacity = contentOpacity
         self.action = action
@@ -787,7 +805,8 @@ struct LauncherSubmenuRow<Content: View>: View {
         .launcherCommandNumberOverlay(
             commandNumber,
             trailingPadding: LauncherLayout.submenuRowHorizontalPadding,
-            indicatorOpacity: contentOpacity
+            indicatorOpacity: contentOpacity,
+            representsSpaceNumber: commandNumberRepresentsSpace
         )
         .onHover {
             isHovered = $0

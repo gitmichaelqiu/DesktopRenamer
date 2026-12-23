@@ -612,6 +612,9 @@ struct ListAreaView: View {
                                                 let space = row.space
                                                 let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == i
                                                 let isCurrent = currentSpaceIDsByDisplay[space.displayID] == space.id
+                                                let showsSpaceNumberBadge = viewModel.showSourceSpaceInMoveWindowToSubmenu &&
+                                                    viewModel.activeCommand?.type == .moveWindow &&
+                                                    viewModel.shouldShowCommandNumbersInMainList
                                                 ZStack {
                                                     LauncherRightClickContainer(onRightClick: {
                                                         viewModel.selectedRowIndex = i
@@ -624,7 +627,12 @@ struct ListAreaView: View {
                                                             isCurrent: isCurrent,
                                                             isSourceSpace: viewModel.isNonActionableMoveSourceSpace(space),
                                                             showDisplayName: false,
-                                                            shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
+                                                            shortcutNumber: !showsSpaceNumberBadge &&
+                                                                viewModel.shouldShowCommandNumbersInMainList && i < 9
+                                                                    ? i + 1
+                                                                    : nil,
+                                                            spaceNumberBadge: showsSpaceNumberBadge ? space.num : nil,
+                                                            commandShortcutNumber: showsSpaceNumberBadge && i < 9 ? i + 1 : nil,
                                                             ignoresHover: viewModel.shouldIgnoreMainListHover
                                                         )
                                                             .contentShape(Rectangle())

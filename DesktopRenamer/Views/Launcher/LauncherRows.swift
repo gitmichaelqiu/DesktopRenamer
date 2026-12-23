@@ -108,12 +108,28 @@ struct SpaceRowView: View {
     var isSourceSpace: Bool = false
     var showDisplayName: Bool = true
     var shortcutNumber: Int? = nil
+    var spaceNumberBadge: Int? = nil
+    var commandShortcutNumber: Int? = nil
     var ignoresHover: Bool = false
     @Environment(\.colorScheme) var colorScheme
     @State private var isHovered = false
     
     var colors: ThemeColors {
         ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    private var numberBadge: Int? {
+        spaceNumberBadge ?? shortcutNumber
+    }
+
+    private var numberBadgeWidth: CGFloat {
+        guard let numberBadge else { return 0 }
+        return LauncherLayout.commandNumberIndicatorWidth(for: numberBadge)
+    }
+
+    private var showsSeparateCommandShortcut: Bool {
+        guard let spaceNumberBadge, let commandShortcutNumber else { return false }
+        return spaceNumberBadge != commandShortcutNumber
     }
     
     var body: some View {
@@ -141,23 +157,47 @@ struct SpaceRowView: View {
             }
             .layoutPriority(1)
 
-            if space.isFullscreen {
-                LauncherTrailingLabel(
-                    showDisplayName
-                        ? String(format: String(localized: "%@ · Fullscreen"), space.displayName)
-                        : String(localized: "Fullscreen"),
-                    color: isSelected ? colors.textSecondary : colors.textTertiary
-                )
-            } else {
-                LauncherTrailingLabel(
-                    showDisplayName
-                        ? String(format: String(localized: "%@ · Space %lld"), space.displayName, space.num)
-                        : String(format: String(localized: "Space %lld"), space.num),
-                    color: isSelected ? colors.textSecondary : colors.textTertiary
-                )
+            if spaceNumberBadge != nil {
+                Spacer(minLength: 0)
             }
 
-            Spacer()
+            Group {
+                if space.isFullscreen {
+                    LauncherTrailingLabel(
+                        showDisplayName
+                            ? String(format: String(localized: "%@ · Fullscreen"), space.displayName)
+                            : String(localized: "Fullscreen"),
+                        color: isSelected ? colors.textSecondary : colors.textTertiary
+                    )
+                } else {
+                    LauncherTrailingLabel(
+                        showDisplayName
+                            ? String(format: String(localized: "%@ · Space %lld"), space.displayName, space.num)
+                            : String(format: String(localized: "Space %lld"), space.num),
+                        color: isSelected ? colors.textSecondary : colors.textTertiary
+                    )
+                }
+            }
+            .padding(
+                .trailing,
+                numberBadge == nil
+                    ? 0
+                    : showsSeparateCommandShortcut
+                        ? LauncherLayout.commandNumberIndicatorTrailingGap
+                        : numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
+            )
+
+            if let commandShortcutNumber, showsSeparateCommandShortcut {
+                KeycapView(text: "⌘\(commandShortcutNumber)", isSelected: isSelected)
+                    .padding(
+                        .trailing,
+                        numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
+                    )
+            }
+
+            if spaceNumberBadge == nil {
+                Spacer()
+            }
 
         }
         .opacity(isSourceSpace ? 0.55 : 1)
@@ -165,8 +205,9 @@ struct SpaceRowView: View {
         .padding(.vertical, LauncherLayout.rowVerticalPadding)
         .launcherRowSurface(isSelected: isSelected, isHovered: isHovered && !ignoresHover)
         .launcherCommandNumberOverlay(
-            shortcutNumber,
-            indicatorOpacity: isSourceSpace ? 0.55 : 1
+            numberBadge,
+            indicatorOpacity: isSourceSpace ? 0.55 : 1,
+            representsSpaceNumber: spaceNumberBadge != nil
         )
         .onHover { hovering in
             isHovered = hovering

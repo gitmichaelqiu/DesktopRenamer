@@ -819,6 +819,9 @@ struct LauncherSpaceMenuView: View {
                                         ForEach(section.rows) { row in
                                             let space = row.space
                                             let index = row.index
+                                            let showsSpaceNumberBadge = viewModel.showSourceSpaceInMoveWindowToSubmenu &&
+                                                (isTargetSpaceSelection || viewModel.activeCommand?.type == .moveWindow) &&
+                                                viewModel.shouldShowCommandNumbersInSubmenu
                                             LauncherSpaceMenuRow(
                                                 space: space,
                                                 isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
@@ -827,6 +830,7 @@ struct LauncherSpaceMenuView: View {
                                                 isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
                                                 shortcutNumber: index + 1,
                                                 showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
+                                                spaceNumberBadge: showsSpaceNumberBadge ? space.num : nil,
                                                 showDisplayName: false,
                                                 colors: colors,
                                                 ignoresHover: viewModel.isKeyboardSelection,
@@ -955,10 +959,25 @@ private struct LauncherSpaceMenuRow: View {
     let isCurrent: Bool
     let shortcutNumber: Int
     let showShortcut: Bool
+    let spaceNumberBadge: Int?
     let showDisplayName: Bool
     let colors: ThemeColors
     let ignoresHover: Bool
     let action: () -> Void
+
+    private var numberBadge: Int? {
+        spaceNumberBadge ?? (showShortcut ? shortcutNumber : nil)
+    }
+
+    private var numberBadgeWidth: CGFloat {
+        guard let numberBadge else { return 0 }
+        return LauncherLayout.commandNumberIndicatorWidth(for: numberBadge)
+    }
+
+    private var showsSeparateCommandShortcut: Bool {
+        guard let spaceNumberBadge, showShortcut else { return false }
+        return spaceNumberBadge != shortcutNumber
+    }
 
     private var metadata: String {
         if space.isFullscreen {
@@ -975,7 +994,8 @@ private struct LauncherSpaceMenuRow: View {
     var body: some View {
         LauncherSubmenuRow(
             isSelected: isSelected,
-            commandNumber: showShortcut ? shortcutNumber : nil,
+            commandNumber: numberBadge,
+            commandNumberRepresentsSpace: spaceNumberBadge != nil,
             ignoresHover: ignoresHover,
             contentOpacity: isSourceSpace ? 0.55 : 1,
             action: action
@@ -1013,11 +1033,20 @@ private struct LauncherSpaceMenuRow: View {
                 )
                 .padding(
                     .trailing,
-                    showShortcut
-                        ? LauncherLayout.commandNumberIndicatorWidth
-                            + LauncherLayout.commandNumberIndicatorTrailingGap
-                        : 0
+                    numberBadge == nil
+                        ? 0
+                        : showsSeparateCommandShortcut
+                            ? LauncherLayout.submenuRowContentSpacing
+                            : numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
                 )
+
+                if showsSeparateCommandShortcut {
+                    KeycapView(text: "⌘\(shortcutNumber)", isSelected: isSelected)
+                        .padding(
+                            .trailing,
+                            numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
+                        )
+                }
             }
         }
     }
