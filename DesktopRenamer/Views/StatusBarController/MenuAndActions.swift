@@ -308,6 +308,39 @@ extension StatusBarController {
         simulatedDisplayItem.state = LauncherDisplaySimulation.isEnabled ? .on : .off
         debugHUDMenu.addItem(simulatedDisplayItem)
         debugHUDMenu.addItem(NSMenuItem.separator())
+        let closeSpaceItem = NSMenuItem(title: "Close Space", action: nil, keyEquivalent: "")
+        let closeSpaceMenu = NSMenu()
+        let debugSpaces = spaceManager.spaceNameDict.sorted {
+            if $0.displayID != $1.displayID {
+                return $0.displayID.localizedStandardCompare($1.displayID) == .orderedAscending
+            }
+            return $0.num < $1.num
+        }
+        if debugSpaces.isEmpty {
+            let emptyItem = NSMenuItem(title: "No Spaces available", action: nil, keyEquivalent: "")
+            emptyItem.isEnabled = false
+            closeSpaceMenu.addItem(emptyItem)
+        } else {
+            for space in debugSpaces {
+                let normalizedSpaceDisplayID = normalizedDisplayIDForMenu(space.displayID)
+                let displayName = NSScreen.screens.first(where: {
+                    self.displayID(for: $0)?.caseInsensitiveCompare(normalizedSpaceDisplayID) == .orderedSame
+                })?.localizedName ?? space.displayID
+                let location = space.isFullscreen ? "Fullscreen" : "Desktop \(space.num)"
+                let title = "\(spaceManager.getSpaceName(space.id)) — \(displayName) · \(location)"
+                let item = NSMenuItem(
+                    title: title,
+                    action: #selector(closeSpaceFromDebugMenu(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = self
+                item.representedObject = space.id
+                closeSpaceMenu.addItem(item)
+            }
+        }
+        closeSpaceItem.submenu = closeSpaceMenu
+        debugHUDMenu.addItem(closeSpaceItem)
+        debugHUDMenu.addItem(NSMenuItem.separator())
         let previewItem = NSMenuItem(title: "Show HUD preview", action: #selector(showHUDPreview), keyEquivalent: "")
         previewItem.target = self
         debugHUDMenu.addItem(previewItem)
@@ -437,6 +470,36 @@ extension StatusBarController {
         let isEnabled = !LauncherDisplaySimulation.isEnabled
         LauncherWindowController.shared.viewModel.setSimulatedExternalDisplayEnabled(isEnabled)
         sender.state = isEnabled ? .on : .off
+    }
+
+    @objc private func closeSpaceFromDebugMenu(_ sender: NSMenuItem) {
+        guard let spaceID = sender.representedObject as? String else { return }
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let spaceAPI = self.spaceManager.spaceAPI else {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "Could not close Space"
+                alert.informativeText = "SpaceAPI is unavailable."
+                alert.addButton(withTitle: "OK")
+                alert.runModal()
+                return
+            }
+
+            do {
+                // Use the shared command path so debug attempts exercise the same guards and cleanup.
+                _ = try await spaceAPI.executeCommand("closeSpace", arguments: ["spaceID": spaceID])
+                HUDWindowController.shared.show(message: String(localized: "Space closed."), style: .success)
+            } catch {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "Could not close Space"
+                alert.informativeText = error.localizedDescription
+                alert.addButton(withTitle: "OK")
+                alert.runModal()
+            }
+        }
     }
     #endif
     
