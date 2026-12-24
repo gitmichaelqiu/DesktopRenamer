@@ -668,7 +668,7 @@ extension LauncherViewModel {
                     level: "warning",
                     "Could not close Space \(space.id): \(error.localizedDescription)"
                 )
-                self.closeSpaceError = String(localized: "Menu.CloseSpaceFailed")
+                self.closeSpaceError = SpaceCloseCoordinator.failureMessage(for: error)
             }
         }
     }

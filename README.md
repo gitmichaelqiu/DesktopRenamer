@@ -129,6 +129,12 @@ desktop. The last desktop on a display and fullscreen Spaces cannot be closed
 this way. Restore moved windows before closing a Space that contains them.
 Accessibility permission is required.
 
+If closing fails, the confirmation shows the reason. When DesktopRenamer has
+switched away from the Space, it attempts to return to it if it still exists
+and the display remains on the adjacent Space. If removal is unconfirmed,
+check Mission Control before trying again. Bug reports include recent close
+diagnostics.
+
 ## Launcher display order
 
 In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.

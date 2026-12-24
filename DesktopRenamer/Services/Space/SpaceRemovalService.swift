@@ -21,23 +21,23 @@ final class SpaceRemovalService {
         var errorDescription: String? {
             switch self {
             case .operationInProgress:
-                return "Another Space operation is already in progress."
+                return String(localized: "CloseSpace.Reason.OperationInProgress")
             case .snapshotUnavailable:
-                return "Could not read the current Mission Control Spaces."
+                return String(localized: "CloseSpace.Reason.SnapshotUnavailable")
             case .spaceNotFound:
-                return "The requested Space no longer exists."
+                return String(localized: "CloseSpace.Reason.SpaceNotFound")
             case .fullscreenSpace:
-                return "Fullscreen Spaces cannot be closed as desktops."
+                return String(localized: "CloseSpace.Reason.Fullscreen")
             case .activeSpace:
-                return "Switch to another Space before closing this one."
+                return String(localized: "CloseSpace.Reason.Active")
             case .lastDesktop:
-                return "The last desktop on a display cannot be closed."
+                return String(localized: "CloseSpace.Reason.LastDesktop")
             case .accessibilityRequired:
-                return "Accessibility permission is required to close a Space."
+                return String(localized: "CloseSpace.Reason.Accessibility")
             case .controlsUnavailable:
-                return "Mission Control's Space controls are unavailable."
+                return String(localized: "CloseSpace.Reason.ControlsUnavailable")
             case .removalUnconfirmed:
-                return "Mission Control did not confirm that the Space was closed."
+                return String(localized: "CloseSpace.Reason.RemovalUnconfirmed")
             }
         }
     }
@@ -103,6 +103,12 @@ final class SpaceRemovalService {
     private var operationInFlight = false
 
     private init() {}
+
+    /// Recheck the live layout before navigating back after a failed close.
+    func canRestoreSpace(_ spaceID: UInt64, on displayID: String, whileCurrentIs currentID: UInt64) -> Bool {
+        guard let target = snapshot()?.target(for: spaceID) else { return false }
+        return target.isDesktop && target.displayID == displayID && target.currentSpaceID == currentID
+    }
 
     /// Closes a non-active regular desktop and waits until WindowServer no longer reports it.
     func closeSpace(managedSpaceID: UInt64) async throws {

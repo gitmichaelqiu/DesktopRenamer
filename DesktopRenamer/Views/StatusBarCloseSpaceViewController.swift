@@ -125,13 +125,13 @@ final class CloseSpaceViewController: NSViewController {
                     level: "warning",
                     "Could not close Space \(space.id): \(error.localizedDescription)"
                 )
-                showFailure()
+                showFailure(SpaceCloseCoordinator.failureMessage(for: error))
             }
         }
     }
 
-    private func showFailure() {
-        errorLabel.stringValue = NSLocalizedString("Menu.CloseSpaceFailed", comment: "")
+    private func showFailure(_ message: String = String(localized: "Menu.CloseSpaceFailed")) {
+        errorLabel.stringValue = message
         errorLabel.isHidden = false
         resizeToContent()
     }
