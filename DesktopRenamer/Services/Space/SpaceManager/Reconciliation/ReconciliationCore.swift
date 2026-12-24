@@ -9,8 +9,7 @@ extension SpaceManager {
         ncCount: Int,
         displayID: String,
         source: String,
-        bypassMonitorCoalescing: Bool = false,
-        confirmedRemovedSpaceID: String? = nil
+        bypassMonitorCoalescing: Bool = false
     ) {
         DiagnosticEventLog.shared.record(subsystem: "SpaceManager", level: "info", "handleSpaceChange(display=\(displayID), source=\(source))")
         if SpaceHelper.isDragging {
@@ -25,8 +24,7 @@ extension SpaceManager {
                     ncCount: ncCount,
                     displayID: displayID,
                     source: source,
-                    bypassMonitorCoalescing: bypassMonitorCoalescing,
-                    confirmedRemovedSpaceID: confirmedRemovedSpaceID
+                    bypassMonitorCoalescing: bypassMonitorCoalescing
                 )
             }
             return
@@ -332,15 +330,13 @@ extension SpaceManager {
             let isPartialList = !self.spaceNameDict.isEmpty && newSpaceList.count < self.spaceNameDict.count
             let previousSpaceIDs = Set(self.spaceNameDict.map(\.id))
             let observedSpaceIDs = Set(newSpaceList.map(\.id))
-            let confirmsSingleSpaceRemoval = confirmedRemovedSpaceID.map { removedID in
-                previousSpaceIDs.contains(removedID)
-                    && !observedSpaceIDs.contains(removedID)
-                    && previousSpaceIDs.subtracting(observedSpaceIDs) == [removedID]
-                    && observedSpaceIDs.subtracting(previousSpaceIDs).isEmpty
-            } ?? false
+            let missingSpaceIDs = previousSpaceIDs.subtracting(observedSpaceIDs)
+            let confirmsSpaceRemovals = !missingSpaceIDs.isEmpty
+                && missingSpaceIDs.isSubset(of: confirmedRemovedSpaceIDs)
+                && observedSpaceIDs.subtracting(previousSpaceIDs).isEmpty
             if isPartialList
                 && (self.isInWakeCoolingPeriod || newSpaceList.count <= 1)
-                && !confirmsSingleSpaceRemoval {
+                && !confirmsSpaceRemovals {
                 print("SpaceManager: Rejecting partial space list (\(newSpaceList.count) vs cached \(self.spaceNameDict.count)). Skipping update.")
                 DiagnosticEventLog.shared.record(subsystem: "SpaceManager", level: "warning", "Rejected partial space list: new=\(newSpaceList.count), cached=\(self.spaceNameDict.count), source=\(source), wakeCooling=\(self.isInWakeCoolingPeriod)")
                 if !cgsState.currentUUID.isEmpty {
@@ -383,6 +379,7 @@ extension SpaceManager {
             if spaceListChanged {
                 self.spaceNameDict = newSpaceList
             }
+            confirmedRemovedSpaceIDs.formIntersection(observedSpaceIDs)
 
             if spaceListChanged || completesBootNameMigration {
                 // Refresh missing index entries only. CGS can briefly report a

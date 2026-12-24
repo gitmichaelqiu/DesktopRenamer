@@ -31,6 +31,7 @@ class SpaceManager: ObservableObject {
     @Published var currentSpaceByDisplay: [String: String] = [:]
     
     @Published var spaceNameDict: [DesktopSpace] = []
+    var confirmedRemovedSpaceIDs = Set<String>()
     
     // Convenience views for the current display
     var currentDisplaySpaces: [DesktopSpace] {

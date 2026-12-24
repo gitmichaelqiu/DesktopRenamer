@@ -172,6 +172,9 @@ extension SpaceManager {
     }
     
     func refreshSpaceState(afterConfirmedRemoval removedSpaceID: String? = nil) {
+        if let removedSpaceID {
+            confirmedRemovedSpaceIDs.insert(removedSpaceID)
+        }
         guard !isSystemSleeping else { return }
         SpaceHelper.getRawSpaceUUID { [weak self] rawUUID, isDesktop, ncCnt, displayID in
             guard let self else { return }
@@ -180,8 +183,7 @@ extension SpaceManager {
                 isDesktop: isDesktop,
                 ncCount: ncCnt,
                 displayID: displayID,
-                source: removedSpaceID == nil ? "Refresh" : "SpaceRemoval",
-                confirmedRemovedSpaceID: removedSpaceID
+                source: removedSpaceID == nil ? "Refresh" : "SpaceRemoval"
             )
         }
     }
