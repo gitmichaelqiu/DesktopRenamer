@@ -5,6 +5,7 @@ private enum LauncherSubmenu {
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
     case launcherOptions
     case renameSpace(space: SpaceGroup)
+    case closeSpace(space: SpaceGroup)
     case createSpaceName(display: SpaceCreationDisplay)
     case createSpaceDisplays
     case spaces(
@@ -32,6 +33,9 @@ struct LauncherSubmenuOverlay: View {
     @State private var presentationGeneration = 0
 
     private var requestedSubmenu: LauncherSubmenu? {
+        if let closeSpaceConfirmationTarget = viewModel.closeSpaceConfirmationTarget {
+            return .closeSpace(space: closeSpaceConfirmationTarget)
+        }
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
         }
@@ -70,6 +74,9 @@ struct LauncherSubmenuOverlay: View {
     }
 
     private var requestedSubmenuKey: String {
+        if let closeSpaceConfirmationTarget = viewModel.closeSpaceConfirmationTarget {
+            return "close-space-\(closeSpaceConfirmationTarget.id)"
+        }
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
         }
@@ -159,6 +166,8 @@ struct LauncherSubmenuOverlay: View {
             }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
+        case .closeSpace(let space):
+            LauncherCloseSpaceConfirmationMenuView(viewModel: viewModel, space: space)
         case .createSpaceName(let display):
             LauncherCreateSpaceNameMenuView(viewModel: viewModel, display: display)
         case .createSpaceDisplays:
@@ -239,6 +248,67 @@ struct LauncherSubmenuOverlay: View {
                 isPresented = true
             }
             viewModel.requestSubmenuFieldFocus()
+        }
+    }
+}
+
+private struct LauncherCloseSpaceConfirmationMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    let space: SpaceGroup
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
+                        LauncherIconSlot(
+                            systemName: "xmark.rectangle",
+                            tint: colors.textPrimary,
+                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
+                            slot: LauncherLayout.submenuHeaderIconSlot
+                        )
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(localized: "Menu.CloseSpaceConfirmation"))
+                                .font(LauncherTypography.submenuHeader)
+                                .foregroundStyle(colors.textSecondary)
+                            Text(space.name)
+                                .font(LauncherTypography.rowTitle)
+                                .foregroundStyle(colors.textPrimary)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+
+                if let closeSpaceError = viewModel.closeSpaceError {
+                    Text(closeSpaceError)
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+                }
+
+                ForEach(Array(viewModel.commandKActions.enumerated()), id: \.offset) { index, action in
+                    CommandKActionRowView(
+                        action: action,
+                        isSelected: viewModel.commandKSelectedIndex == index,
+                        idx: index,
+                        shortcutNumber: nil,
+                        colors: colors,
+                        viewModel: viewModel
+                    )
+                }
+            }
         }
     }
 }
@@ -1114,6 +1184,8 @@ struct CommandKActionRowView: View {
         switch action {
         case .moveWindow: return "arrow.right"
         case .moveWindowTo: return "arrow.right.square"
+        case .confirmCloseSpace: return "xmark"
+        case .cancelCloseSpace: return "arrow.uturn.backward"
         case .window(let action):
             switch action {
             case .close: return "xmark"
@@ -1137,6 +1209,8 @@ struct CommandKActionRowView: View {
                 return "arrow.uturn.backward"
             case .rename:
                 return "pencil"
+            case .close:
+                return "xmark.rectangle"
             case .createSpace:
                 return "plus.rectangle"
             case .moveLeft:

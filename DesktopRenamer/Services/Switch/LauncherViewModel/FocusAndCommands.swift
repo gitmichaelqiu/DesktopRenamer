@@ -82,6 +82,8 @@ extension LauncherViewModel {
         if renameTargetSpace != nil {
             dismissRenameSubmenu()
             restoreCommandKMenuIfNeeded()
+        } else if closeSpaceConfirmationTarget != nil {
+            cancelCloseSpaceConfirmation()
         } else if isSpaceCreationNameMenuOpen {
             isSpaceCreationNameMenuOpen = false
             if spaceCreationDisplayTargets.count > 1 {
@@ -189,6 +191,8 @@ extension LauncherViewModel {
         commandKMenuReturnState = nil
 
         renameTargetSpace = nil
+        closeSpaceConfirmationTarget = nil
+        closeSpaceError = nil
         isSpaceCreationDisplayMenuOpen = false
         isSpaceCreationNameMenuOpen = false
         spaceCreationDisplayTargets = []
@@ -428,6 +432,9 @@ extension LauncherViewModel {
         stagingWindow = nil
         commandKTargetWindow = nil
         commandKTargetSpace = nil
+        closeSpaceConfirmationTarget = nil
+        closeSpaceError = nil
+        isClosingSpace = false
         renameTargetSpace = nil
         isSpaceCreationDisplayMenuOpen = false
         isSpaceCreationNameMenuOpen = false
@@ -468,6 +475,9 @@ extension LauncherViewModel {
         isExecutingRestoreToImmediately = false
         commandKTargetWindow = nil
         commandKTargetSpace = nil
+        closeSpaceConfirmationTarget = nil
+        closeSpaceError = nil
+        isClosingSpace = false
         renameTargetSpace = nil
         isSpaceCreationDisplayMenuOpen = false
         isSpaceCreationNameMenuOpen = false

@@ -838,6 +838,22 @@
         }
       }
     },
+    "Close Space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭桌面"
+          }
+        }
+      }
+    },
     "Closed %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2186,6 +2202,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "媒体套件"
+          }
+        }
+      }
+    },
+    "Menu.ChooseSpaceToClose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Space to close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要关闭的桌面"
+          }
+        }
+      }
+    },
+    "Menu.CloseSpace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Space…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭桌面…"
+          }
+        }
+      }
+    },
+    "Menu.CloseSpaceConfirmation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you want to close this space?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要关闭此桌面吗？"
+          }
+        }
+      }
+    },
+    "Menu.CloseSpaceFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space could not be closed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法关闭此桌面。"
           }
         }
       }
@@ -4730,6 +4814,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面排列"
+          }
+        }
+      }
+    },
+    "Space closed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space closed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面已关闭。"
           }
         }
       }

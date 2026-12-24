@@ -324,6 +324,9 @@ struct LauncherSpaceMenuReturnState {
             }
         }
     }
+    @Published var closeSpaceConfirmationTarget: SpaceGroup?
+    @Published var closeSpaceError: String?
+    @Published var isClosingSpace = false
     @Published var renameTargetSpace: SpaceGroup? = nil
     @Published var isSpaceMenuOpen: Bool = false
     @Published var isSpaceCreationDisplayMenuOpen: Bool = false
@@ -345,7 +348,7 @@ struct LauncherSpaceMenuReturnState {
     @Published var isExecutingRestoreToImmediately: Bool = false
 
     var isCommandKPanelOpen: Bool {
-        commandKTargetWindow != nil || commandKTargetSpace != nil
+        commandKTargetWindow != nil || commandKTargetSpace != nil || closeSpaceConfirmationTarget != nil
     }
 
     var isSubmenuOpen: Bool {
@@ -389,7 +392,7 @@ struct LauncherSpaceMenuReturnState {
     }
 
     var isLauncherBusy: Bool {
-        isRearrangingSpace || isExecutingBatchMove || isExecutingAction || isCreatingSpace
+        isRearrangingSpace || isExecutingBatchMove || isExecutingAction || isCreatingSpace || isClosingSpace
     }
 
     var shouldShowCommandNumbersInMainList: Bool {
