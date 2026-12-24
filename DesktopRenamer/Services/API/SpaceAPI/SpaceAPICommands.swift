@@ -38,25 +38,11 @@ extension SpaceAPI {
             guard let requestedSpaceID = arguments["spaceID"],
                   let spaceID = managedSpaceID(forSpaceIdentifier: requestedSpaceID, manager: manager),
                   let space = manager.spaceNameDict.first(where: { $0.id == spaceID }),
-                  let managedSpaceID = UInt64(space.id) else {
+                  UInt64(space.id) != nil else {
                 throw SpaceAPIError.invalidArgument("Invalid space ID.")
             }
-            guard !manager.pendingProgrammaticSpaceSwitches.values.contains(where: {
-                $0.spaceID == space.id
-            }) else {
-                throw SpaceAPIError.operationFailed(
-                    "Wait for the Space switch to finish before closing this Space."
-                )
-            }
-            guard !manager.movedWindowsOriginalSpaces.values.contains(where: {
-                $0.originalSpaceUUID == space.id || $0.currentSpaceUUID == space.id
-            }) else {
-                throw SpaceAPIError.operationFailed(
-                    "Restore moved windows before closing this Space."
-                )
-            }
             do {
-                try await SpaceRemovalService.shared.closeSpace(managedSpaceID: managedSpaceID)
+                try await SpaceCloseCoordinator.shared.close(space, manager: manager)
             } catch let failure as SpaceRemovalService.Failure {
                 if failure == .spaceNotFound {
                     throw SpaceAPIError.invalidArgument("Invalid space ID.")

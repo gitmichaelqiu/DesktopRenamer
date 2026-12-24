@@ -171,15 +171,8 @@ extension LauncherViewModel {
 
     private func canCloseSpace(_ space: SpaceGroup) -> Bool {
         guard let manager = AppDelegate.shared.spaceManager else { return false }
-        let regularSpaces = manager.spaceNameDict.filter {
-            $0.displayID == space.displayID && !$0.isFullscreen
-        }
-        guard regularSpaces.count > 1 else { return false }
-
-        let activeSpaceID = manager.currentSpaceByDisplay[space.displayID]
-            ?? (space.displayID == manager.currentDisplayID ? manager.currentSpaceUUID : nil)
-        guard let activeSpaceID else { return false }
-        return activeSpaceID != space.id
+        guard let target = manager.spaceNameDict.first(where: { $0.id == space.id }) else { return false }
+        return SpaceCloseNavigationPlan.adjacentSpace(to: target, in: manager.spaceNameDict) != nil
     }
 
     func filterCommandKActions(_ actions: [LauncherCommandKAction], query: String) -> [LauncherCommandKAction] {

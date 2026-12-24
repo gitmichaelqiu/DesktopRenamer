@@ -205,7 +205,7 @@ extension StatusBarController {
         closeSpace.keyEquivalentModifierMask = [.command, .shift]
         closeSpace.target = self
         closeSpace.image = NSImage(systemSymbolName: "xmark.rectangle", accessibilityDescription: nil)
-        closeSpace.isEnabled = spaceManager.spaceAPI != nil && !closableSpaces(onMenuDisplayID: displayID).isEmpty
+        closeSpace.isEnabled = spaceManager.spaceAPI != nil && closableCurrentSpace(onMenuDisplayID: displayID) != nil
         menu.addItem(closeSpace)
         
         let allLocked = spaceManager.spaceNameDict.allSatisfy { $0.isFullscreen || spaceManager.lockedSpaceIDs.contains($0.id) }
@@ -561,8 +561,7 @@ extension StatusBarController {
 
     @objc func openCloseSpacePopover() {
         let displayID = normalizedDisplayIDForMenu(menuDisplayID ?? spaceManager.currentDisplayID)
-        let spaces = closableSpaces(onMenuDisplayID: displayID)
-        guard !spaces.isEmpty,
+        guard let space = closableCurrentSpace(onMenuDisplayID: displayID),
               spaceManager.spaceAPI != nil,
               let button = StatusBarController.statusItem.button else {
             return
@@ -572,7 +571,7 @@ extension StatusBarController {
         popover.contentViewController = NSHostingController(
             rootView: StatusBarCloseSpacePopoverView(
                 spaceManager: spaceManager,
-                spaces: spaces,
+                space: space,
                 onCancel: { [weak self] in
                     self?.popover.performClose(nil)
                 },
@@ -588,17 +587,15 @@ extension StatusBarController {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
-    private func closableSpaces(onMenuDisplayID displayID: String) -> [DesktopSpace] {
-        // Match the close command's backend guards before presenting a target.
-        let spaces = spaceManager.spaceNameDict
-            .filter { isSpace($0, onMenuDisplayID: displayID) }
-            .sorted { $0.num < $1.num }
-        let regularSpaces = spaces.filter { !$0.isFullscreen }
-        guard regularSpaces.count > 1,
-              let activeSpaceID = currentSpaceIDForMenuDisplay(displayID) else {
-            return []
+    private func closableCurrentSpace(onMenuDisplayID displayID: String) -> DesktopSpace? {
+        guard let currentID = SpaceHelper.getCurrentSpaceID(for: displayID),
+              let space = spaceManager.spaceNameDict.first(where: {
+                  $0.id == currentID && isSpace($0, onMenuDisplayID: displayID)
+              }),
+              SpaceCloseNavigationPlan.adjacentSpace(to: space, in: spaceManager.spaceNameDict) != nil else {
+            return nil
         }
-        return regularSpaces.filter { $0.id != activeSpaceID }
+        return space
     }
 
     private func startCreatingSpace(on targetDisplay: SpaceCreationDisplay, named spaceName: String) {
@@ -843,86 +840,40 @@ extension StatusBarController {
 
 private struct StatusBarCloseSpacePopoverView: View {
     @ObservedObject var spaceManager: SpaceManager
-    let spaces: [DesktopSpace]
+    let space: DesktopSpace
     let onCancel: () -> Void
     let onCompletion: () -> Void
 
-    @State private var selectedSpaceID: String?
     @State private var isClosing = false
     @State private var errorMessage: String?
 
-    private var selectedSpace: DesktopSpace? {
-        spaces.first { $0.id == selectedSpaceID }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let selectedSpace {
-                Text(String(localized: "Menu.CloseSpaceConfirmation"))
-                    .font(.headline)
+            Text(String(localized: "Menu.CloseSpaceConfirmation"))
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(spaceManager.getSpaceName(space.id))
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.callout)
+                    .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
+            }
 
-                Text(spaceManager.getSpaceName(selectedSpace.id))
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                HStack {
-                    Button(String(localized: "Cancel"), action: onCancel)
-                        .keyboardShortcut(.cancelAction)
-                    Spacer()
-                    Button(String(localized: "Close")) {
-                        close(selectedSpace)
-                    }
+            HStack {
+                Button(String(localized: "Cancel"), action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(isClosing)
+                Spacer()
+                Button(String(localized: "Close"), action: close)
                     .keyboardShortcut(.defaultAction)
                     .tint(.red)
                     .disabled(isClosing)
-                }
-            } else {
-                Text(String(localized: "Menu.ChooseSpaceToClose"))
-                    .font(.headline)
-
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(spaces) { space in
-                            Button {
-                                errorMessage = nil
-                                selectedSpaceID = space.id
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Text(String(space.num))
-                                        .font(.system(.body, design: .rounded).monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                        .frame(minWidth: 22, alignment: .trailing)
-                                    Text(spaceManager.getSpaceName(space.id))
-                                        .lineLimit(1)
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
-                                }
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 7)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .frame(maxHeight: 220)
-
-                HStack {
-                    Spacer()
-                    Button(String(localized: "Cancel"), action: onCancel)
-                        .keyboardShortcut(.cancelAction)
-                }
             }
         }
         .padding(16)
@@ -930,9 +881,8 @@ private struct StatusBarCloseSpacePopoverView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func close(_ space: DesktopSpace) {
-        guard !isClosing,
-              let spaceAPI = spaceManager.spaceAPI else {
+    private func close() {
+        guard !isClosing, let spaceAPI = spaceManager.spaceAPI else {
             errorMessage = String(localized: "Menu.CloseSpaceFailed")
             return
         }
