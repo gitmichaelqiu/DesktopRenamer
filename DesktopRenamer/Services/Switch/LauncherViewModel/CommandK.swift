@@ -626,6 +626,8 @@ extension LauncherViewModel {
         case .rename:
             showRenameSubmenu(for: space)
         case .close:
+            commandKSelectedIndex = 0
+            isKeyboardSelection = true
             closeSpaceConfirmationTarget = space
             closeSpaceError = nil
         case .createSpace:
@@ -646,6 +648,7 @@ extension LauncherViewModel {
     }
 
     func cancelCloseSpaceConfirmation() {
+        guard !isClosingSpace else { return }
         closeSpaceConfirmationTarget = nil
         closeSpaceError = nil
         restoreCommandKMenuIfNeeded()

@@ -303,7 +303,8 @@ private struct LauncherCloseSpaceConfirmationMenuView: View {
                         action: action,
                         isSelected: viewModel.commandKSelectedIndex == index,
                         idx: index,
-                        shortcutNumber: nil,
+                        shortcutNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                            ? index + 1 : nil,
                         colors: colors,
                         viewModel: viewModel
                     )
