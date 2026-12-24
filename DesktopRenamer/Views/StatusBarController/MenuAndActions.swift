@@ -412,7 +412,7 @@ extension StatusBarController {
             (displayID == SpaceHelper.getMainDisplayUUID() && space.displayID == "Main")
     }
 
-    private func normalizedDisplayIDForMenu(_ displayID: String) -> String {
+    func normalizedDisplayIDForMenu(_ displayID: String) -> String {
         if displayID.uppercased() == "MAIN" {
             return SpaceHelper.getMainDisplayUUID() ?? displayID
         }
@@ -587,7 +587,7 @@ extension StatusBarController {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
-    private func closableCurrentSpace(onMenuDisplayID displayID: String) -> DesktopSpace? {
+    func closableCurrentSpace(onMenuDisplayID displayID: String) -> DesktopSpace? {
         guard let currentID = SpaceHelper.getCurrentSpaceID(for: displayID),
               let space = spaceManager.spaceNameDict.first(where: {
                   $0.id == currentID && isSpace($0, onMenuDisplayID: displayID)
