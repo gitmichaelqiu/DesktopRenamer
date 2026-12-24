@@ -63,6 +63,9 @@ extension SpaceAPI {
                     from: .object(arguments.mapValues { .string($0) }),
                     method: command
                 )
+                guard SpaceAPISensitiveAction.action(method: command, arguments: validatedArguments) == nil else {
+                    throw SpaceAPIError.operationFailed("Sensitive actions require an authenticated SpaceAPI connection.")
+                }
                 let result = try await self.executeCommand(command, arguments: validatedArguments)
                 self.postCommandResult(requestID: requestID, result: result)
             } catch {
@@ -248,6 +251,19 @@ extension SpaceAPI {
         }
 
         do {
+            if let arguments = try? SpaceAPIArgumentValidator.stringArguments(from: request.params, method: request.method),
+               let action = SpaceAPISensitiveAction.action(method: request.method, arguments: arguments) {
+                guard isSocket, accessController.authorizeSensitiveAction(action, client: clientApplication, prompt: {
+                    AppDelegate.shared.statusBarController?.presentSensitiveActionRequest(
+                        action: action, client: clientApplication, arguments: arguments
+                    ) ?? .deny
+                }) else {
+                    return SpaceAPIJSONRPCCodec.errorResponse(
+                        id: request.id, code: SpaceAPIJSONRPCCode.permissionDenied,
+                        message: "The requested sensitive action was denied."
+                    )
+                }
+            }
             let result = try await executeRPCMethod(request)
             DiagnosticEventLog.shared.record(
                 subsystem: "SpaceAPI",

@@ -195,6 +195,61 @@ class StatusBarController: NSObject {
     }
 
     @MainActor
+    func presentSensitiveActionRequest(
+        action: SpaceAPISensitiveAction,
+        client: SpaceAPIApprovedClient?,
+        arguments: [String: String]
+    ) -> SpaceAPISensitiveDecision {
+        guard let client else { return .deny }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.icon = spaceAPIAccessRequestIcon(for: client.applicationPath)
+        switch action {
+        case .closeSpaces:
+            let identifier = arguments["spaceID"] ?? ""
+            let space = spaceManager.spaceNameDict.first { $0.id == identifier || $0.spaceAPIID == identifier }
+            let name = space.map { spaceManager.getSpaceName($0.id) } ?? identifier
+            alert.messageText = String(format: NSLocalizedString("%@ wants to close a Space.", comment: ""), client.name)
+            alert.informativeText = String(format: NSLocalizedString("Space: %@", comment: ""), name)
+        case .closeWindowsAndQuitApps:
+            let pid = Int32(arguments["pid"] ?? "")
+            let appName = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName } ?? pid.map(String.init) ?? "?"
+            if arguments["action"] == "quit" {
+                alert.messageText = String(format: NSLocalizedString("%@ wants to quit an application.", comment: ""), client.name)
+                alert.informativeText = String(format: NSLocalizedString("Application: %@", comment: ""), appName)
+            } else {
+                alert.messageText = String(format: NSLocalizedString("%@ wants to close a window.", comment: ""), client.name)
+                let windowID = arguments["windowID"] ?? "?"
+                var title: String?
+                if let id = UInt32(windowID), let pid,
+                   let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
+                   let window = windows.first,
+                   (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid {
+                    title = window[kCGWindowName as String] as? String
+                }
+                alert.informativeText = String(
+                    format: NSLocalizedString("Window %@ in %@", comment: ""),
+                    title.flatMap { $0.isEmpty ? nil : $0 } ?? windowID, appName
+                )
+            }
+        }
+
+        let choices = SensitiveActionPromptChoices()
+        alert.accessoryView = choices.view
+        alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
+        alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        NSApp.activate(ignoringOtherApps: true)
+        let response = withExtendedLifetime(choices) { alert.runModal() }
+        switch response.rawValue {
+        case 1001: return .allow
+        case 1002: return .alwaysAllow
+        case 1003: return .deny
+        case 1004: return .alwaysDeny
+        default: return .deny
+        }
+    }
+
+    @MainActor
     func presentAppleScriptAccessRequest(
         for requestingApplication: SpaceAPIApprovedClient
     ) -> SpaceAPIClientAccessLevel? {
@@ -256,6 +311,49 @@ class StatusBarController: NSObject {
 
         image.unlockFocus()
         return image
+    }
+}
+
+@MainActor
+private final class SensitiveActionPromptChoices: NSObject {
+    let view = NSStackView()
+
+    override init() {
+        super.init()
+        view.orientation = .horizontal
+        view.spacing = 8
+        view.addArrangedSubview(choice(title: NSLocalizedString("Allow", comment: ""), code: 1001,
+                                      alternative: NSLocalizedString("Always allow", comment: ""), alternativeCode: 1002))
+        view.addArrangedSubview(choice(title: NSLocalizedString("Deny", comment: ""), code: 1003,
+                                      alternative: NSLocalizedString("Always deny", comment: ""), alternativeCode: 1004))
+        view.setFrameSize(view.fittingSize)
+    }
+
+    private func choice(title: String, code: Int, alternative: String, alternativeCode: Int) -> NSView {
+        let group = NSStackView()
+        group.orientation = .horizontal
+        group.spacing = 0
+        let button = NSButton(title: title, target: self, action: #selector(selectButton(_:)))
+        button.tag = code
+        button.sizeToFit()
+        let menu = NSPopUpButton(frame: .zero, pullsDown: true)
+        menu.addItem(withTitle: "▾")
+        menu.addItem(withTitle: alternative)
+        menu.lastItem?.target = self
+        menu.lastItem?.action = #selector(selectChoice(_:))
+        menu.lastItem?.tag = alternativeCode
+        menu.sizeToFit()
+        group.addArrangedSubview(button)
+        group.addArrangedSubview(menu)
+        return group
+    }
+
+    @objc private func selectButton(_ sender: NSButton) {
+        NSApp.stopModal(withCode: NSApplication.ModalResponse(rawValue: sender.tag))
+    }
+
+    @objc private func selectChoice(_ sender: NSMenuItem) {
+        NSApp.stopModal(withCode: NSApplication.ModalResponse(rawValue: sender.tag))
     }
 }
 
