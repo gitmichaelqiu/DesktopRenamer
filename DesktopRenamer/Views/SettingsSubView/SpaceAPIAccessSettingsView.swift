@@ -316,6 +316,7 @@ struct SpaceAPIAccessSettingsView: View {
                 .pickerStyle(.menu)
                 .frame(width: 128)
             }
+            .padding(.leading, 22) // Match the app icon's 18-point width and 4-point spacing.
         }
     }
 
