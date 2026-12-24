@@ -173,7 +173,10 @@ final class SpaceRemovalService {
         // Do not honor cancellation after submission: the action may already have
         // reached Mission Control, so verify its outcome before returning.
         for attempt in 0..<50 {
-            if let currentSnapshot = snapshot(), !currentSnapshot.allSpaceIDs.contains(managedSpaceID) {
+            if let currentSnapshot = snapshot(),
+               let display = currentSnapshot.displays.first(where: { $0.id == initialTarget.displayID }),
+               display.spaces.contains(where: { $0.id == display.currentSpaceID }),
+               !currentSnapshot.allSpaceIDs.contains(managedSpaceID) {
                 DiagnosticEventLog.shared.record(
                     subsystem: "SpaceRemoval",
                     level: "info",
@@ -289,10 +292,7 @@ final class SpaceRemovalService {
     }
 
     private func displayGroup(in displays: [AXUIElement], displayID: CGDirectDisplayID) -> AXUIElement? {
-        if let matchingDisplay = displays.first(where: { Self.screenDisplayID(for: $0) == displayID }) {
-            return matchingDisplay
-        }
-        return displays.count == 1 ? displays.first : nil
+        displays.first { Self.screenDisplayID(for: $0) == displayID }
     }
 
     private static func childGroup(in parent: AXUIElement, identifier targetIdentifier: String) -> AXUIElement? {
