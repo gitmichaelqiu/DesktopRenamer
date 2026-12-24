@@ -255,6 +255,7 @@ struct LauncherSubmenuOverlay: View {
 private struct LauncherCloseSpaceConfirmationMenuView: View {
     @ObservedObject var viewModel: LauncherViewModel
     let space: SpaceGroup
+    private let confirmationActions: [LauncherCommandKAction] = [.confirmCloseSpace, .cancelCloseSpace]
     @Environment(\.colorScheme) private var colorScheme
 
     private var colors: ThemeColors {
@@ -298,7 +299,7 @@ private struct LauncherCloseSpaceConfirmationMenuView: View {
                         .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
                 }
 
-                ForEach(Array(viewModel.commandKActions.enumerated()), id: \.offset) { index, action in
+                ForEach(Array(confirmationActions.enumerated()), id: \.offset) { index, action in
                     CommandKActionRowView(
                         action: action,
                         isSelected: viewModel.commandKSelectedIndex == index,
