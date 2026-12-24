@@ -265,28 +265,11 @@ private struct LauncherCloseSpaceConfirmationMenuView: View {
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
-                LauncherSubmenuHeader {
-                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
-                        LauncherIconSlot(
-                            systemName: "xmark.rectangle",
-                            tint: colors.textPrimary,
-                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
-                            slot: LauncherLayout.submenuHeaderIconSlot
-                        )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Menu.CloseSpaceConfirmation"))
-                                .font(LauncherTypography.submenuHeader)
-                                .foregroundStyle(colors.textSecondary)
-                            Text(space.name)
-                                .font(LauncherTypography.rowTitle)
-                                .foregroundStyle(colors.textPrimary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                }
+                LauncherSubmenuDetailHeader(
+                    systemName: "xmark.rectangle",
+                    title: String(localized: "Menu.CloseSpaceConfirmation"),
+                    detail: space.name
+                )
 
                 LauncherSubmenuSeparator()
 
@@ -299,16 +282,18 @@ private struct LauncherCloseSpaceConfirmationMenuView: View {
                         .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
                 }
 
-                ForEach(Array(confirmationActions.enumerated()), id: \.offset) { index, action in
-                    CommandKActionRowView(
-                        action: action,
-                        isSelected: viewModel.commandKSelectedIndex == index,
-                        idx: index,
-                        shortcutNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
-                            ? index + 1 : nil,
-                        colors: colors,
-                        viewModel: viewModel
-                    )
+                LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                    ForEach(Array(confirmationActions.enumerated()), id: \.offset) { index, action in
+                        CommandKActionRowView(
+                            action: action,
+                            isSelected: viewModel.commandKSelectedIndex == index,
+                            idx: index,
+                            shortcutNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                ? index + 1 : nil,
+                            colors: colors,
+                            viewModel: viewModel
+                        )
+                    }
                 }
             }
         }
@@ -578,28 +563,11 @@ struct LauncherRenameSpaceMenuView: View {
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
-                LauncherSubmenuHeader {
-                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
-                        LauncherIconSlot(
-                            systemName: "pencil",
-                            tint: colors.textPrimary,
-                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
-                            slot: LauncherLayout.submenuHeaderIconSlot
-                        )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Rename Space"))
-                                .font(LauncherTypography.submenuHeader)
-                                .foregroundStyle(colors.textSecondary)
-                            Text(space.name)
-                                .font(LauncherTypography.rowTitle)
-                                .foregroundStyle(colors.textPrimary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                }
+                LauncherSubmenuDetailHeader(
+                    systemName: "pencil",
+                    title: String(localized: "Rename Space"),
+                    detail: space.name
+                )
 
                 LauncherSubmenuSeparator()
 
@@ -657,28 +625,11 @@ private struct LauncherCreateSpaceNameMenuView: View {
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
-                LauncherSubmenuHeader {
-                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
-                        LauncherIconSlot(
-                            systemName: "plus.square.on.square",
-                            tint: colors.textPrimary,
-                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
-                            slot: LauncherLayout.submenuHeaderIconSlot
-                        )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Menu.CreateSpace"))
-                                .font(LauncherTypography.submenuHeader)
-                                .foregroundStyle(colors.textSecondary)
-                            Text(display.name)
-                                .font(LauncherTypography.rowTitle)
-                                .foregroundStyle(colors.textPrimary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                }
+                LauncherSubmenuDetailHeader(
+                    systemName: "plus.square.on.square",
+                    title: String(localized: "Menu.CreateSpace"),
+                    detail: display.name
+                )
 
                 LauncherSubmenuSeparator()
 
