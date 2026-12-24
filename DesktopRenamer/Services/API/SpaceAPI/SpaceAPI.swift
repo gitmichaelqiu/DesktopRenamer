@@ -422,7 +422,7 @@ final class SpaceAPI {
     ) throws -> [String: String] {
         let identifierParameters: [String]
         switch method {
-        case "switchToSpace", "toggleLockSpace", "renameSpace", "rearrangeSpace", "moveWindowToSpace":
+        case "switchToSpace", "closeSpace", "toggleLockSpace", "renameSpace", "rearrangeSpace", "moveWindowToSpace":
             identifierParameters = ["spaceID"]
         case "moveSpecificWindow":
             identifierParameters = ["fromSpaceID", "targetSpaceID"]

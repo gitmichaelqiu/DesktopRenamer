@@ -75,7 +75,7 @@ extension SpaceManager {
             "manager snapshot source=\(source), cgsCurrent=\(targetUUID), cgsDisplay=\(cgsState.displayID), cgsSpaces=\(cgsState.spaces.map(\.id).joined(separator: ",")), liveAfter=\(SpaceHelper.debugFormatSpaceMap(liveSpaceIDsByDisplay)), fence=\(fenceDescription), pending=\(pendingTarget)"
         )
 
-        if source == "Monitor" || source == "Retry" || source == "Refresh" {
+        if source == "Monitor" || source == "Retry" || source == "Refresh" || source == "SpaceRemoval" {
             let authoritativeLiveSpaceID = SpaceHelper.getCurrentSpaceID(for: cgsState.displayID)
 
             if let pending = pendingProgrammaticSpaceSwitches[cgsState.displayID],
@@ -328,7 +328,15 @@ extension SpaceManager {
             // saved state. Transient CGS failures can return fewer spaces,
             // which would erase user data if saved.
             let isPartialList = !self.spaceNameDict.isEmpty && newSpaceList.count < self.spaceNameDict.count
-            if isPartialList && (self.isInWakeCoolingPeriod || newSpaceList.count <= 1) {
+            let previousSpaceIDs = Set(self.spaceNameDict.map(\.id))
+            let observedSpaceIDs = Set(newSpaceList.map(\.id))
+            let missingSpaceIDs = previousSpaceIDs.subtracting(observedSpaceIDs)
+            let confirmsSpaceRemovals = !missingSpaceIDs.isEmpty
+                && missingSpaceIDs.isSubset(of: confirmedRemovedSpaceIDs)
+                && observedSpaceIDs.subtracting(previousSpaceIDs).isEmpty
+            if isPartialList
+                && (self.isInWakeCoolingPeriod || newSpaceList.count <= 1)
+                && !confirmsSpaceRemovals {
                 print("SpaceManager: Rejecting partial space list (\(newSpaceList.count) vs cached \(self.spaceNameDict.count)). Skipping update.")
                 DiagnosticEventLog.shared.record(subsystem: "SpaceManager", level: "warning", "Rejected partial space list: new=\(newSpaceList.count), cached=\(self.spaceNameDict.count), source=\(source), wakeCooling=\(self.isInWakeCoolingPeriod)")
                 if !cgsState.currentUUID.isEmpty {
@@ -371,6 +379,7 @@ extension SpaceManager {
             if spaceListChanged {
                 self.spaceNameDict = newSpaceList
             }
+            confirmedRemovedSpaceIDs.formIntersection(observedSpaceIDs)
 
             if spaceListChanged || completesBootNameMigration {
                 // Refresh missing index entries only. CGS can briefly report a

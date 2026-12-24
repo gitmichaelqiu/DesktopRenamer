@@ -7,6 +7,8 @@ enum LauncherCommandKAction: Equatable {
     case moveWindowTo
     case window(BatchStagedActionType)
     case space(LauncherSpaceAction)
+    case confirmCloseSpace
+    case cancelCloseSpace
 
     var description: String {
         switch self {
@@ -18,6 +20,10 @@ enum LauncherCommandKAction: Equatable {
             return action.description
         case .space(let action):
             return action.description
+        case .confirmCloseSpace:
+            return String(localized: "Close")
+        case .cancelCloseSpace:
+            return String(localized: "Cancel")
         }
     }
 
@@ -46,6 +52,8 @@ enum LauncherCommandKAction: Equatable {
                 return "⌘Z"
             case .rename:
                 return "⌘R"
+            case .close:
+                return "⌘W"
             case .createSpace:
                 return "⌘N"
             case .moveLeft:
@@ -57,6 +65,8 @@ enum LauncherCommandKAction: Equatable {
             case .moveDown:
                 return "⌘⇧↓"
             }
+        case .confirmCloseSpace, .cancelCloseSpace:
+            return ""
         }
     }
 }
@@ -112,6 +122,10 @@ extension LauncherViewModel {
     }
     
     var commandKActions: [LauncherCommandKAction] {
+        if closeSpaceConfirmationTarget != nil {
+            return [.confirmCloseSpace, .cancelCloseSpace]
+        }
+
         if let space = commandKTargetSpace {
             return filterCommandKActions(
                 spaceActions(for: space, isHorizontal: isBottomBarFocused),
@@ -142,13 +156,23 @@ extension LauncherViewModel {
 
         let isLocked = AppDelegate.shared.spaceManager?.lockedSpaceIDs.contains(space.id) == true
         let movedWindowsCount = AppDelegate.shared.spaceManager?.movedWindowsOriginalSpaces.count ?? 0
-        return [
+        var actions: [LauncherCommandKAction] = [
             .space(.movePreviouslyActiveWindow),
             .space(.toggleLock(isLocked: isLocked)),
             .space(.restoreMovedWindows(count: movedWindowsCount)),
             .space(.rename),
-            .space(.createSpace)
-        ] + rearrangementActions
+        ]
+        actions.append(.space(.createSpace))
+        if canCloseSpace(space) {
+            actions.append(.space(.close))
+        }
+        return actions + rearrangementActions
+    }
+
+    private func canCloseSpace(_ space: SpaceGroup) -> Bool {
+        guard let manager = AppDelegate.shared.spaceManager else { return false }
+        guard let target = manager.spaceNameDict.first(where: { $0.id == space.id }) else { return false }
+        return SpaceCloseNavigationPlan.adjacentSpace(to: target, in: manager.spaceNameDict) != nil
     }
 
     func filterCommandKActions(_ actions: [LauncherCommandKAction], query: String) -> [LauncherCommandKAction] {
@@ -204,6 +228,8 @@ extension LauncherViewModel {
                 return "\(title) (\(count))"
             case .rename:
                 return NSLocalizedString("Rename Space", comment: "")
+            case .close:
+                return NSLocalizedString("Close Space", comment: "Close a regular desktop Space")
             case .createSpace:
                 return NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space")
             case .moveLeft:
@@ -215,6 +241,10 @@ extension LauncherViewModel {
             case .moveDown:
                 return NSLocalizedString("Move Space Down", comment: "")
             }
+        case .confirmCloseSpace:
+            return NSLocalizedString("Close", comment: "")
+        case .cancelCloseSpace:
+            return NSLocalizedString("Cancel", comment: "")
         }
     }
     
@@ -380,6 +410,8 @@ extension LauncherViewModel {
                     }
                 } else if characters == "r" && !hasShift {
                     action = spaceActions.first { $0 == .rename }
+                } else if characters == "w" && !hasShift {
+                    action = spaceActions.first { $0 == .close }
                 } else if hasShift && event.keyCode == (isBottomBarFocused ? 123 : 126) {
                     let direction: LauncherSpaceAction = isBottomBarFocused ? .moveLeft : .moveUp
                     action = spaceActions.first { $0 == direction }
@@ -474,6 +506,18 @@ extension LauncherViewModel {
         guard commandKSelectedIndex >= 0 && commandKSelectedIndex < available.count else { return }
         let action = available[commandKSelectedIndex]
 
+        if closeSpaceConfirmationTarget != nil {
+            switch action {
+            case .confirmCloseSpace:
+                confirmCloseSpace()
+            case .cancelCloseSpace:
+                cancelCloseSpaceConfirmation()
+            default:
+                return
+            }
+            return
+        }
+
         if let space = commandKTargetSpace {
             guard case .space(let spaceAction) = action else {
                 commandKTargetSpace = nil
@@ -519,6 +563,8 @@ extension LauncherViewModel {
             }
         case .space:
             break
+        case .confirmCloseSpace, .cancelCloseSpace:
+            break
         }
     }
 
@@ -538,7 +584,7 @@ extension LauncherViewModel {
     }
 
     private func executeSpaceActionFromCommandKMenu(_ action: LauncherSpaceAction, for space: SpaceGroup) {
-        let returnsToMenu = action == .rename || action == .createSpace
+        let returnsToMenu = action == .rename || action == .createSpace || action == .close
         let returnState = returnsToMenu ? commandKMenuReturnStateForCurrentMenu() : nil
         commandKTargetSpace = nil
         executeSpaceAction(action, for: space)
@@ -550,6 +596,7 @@ extension LauncherViewModel {
 
         commandKMenuReturnState = returnState
         let didOpenNestedSubmenu = renameTargetSpace != nil ||
+            closeSpaceConfirmationTarget != nil ||
             isSpaceCreationDisplayMenuOpen ||
             isSpaceCreationNameMenuOpen
         if !didOpenNestedSubmenu {
@@ -571,6 +618,11 @@ extension LauncherViewModel {
             closeLauncher()
         case .rename:
             showRenameSubmenu(for: space)
+        case .close:
+            commandKSelectedIndex = 0
+            isKeyboardSelection = true
+            closeSpaceConfirmationTarget = space
+            closeSpaceError = nil
         case .createSpace:
             beginSpaceCreation(relativeTo: space)
         case .moveLeft:
@@ -584,6 +636,39 @@ extension LauncherViewModel {
         case .movePreviouslyActiveWindow:
             if !movePreviouslyActiveWindow(toSpaceID: space.id) {
                 closeLauncher()
+            }
+        }
+    }
+
+    func cancelCloseSpaceConfirmation() {
+        guard !isClosingSpace else { return }
+        closeSpaceConfirmationTarget = nil
+        closeSpaceError = nil
+        restoreCommandKMenuIfNeeded()
+    }
+
+    private func confirmCloseSpace() {
+        guard let space = closeSpaceConfirmationTarget,
+              let spaceAPI = AppDelegate.shared.spaceManager?.spaceAPI else {
+            closeSpaceError = String(localized: "Menu.CloseSpaceFailed")
+            return
+        }
+
+        isClosingSpace = true
+        closeSpaceError = nil
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.isClosingSpace = false }
+            do {
+                _ = try await spaceAPI.executeCommand("closeSpace", arguments: ["spaceID": space.id])
+                self.closeLauncher()
+            } catch {
+                DiagnosticEventLog.shared.record(
+                    subsystem: "Launcher",
+                    level: "warning",
+                    "Could not close Space \(space.id): \(error.localizedDescription)"
+                )
+                self.closeSpaceError = SpaceCloseCoordinator.failureMessage(for: error)
             }
         }
     }

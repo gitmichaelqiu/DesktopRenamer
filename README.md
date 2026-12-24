@@ -116,6 +116,25 @@ the create flow pre-fills its editable name field with that search text.
 Creating a Space directly from the space list still inserts it beside the
 selected Space.
 
+## Closing a Space
+
+Choose **Close Space** in the menu bar to confirm closing the current desktop
+on that display. In the launcher, open a Space's actions with **⌘K** and choose
+**Close Space**. Use the up and down arrows and Return to choose an option in
+the confirmation, or hold **⌘** and press the displayed number. Escape cancels.
+
+When closing the active desktop, DesktopRenamer switches to an adjacent Space
+on the same display and waits for the switch before closing the original
+desktop. The last desktop on a display and fullscreen Spaces cannot be closed
+this way. Restore moved windows before closing a Space that contains them.
+Accessibility permission is required.
+
+If closing fails, the confirmation shows the reason. When DesktopRenamer has
+switched away from the Space, it attempts to return to it if it still exists
+and the display remains on the adjacent Space. If removal is unconfirmed,
+check Mission Control before trying again. Bug reports include recent close
+diagnostics.
+
 ## Launcher display order
 
 In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.

@@ -838,6 +838,244 @@
         }
       }
     },
+    "Close Space" : {
+      "comment" : "Close a regular desktop Space",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭桌面"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.Accessibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission is required to close a Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭桌面需要辅助功能权限。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.Active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to another Space before closing this one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先切换到其他桌面，再关闭此桌面。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.ControlsUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control’s Space controls are unavailable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调度中心的桌面控件不可用。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.Fullscreen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fullscreen Spaces cannot be closed as desktops."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将全屏空间作为桌面关闭。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.LastDesktop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last desktop on a display cannot be closed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法关闭显示器上的最后一个桌面。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.MovedWindows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore moved windows before closing this Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先恢复已移动的窗口，再关闭此桌面。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.OperationInProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Space operation is already in progress."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个桌面操作正在进行中。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.RemovalUnconfirmed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control did not confirm that the Space was closed. Check before trying again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调度中心未确认桌面已关闭。请检查后再试。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.SnapshotUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the current Mission Control Spaces."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取当前调度中心的桌面。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.SpaceNotFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The requested Space no longer exists."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求的桌面已不存在。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.SwitchInProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the Space switch to finish before closing this Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请等待桌面切换完成后再关闭此桌面。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.SwitchTimeout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The switch to the adjacent Space did not finish."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到相邻桌面的操作未完成。"
+          }
+        }
+      }
+    },
+    "CloseSpace.Reason.SwitchUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not switch to an adjacent Space."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法切换到相邻桌面。"
+          }
+        }
+      }
+    },
     "Closed %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2186,6 +2424,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "媒体套件"
+          }
+        }
+      }
+    },
+    "Menu.ChooseSpaceToClose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Space to close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要关闭的桌面"
+          }
+        }
+      }
+    },
+    "Menu.CloseSpaceConfirmation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you want to close this space?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要关闭此桌面吗？"
+          }
+        }
+      }
+    },
+    "Menu.CloseSpaceFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Space could not be closed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法关闭此桌面。"
           }
         }
       }
@@ -4730,6 +5019,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面排列"
+          }
+        }
+      }
+    },
+    "Space closed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space closed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面已关闭。"
           }
         }
       }

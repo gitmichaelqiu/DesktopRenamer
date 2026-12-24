@@ -414,6 +414,43 @@ struct LauncherSubmenuHeader<Content: View>: View {
     }
 }
 
+/// Shared heading for Space operations that show an action and its target.
+struct LauncherSubmenuDetailHeader: View {
+    let systemName: String
+    let title: String
+    let detail: String
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuHeader {
+            HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
+                LauncherIconSlot(
+                    systemName: systemName,
+                    tint: colors.textPrimary,
+                    symbolSize: LauncherLayout.submenuActionIconSymbolSize,
+                    slot: LauncherLayout.submenuHeaderIconSlot
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(LauncherTypography.submenuHeader)
+                        .foregroundStyle(colors.textSecondary)
+                    Text(detail)
+                        .font(LauncherTypography.rowTitle)
+                        .foregroundStyle(colors.textPrimary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
 /// The canonical window heading shared by Cmd+K actions and move-to-space menus.
 struct LauncherSubmenuWindowHeader: View {
     let window: WindowEntry

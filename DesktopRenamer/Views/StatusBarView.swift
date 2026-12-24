@@ -265,6 +265,11 @@ extension StatusBarController: NSMenuItemValidation {
             return !isCreatingSpace && !isNamingSpace
         }
 
+        if menuItem.action == #selector(openCloseSpacePopover) {
+            let displayID = normalizedDisplayIDForMenu(menuDisplayID ?? spaceManager.currentDisplayID)
+            return spaceManager.spaceAPI != nil && closableCurrentSpace(onMenuDisplayID: displayID) != nil
+        }
+
         if menuItem.action == #selector(moveWindowToSpace(_:)) {
             // Fullscreen source and target spaces are intentionally left enabled.
             // SpaceManager performs the safe no-op for fullscreen targets and exits
