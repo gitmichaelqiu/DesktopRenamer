@@ -213,7 +213,8 @@ class StatusBarController: NSObject {
             alert.informativeText = String(format: NSLocalizedString("Space: %@", comment: ""), name)
         case .closeWindowsAndQuitApps:
             let pid = Int32(arguments["pid"] ?? "")
-            let appName = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName } ?? pid.map(String.init) ?? "?"
+            let targetApp = pid.flatMap { NSRunningApplication(processIdentifier: $0) }
+            let appName = targetApp?.localizedName ?? pid.map(String.init) ?? "?"
             if arguments["action"] == "quit" {
                 alert.messageText = String(format: NSLocalizedString("%@ wants to quit an application.", comment: ""), client.name)
                 alert.informativeText = String(format: NSLocalizedString("Application: %@", comment: ""), appName)
@@ -232,6 +233,23 @@ class StatusBarController: NSObject {
                     title.flatMap { $0.isEmpty ? nil : $0 } ?? windowID, appName
                 )
             }
+            if let icon = targetApp?.icon {
+                let iconView = NSImageView(image: icon)
+                iconView.imageScaling = .scaleProportionallyUpOrDown
+                iconView.widthAnchor.constraint(equalToConstant: 28).isActive = true
+                iconView.heightAnchor.constraint(equalToConstant: 28).isActive = true
+                let label = NSTextField(labelWithString: alert.informativeText)
+                label.lineBreakMode = .byTruncatingTail
+                label.toolTip = alert.informativeText
+                label.widthAnchor.constraint(lessThanOrEqualToConstant: 280).isActive = true
+                let detail = NSStackView(views: [iconView, label])
+                detail.orientation = .horizontal
+                detail.alignment = .centerY
+                detail.spacing = 8
+                detail.setFrameSize(detail.fittingSize)
+                alert.accessoryView = detail
+                alert.informativeText = ""
+            }
         }
 
         let allowButton = alert.addButton(withTitle: NSLocalizedString("Allow", comment: ""))
@@ -239,7 +257,9 @@ class StatusBarController: NSObject {
         allowButton.keyEquivalent = ""
         denyButton.keyEquivalent = "\r"
         alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = NSLocalizedString("Remember this choice for this app", comment: "")
+        alert.suppressionButton?.title = String(
+            format: NSLocalizedString("Remember this choice for %@", comment: ""), client.name
+        )
         alert.suppressionButton?.state = .off
         alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         NSApp.activate(ignoringOtherApps: true)

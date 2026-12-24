@@ -3529,18 +3529,18 @@
         }
       }
     },
-    "Remember this choice for this app" : {
+    "Remember this choice for %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remember this choice for this app"
+            "value" : "Remember this choice for %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记住对此应用的选择"
+            "value" : "记住对 %@ 的选择"
           }
         }
       }
