@@ -568,21 +568,19 @@ extension StatusBarController {
         }
 
         StatusBarController.statusItem.menu?.cancelTracking()
-        popover.contentViewController = NSHostingController(
-            rootView: StatusBarCloseSpacePopoverView(
-                spaceManager: spaceManager,
-                space: space,
-                onCancel: { [weak self] in
-                    self?.popover.performClose(nil)
-                },
-                onCompletion: { [weak self] in
-                    HUDWindowController.shared.show(
-                        message: String(localized: "Space closed."),
-                        style: .success
-                    )
-                    self?.popover.performClose(nil)
-                }
-            )
+        popover.contentViewController = CloseSpaceViewController(
+            spaceManager: spaceManager,
+            space: space,
+            onCancel: { [weak self] in
+                self?.popover.performClose(nil)
+            },
+            onCompletion: { [weak self] in
+                HUDWindowController.shared.show(
+                    message: String(localized: "Space closed."),
+                    style: .success
+                )
+                self?.popover.performClose(nil)
+            }
         )
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
@@ -835,74 +833,6 @@ extension StatusBarController {
     static func toggleStatusBar() {
         StatusBarController.isStatusBarHidden.toggle()
         StatusBarController.statusItem.isVisible = !StatusBarController.isStatusBarHidden
-    }
-}
-
-private struct StatusBarCloseSpacePopoverView: View {
-    @ObservedObject var spaceManager: SpaceManager
-    let space: DesktopSpace
-    let onCancel: () -> Void
-    let onCompletion: () -> Void
-
-    @State private var isClosing = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "Menu.CloseSpaceConfirmation"))
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(spaceManager.getSpaceName(space.id))
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack {
-                Button(String(localized: "Cancel"), action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(isClosing)
-                Spacer()
-                Button(String(localized: "Close"), action: close)
-                    .keyboardShortcut(.defaultAction)
-                    .tint(.red)
-                    .disabled(isClosing)
-            }
-        }
-        .padding(16)
-        .frame(width: 310)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func close() {
-        guard !isClosing, let spaceAPI = spaceManager.spaceAPI else {
-            errorMessage = String(localized: "Menu.CloseSpaceFailed")
-            return
-        }
-
-        isClosing = true
-        errorMessage = nil
-        Task { @MainActor in
-            defer { isClosing = false }
-            do {
-                _ = try await spaceAPI.executeCommand("closeSpace", arguments: ["spaceID": space.id])
-                onCompletion()
-            } catch {
-                DiagnosticEventLog.shared.record(
-                    subsystem: "StatusBar",
-                    level: "warning",
-                    "Could not close Space \(space.id): \(error.localizedDescription)"
-                )
-                errorMessage = String(localized: "Menu.CloseSpaceFailed")
-            }
-        }
     }
 }
 
