@@ -234,17 +234,20 @@ class StatusBarController: NSObject {
             }
         }
 
-        let choices = SensitiveActionPromptChoices()
-        alert.accessoryView = choices.view
-        alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
+        let allowButton = alert.addButton(withTitle: NSLocalizedString("Allow", comment: ""))
+        let denyButton = alert.addButton(withTitle: NSLocalizedString("Deny", comment: ""))
+        allowButton.keyEquivalent = ""
+        denyButton.keyEquivalent = "\r"
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = NSLocalizedString("Remember this choice for this app", comment: "")
+        alert.suppressionButton?.state = .off
         alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         NSApp.activate(ignoringOtherApps: true)
-        let response = withExtendedLifetime(choices) { alert.runModal() }
-        switch response.rawValue {
-        case 1001: return .allow
-        case 1002: return .alwaysAllow
-        case 1003: return .deny
-        case 1004: return .alwaysDeny
+        let response = alert.runModal()
+        let remember = alert.suppressionButton?.state == .on
+        switch response {
+        case .alertFirstButtonReturn: return remember ? .alwaysAllow : .allow
+        case .alertSecondButtonReturn: return remember ? .alwaysDeny : .deny
         default: return .deny
         }
     }
@@ -311,49 +314,6 @@ class StatusBarController: NSObject {
 
         image.unlockFocus()
         return image
-    }
-}
-
-@MainActor
-private final class SensitiveActionPromptChoices: NSObject {
-    let view = NSStackView()
-
-    override init() {
-        super.init()
-        view.orientation = .horizontal
-        view.spacing = 8
-        view.addArrangedSubview(choice(title: NSLocalizedString("Allow", comment: ""), code: 1001,
-                                      alternative: NSLocalizedString("Always allow", comment: ""), alternativeCode: 1002))
-        view.addArrangedSubview(choice(title: NSLocalizedString("Deny", comment: ""), code: 1003,
-                                      alternative: NSLocalizedString("Always deny", comment: ""), alternativeCode: 1004))
-        view.setFrameSize(view.fittingSize)
-    }
-
-    private func choice(title: String, code: Int, alternative: String, alternativeCode: Int) -> NSView {
-        let group = NSStackView()
-        group.orientation = .horizontal
-        group.spacing = 0
-        let button = NSButton(title: title, target: self, action: #selector(selectButton(_:)))
-        button.tag = code
-        button.sizeToFit()
-        let menu = NSPopUpButton(frame: .zero, pullsDown: true)
-        menu.addItem(withTitle: "▾")
-        menu.addItem(withTitle: alternative)
-        menu.lastItem?.target = self
-        menu.lastItem?.action = #selector(selectChoice(_:))
-        menu.lastItem?.tag = alternativeCode
-        menu.sizeToFit()
-        group.addArrangedSubview(button)
-        group.addArrangedSubview(menu)
-        return group
-    }
-
-    @objc private func selectButton(_ sender: NSButton) {
-        NSApp.stopModal(withCode: NSApplication.ModalResponse(rawValue: sender.tag))
-    }
-
-    @objc private func selectChoice(_ sender: NSMenuItem) {
-        NSApp.stopModal(withCode: NSApplication.ModalResponse(rawValue: sender.tag))
     }
 }
 

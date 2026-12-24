@@ -3653,6 +3653,22 @@
         }
       }
     },
+    "Remember this choice for this app" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember this choice for this app"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记住对此应用的选择"
+          }
+        }
+      }
+    },
     "Rename.Label" : {
       "extractionState" : "manual",
       "localizations" : {
