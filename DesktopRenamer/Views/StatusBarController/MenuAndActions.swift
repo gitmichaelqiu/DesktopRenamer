@@ -165,18 +165,6 @@ extension StatusBarController {
             spaceManager.spaceNameDict.first(where: { $0.id == currentSpaceID })?.isFullscreen
         } ?? false
 
-        // Keep ⌘N available for the launcher; the menu uses ⌘⇧N.
-        let create = NSMenuItem(
-            title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
-            action: #selector(createSpaceFromMenu),
-            keyEquivalent: "n"
-        )
-        create.keyEquivalentModifierMask = [.command, .shift]
-        create.target = self
-        create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
-        create.isEnabled = !isCreatingSpace && !isNamingSpace
-        menu.addItem(create)
-
         let rename = NSMenuItem(
             title: NSLocalizedString("Menu.RenameCurrentSpace", comment: ""),
             action: nil,
@@ -197,6 +185,18 @@ extension StatusBarController {
         self.renameItem = rename
         menu.addItem(rename)
 
+        // Keep ⌘N available for the launcher; the menu uses ⌘⇧N.
+        let create = NSMenuItem(
+            title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
+            action: #selector(createSpaceFromMenu),
+            keyEquivalent: "n"
+        )
+        create.keyEquivalentModifierMask = [.command, .shift]
+        create.target = self
+        create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
+        create.isEnabled = !isCreatingSpace && !isNamingSpace
+        menu.addItem(create)
+
         let closeSpace = NSMenuItem(
             title: NSLocalizedString("Menu.CloseSpace", comment: "Close a regular desktop Space"),
             action: #selector(openCloseSpacePopover),
@@ -207,7 +207,9 @@ extension StatusBarController {
         closeSpace.image = NSImage(systemSymbolName: "xmark.rectangle", accessibilityDescription: nil)
         closeSpace.isEnabled = spaceManager.spaceAPI != nil && closableCurrentSpace(onMenuDisplayID: displayID) != nil
         menu.addItem(closeSpace)
-        
+
+        menu.addItem(NSMenuItem.separator())
+
         let allLocked = spaceManager.spaceNameDict.allSatisfy { $0.isFullscreen || spaceManager.lockedSpaceIDs.contains($0.id) }
         let isLocked = menuCurrentSpaceID.map { spaceManager.lockedSpaceIDs.contains($0) } ?? false
 
