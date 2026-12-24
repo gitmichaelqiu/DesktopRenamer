@@ -162,10 +162,10 @@ extension LauncherViewModel {
             .space(.restoreMovedWindows(count: movedWindowsCount)),
             .space(.rename),
         ]
+        actions.append(.space(.createSpace))
         if canCloseSpace(space) {
             actions.append(.space(.close))
         }
-        actions.append(.space(.createSpace))
         return actions + rearrangementActions
     }
 

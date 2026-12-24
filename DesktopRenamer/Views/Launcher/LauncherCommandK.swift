@@ -489,11 +489,13 @@ struct LauncherSpaceActionMenuView: View {
     }
 
     private func showsDivider(before item: ActionMenuItem) -> Bool {
-        guard item.index > 0,
-              case .space(.rename) = item.action else {
+        guard item.index > 0 else { return false }
+        switch item.action {
+        case .space(.rename), .space(.moveLeft), .space(.moveUp):
+            return true
+        default:
             return false
         }
-        return true
     }
 
     private var isLocked: Bool {

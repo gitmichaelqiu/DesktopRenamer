@@ -198,7 +198,7 @@ extension StatusBarController {
         menu.addItem(create)
 
         let closeSpace = NSMenuItem(
-            title: NSLocalizedString("Menu.CloseSpace", comment: "Close a regular desktop Space"),
+            title: NSLocalizedString("Close Space", comment: "Close a regular desktop Space"),
             action: #selector(openCloseSpacePopover),
             keyEquivalent: "w"
         )

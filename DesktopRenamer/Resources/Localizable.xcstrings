@@ -2224,23 +2224,6 @@
         }
       }
     },
-    "Menu.CloseSpace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close Space…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭桌面…"
-          }
-        }
-      }
-    },
     "Menu.CloseSpaceConfirmation" : {
       "extractionState" : "manual",
       "localizations" : {
