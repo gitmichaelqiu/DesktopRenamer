@@ -839,6 +839,7 @@
       }
     },
     "Close Space" : {
+      "comment" : "Close a regular desktop Space",
       "localizations" : {
         "en" : {
           "stringUnit" : {
