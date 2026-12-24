@@ -96,6 +96,13 @@ DesktopRenamer provides multiple ways to interact with it:
 - [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) documents persistent DesktopRenamer space IDs and ManagedSpaceID migration compatibility; see the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes.
 - The SpaceAPI version is available through AppleScript (`get api version`) and SpaceAPI responses, independently of the app version.
 
+Under **Settings → General → Manage SpaceAPI Access**, apps with Read & Write
+access have separate permissions for closing windows and quitting applications
+and for closing Spaces. Both default to Ask. A request identifies the target
+and offers Allow or Deny, with options to remember either decision. These
+permissions can be changed in Settings. Unauthenticated legacy notifications
+cannot perform these actions.
+
 You can switch on/off the API in Settings → General → Advanced.
 
 ## Creating a Space
