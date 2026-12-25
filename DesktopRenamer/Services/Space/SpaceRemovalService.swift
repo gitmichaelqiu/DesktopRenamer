@@ -59,8 +59,8 @@ final class SpaceRemovalService {
         struct Target {
             let displayID: String
             let currentSpaceID: UInt64
-            let index: Int
             let spaceCount: Int
+            let spaceIDs: [UInt64]
             let desktopCount: Int
             let isDesktop: Bool
         }
@@ -73,8 +73,8 @@ final class SpaceRemovalService {
                 return Target(
                     displayID: display.id,
                     currentSpaceID: display.currentSpaceID,
-                    index: index,
                     spaceCount: display.spaces.count,
+                    spaceIDs: display.spaces.map(\.id),
                     desktopCount: display.spaces.filter(\.isDesktop).count,
                     isDesktop: display.spaces[index].isDesktop
                 )
@@ -130,10 +130,15 @@ final class SpaceRemovalService {
         defer { session.closeIfNeeded() }
 
         var selectedSpaceButton: AXUIElement?
+        var selectedLayout: SpaceRemovalLayout?
+        var previousLayout: SpaceRemovalLayout?
+        var previousButtons: [AXUIElement] = []
         for _ in 0..<50 {
             try Task.checkCancellation()
 
             guard let currentSnapshot = snapshot() else {
+                previousLayout = nil
+                previousButtons = []
                 await waitForLayout(milliseconds: 100)
                 continue
             }
@@ -145,20 +150,81 @@ final class SpaceRemovalService {
                   let display = displayGroup(in: Self.displayGroups(in: session.root), displayID: displayID),
                   let spaces = Self.childGroup(in: display, identifier: "mc.spaces"),
                   let spacesList = Self.childGroup(in: spaces, identifier: "mc.spaces.list") else {
+                previousLayout = nil
+                previousButtons = []
                 await waitForLayout(milliseconds: 100)
                 continue
             }
 
             let buttons = Self.children(spacesList)
-            guard buttons.count == currentTarget.spaceCount else {
+            let descriptions = buttons.compactMap { Self.buttonLayout($0) }
+            guard buttons.count == currentTarget.spaceCount,
+                  descriptions.count == buttons.count,
+                  let order = SpaceRemovalLayout.visualOrder(of: descriptions) else {
+                previousLayout = nil
+                previousButtons = []
                 await waitForLayout(milliseconds: 100)
                 continue
             }
-            selectedSpaceButton = buttons[currentTarget.index]
-            break
+            let orderedButtons = order.map { buttons[$0] }
+            let layout = SpaceRemovalLayout(
+                displayID: currentTarget.displayID,
+                currentSpaceID: currentTarget.currentSpaceID,
+                spaceIDs: currentTarget.spaceIDs,
+                buttons: order.map { descriptions[$0] }
+            )
+
+            // Mission Control and WindowServer update independently. Require
+            // stable ordering across observations and across the AX read.
+            guard let after = snapshot()?.target(for: managedSpaceID),
+                  after.displayID == layout.displayID,
+                  after.currentSpaceID == layout.currentSpaceID,
+                  after.spaceIDs == layout.spaceIDs,
+                  let index = layout.index(of: managedSpaceID) else {
+                previousLayout = nil
+                previousButtons = []
+                await waitForLayout(milliseconds: 100)
+                continue
+            }
+            let sameElements = previousButtons.count == orderedButtons.count
+                && zip(previousButtons, orderedButtons).allSatisfy { CFEqual($0.0, $0.1) }
+            if previousLayout?.matches(layout) == true, sameElements {
+                try validate(after, managedSpaceID: managedSpaceID)
+                selectedSpaceButton = orderedButtons[index]
+                selectedLayout = layout
+                break
+            }
+            previousLayout = layout
+            previousButtons = orderedButtons
+            await waitForLayout(milliseconds: 100)
         }
 
-        guard let selectedSpaceButton else { throw Failure.controlsUnavailable }
+        guard let selectedSpaceButton, let selectedLayout,
+              let display = displayGroup(in: Self.displayGroups(in: session.root), displayID: displayID),
+              let spaces = Self.childGroup(in: display, identifier: "mc.spaces"),
+              let list = Self.childGroup(in: spaces, identifier: "mc.spaces.list") else {
+            throw Failure.controlsUnavailable
+        }
+        let finalButtons = Self.children(list)
+        let finalDescriptions = finalButtons.compactMap { Self.buttonLayout($0) }
+        guard finalDescriptions.count == finalButtons.count,
+              let order = SpaceRemovalLayout.visualOrder(of: finalDescriptions),
+              let finalTarget = snapshot()?.target(for: managedSpaceID),
+              finalTarget.displayID == selectedLayout.displayID,
+              finalTarget.currentSpaceID == selectedLayout.currentSpaceID,
+              finalTarget.spaceIDs == selectedLayout.spaceIDs,
+              let index = selectedLayout.index(of: managedSpaceID) else {
+            throw Failure.controlsUnavailable
+        }
+        let finalLayout = SpaceRemovalLayout(
+            displayID: finalTarget.displayID,
+            currentSpaceID: finalTarget.currentSpaceID,
+            spaceIDs: finalTarget.spaceIDs,
+            buttons: order.map { finalDescriptions[$0] }
+        )
+        guard selectedLayout.matches(finalLayout),
+              CFEqual(selectedSpaceButton, finalButtons[order[index]]) else { throw Failure.controlsUnavailable }
+        try validate(finalTarget, managedSpaceID: managedSpaceID)
 
         let actionResult = AXUIElementPerformAction(selectedSpaceButton, "AXRemoveDesktop" as CFString)
         DiagnosticEventLog.shared.record(
@@ -301,6 +367,14 @@ final class SpaceRemovalService {
 
     private static func children(_ element: AXUIElement) -> [AXUIElement] {
         attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    }
+
+    private static func buttonLayout(_ element: AXUIElement) -> SpaceRemovalLayout.Button? {
+        guard attribute(element, kAXRoleAttribute) as? String == kAXButtonRole,
+              let frame = accessibilityFrame(of: element),
+              let title = (attribute(element, kAXTitleAttribute) as? String)
+                ?? (attribute(element, kAXDescriptionAttribute) as? String) else { return nil }
+        return SpaceRemovalLayout.Button(frame: frame, title: title)
     }
 
     private static func identifier(_ element: AXUIElement) -> String? {
