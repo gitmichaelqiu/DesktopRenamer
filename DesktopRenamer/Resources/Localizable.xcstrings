@@ -6197,7 +6197,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 中的窗口 %@"
+            "value" : "%2$@ 中的窗口 %1$@"
           }
         }
       }
