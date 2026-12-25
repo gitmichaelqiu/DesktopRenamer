@@ -418,6 +418,9 @@ extension SpaceManager {
             }
             
             if previousUUID != targetUUID {
+                let isSystemShortcutManual = SystemSpaceShortcutMonitor.shared.consumeTransition(
+                    displayID: displayID, from: previousUUID, to: targetUUID
+                )
                 // Check if previousUUID is in lockedSpaceIDs and this switch is not manual
                 // A synthetic window drag intentionally changes spaces. Do not
                 // treat its destination as an external escape from a locked
@@ -429,8 +432,6 @@ extension SpaceManager {
                     let now = Date().timeIntervalSince1970
                     let isOurAppManual = (now - self.lastManualSwitchTime < 2.0) && (targetUUID == self.lastManualSwitchTargetUUID)
                     let isTrackpadManual = now - GestureManager.lastTrackpadSwipeTime < 1.5
-                    let systemShortcutAge = now - SystemSpaceShortcutMonitor.shared.lastShortcutTime
-                    let isSystemShortcutManual = systemShortcutAge >= 0 && systemShortcutAge < 1.5
                     let isOurAppProgrammatic = (now - SpaceHelper.lastProgrammaticSwitchTime < 2.0) && (targetUUID == SpaceHelper.lastProgrammaticTargetSpaceID)
                     
                     let isManual = isOurAppManual || isTrackpadManual || isSystemShortcutManual || isOurAppProgrammatic

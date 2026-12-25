@@ -6,11 +6,11 @@ import CoreGraphics
 /// treat the resulting switch as deliberate.
 /// WindowServer consumes these shortcuts before NSEvent monitors see them, so a
 /// listen-only session event tap is required. Only the time of a matching press
-/// is kept.
+/// and the expected transition are kept.
 final class SystemSpaceShortcutMonitor {
     static let shared = SystemSpaceShortcutMonitor()
 
-    private(set) var lastShortcutTime: TimeInterval = 0
+    private var intent = SpaceShortcutIntent()
     private var eventTap: CFMachPort?
     private var eventTapSource: CFRunLoopSource?
 
@@ -66,11 +66,34 @@ final class SystemSpaceShortcutMonitor {
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         guard Self.spaceKeyCodes.contains(keyCode),
               event.flags.contains(.maskControl),
-              event.flags.isDisjoint(with: [.maskCommand, .maskAlternate]) else {
+              event.flags.isDisjoint(with: [.maskCommand, .maskAlternate, .maskShift]) else {
             return
         }
 
-        lastShortcutTime = Date().timeIntervalSince1970
+        guard let displays = CGSCopyManagedDisplaySpaces(_CGSDefaultConnection()) as? [NSDictionary] else {
+            intent = SpaceShortcutIntent()
+            return
+        }
+        let mainID = SpaceHelper.getMainDisplayUUID()
+        let layouts = displays.compactMap { display -> SpaceShortcutIntent.Layout? in
+            guard let displayID = display["Display Identifier"] as? String,
+                  let current = display["Current Space"] as? [String: Any],
+                  let currentID = SpaceHelper.managedIntegerValue(current["ManagedSpaceID"]),
+                  let spaces = display["Spaces"] as? [[String: Any]] else { return nil }
+            let ids = spaces.compactMap { SpaceHelper.managedIntegerValue($0["ManagedSpaceID"]).map(String.init) }
+            guard ids.count == spaces.count else { return nil }
+            let desktops = spaces.filter { $0["TileLayoutManager"] == nil }
+                .compactMap { SpaceHelper.managedIntegerValue($0["ManagedSpaceID"]).map(String.init) }
+            return SpaceShortcutIntent.Layout(
+                displayID: SpaceHelper.normalizeDisplayID(displayID, mainUUID: mainID),
+                currentID: String(currentID), spaceIDs: ids, desktopIDs: desktops
+            )
+        }
+        intent.record(keyCode: keyCode, layouts: layouts, at: ProcessInfo.processInfo.systemUptime)
+    }
+
+    func consumeTransition(displayID: String, from: String, to: String) -> Bool {
+        intent.consume(displayID: displayID, from: from, to: to, at: ProcessInfo.processInfo.systemUptime)
     }
 
     /// Left and Right Arrow, then the number row 1-9 and 0 (Desktop 1-10).
