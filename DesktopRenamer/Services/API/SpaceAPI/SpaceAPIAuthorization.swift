@@ -1,6 +1,7 @@
 import Foundation
 
 enum SpaceAPIClientAccessLevel: String, Codable, CaseIterable, Identifiable {
+    case ask
     case noAccess
     case readOnly
     case fullAccess
@@ -11,9 +12,32 @@ enum SpaceAPIClientAccessLevel: String, Codable, CaseIterable, Identifiable {
         switch (self, requiredAccess) {
         case (.fullAccess, _), (.readOnly, .read):
             return true
-        case (.noAccess, _), (.readOnly, .write):
+        case (.ask, _), (.noAccess, _), (.readOnly, .write):
             return false
         }
+    }
+}
+
+enum SpaceAPISensitivePermission: String, Codable, CaseIterable, Identifiable {
+    case ask, allow, deny
+
+    var id: Self { self }
+}
+
+enum SpaceAPISensitiveDecision {
+    case allow, alwaysAllow, deny, alwaysDeny
+}
+
+enum SpaceAPISensitiveAction: Equatable {
+    case closeWindowsAndQuitApps
+    case closeSpaces
+
+    static func action(method: String, arguments: [String: String]) -> Self? {
+        if method == "closeSpace" { return .closeSpaces }
+        if method == "executeWindowAction", ["close", "quit"].contains(arguments["action"] ?? "") {
+            return .closeWindowsAndQuitApps
+        }
+        return nil
     }
 }
 
@@ -25,6 +49,20 @@ struct SpaceAPIApprovedClient: Codable, Equatable, Identifiable {
     let designatedRequirement: String?
     let codeHash: String?
     var accessLevel: SpaceAPIClientAccessLevel
+    var closeWindowsPermission: SpaceAPISensitivePermission = .ask
+    var closeSpacesPermission: SpaceAPISensitivePermission = .ask
+
+    func permission(for action: SpaceAPISensitiveAction) -> SpaceAPISensitivePermission {
+        action == .closeSpaces ? closeSpacesPermission : closeWindowsPermission
+    }
+
+    mutating func setPermission(_ permission: SpaceAPISensitivePermission, for action: SpaceAPISensitiveAction) {
+        if action == .closeSpaces {
+            closeSpacesPermission = permission
+        } else {
+            closeWindowsPermission = permission
+        }
+    }
 
     init(
         id: String,
@@ -52,6 +90,8 @@ struct SpaceAPIApprovedClient: Codable, Equatable, Identifiable {
         case designatedRequirement
         case codeHash
         case accessLevel
+        case closeWindowsPermission
+        case closeSpacesPermission
     }
 
     init(from decoder: Decoder) throws {
@@ -63,6 +103,8 @@ struct SpaceAPIApprovedClient: Codable, Equatable, Identifiable {
         designatedRequirement = try values.decodeIfPresent(String.self, forKey: .designatedRequirement)
         codeHash = try values.decodeIfPresent(String.self, forKey: .codeHash)
         accessLevel = try values.decodeIfPresent(SpaceAPIClientAccessLevel.self, forKey: .accessLevel) ?? .fullAccess
+        closeWindowsPermission = try values.decodeIfPresent(SpaceAPISensitivePermission.self, forKey: .closeWindowsPermission) ?? .ask
+        closeSpacesPermission = try values.decodeIfPresent(SpaceAPISensitivePermission.self, forKey: .closeSpacesPermission) ?? .ask
     }
 }
 
@@ -145,7 +187,7 @@ enum SpaceAPIAuthorization {
             restricted: restricted,
             approvedClients: approvedClients,
             storeAvailable: storeAvailable
-        ) != .noAccess
+        ).allows(.read)
     }
 
     static func accessLevel(

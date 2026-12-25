@@ -9,6 +9,25 @@ private func check(_ condition: @autoclosure () -> Bool, _ message: String) {
     failures.append(message)
 }
 
+private func testRequestLiveness() throws {
+    var descriptors: [Int32] = [-1, -1]
+    guard socketpair(AF_UNIX, SOCK_STREAM, 0, &descriptors) == 0 else {
+        throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+    }
+    defer { Darwin.close(descriptors[0]) }
+    let deadline = DispatchTime.now() + .seconds(5)
+    check(SpaceAPISocketFraming.isPeerConnected(descriptors[0], before: deadline), "an idle peer is active")
+    check(!SpaceAPISocketFraming.isPeerConnected(descriptors[0], before: .now()), "an expired request is inactive")
+    var byte: UInt8 = 42
+    _ = Darwin.write(descriptors[1], &byte, 1)
+    check(SpaceAPISocketFraming.isPeerConnected(descriptors[0], before: deadline), "buffered data keeps the peer active")
+    var received: UInt8 = 0
+    _ = Darwin.read(descriptors[0], &received, 1)
+    check(received == byte, "the liveness check does not consume data")
+    Darwin.close(descriptors[1])
+    check(!SpaceAPISocketFraming.isPeerConnected(descriptors[0], before: deadline), "a disconnected peer is inactive")
+}
+
 private func testFrameRoundTripAndPartialReads() throws {
     let first = Data("{\"id\":\"one\"}".utf8)
     let second = Data("{\"id\":\"two\"}".utf8)
@@ -352,6 +371,22 @@ private func testAuthorizationIdentities() {
     )
     let decodedLegacyClient = try? JSONDecoder().decode(SpaceAPIApprovedClient.self, from: legacyClientData)
     check(decodedLegacyClient?.accessLevel == .fullAccess, "existing app approvals preserve full access after policy migration")
+    check(decodedLegacyClient?.closeSpacesPermission == .ask, "legacy approvals ask for sensitive actions")
+    var rememberedClient = signedClient
+    rememberedClient.accessLevel = .ask
+    rememberedClient.setPermission(.deny, for: .closeSpaces)
+    let rememberedData = try? JSONEncoder().encode(rememberedClient)
+    let restoredClient = rememberedData.flatMap { try? JSONDecoder().decode(SpaceAPIApprovedClient.self, from: $0) }
+    check(restoredClient == rememberedClient, "remembered sensitive decisions survive serialization")
+    let rememberedIdentity = SpaceAPIPeerIdentity(designatedRequirement: signedClient.designatedRequirement, codeHash: nil)
+    check(!SpaceAPIAuthorization.isAuthorized(
+        rememberedIdentity, restricted: true, approvedClients: [rememberedClient], storeAvailable: true
+    ), "remembering a sensitive decision does not grant general access")
+    check(SpaceAPIAuthorization.accessLevel(
+        for: rememberedIdentity, restricted: false, approvedClients: [rememberedClient], storeAvailable: true
+    ) == .fullAccess, "remembering a sensitive decision does not restrict unrestricted access")
+    check(!SpaceAPIClientAccessLevel.ask.allows(.read) && !SpaceAPIClientAccessLevel.ask.allows(.write),
+          "unconfigured access requires approval")
     let encodedReadOnlyClient = try? JSONEncoder().encode(readOnlyClient)
     let decodedReadOnlyClient = encodedReadOnlyClient.flatMap {
         try? JSONDecoder().decode(SpaceAPIApprovedClient.self, from: $0)
@@ -461,6 +496,7 @@ struct SpaceAPISocketTests {
             try testFrameRoundTripAndPartialReads()
             try testFrameLimits()
             try testSocketReadDeadline()
+            try testRequestLiveness()
             testAuthorizationIdentities()
             testKernelAuditTokenIdentity()
             testSignedApplicationRequirement()

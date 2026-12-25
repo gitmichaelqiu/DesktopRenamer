@@ -47,6 +47,7 @@ final class CloseSpaceViewController: NSViewController {
         cancelButton.keyEquivalentModifierMask = []
         closeButton = NSButton(title: NSLocalizedString("Close", comment: ""), target: self, action: #selector(closeSpace))
         closeButton.hasDestructiveAction = true
+        closeButton.bezelColor = .systemRed
         closeButton.keyEquivalent = "\r"
         closeButton.keyEquivalentModifierMask = []
 

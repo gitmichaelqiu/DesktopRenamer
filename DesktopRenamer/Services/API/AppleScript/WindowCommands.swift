@@ -209,6 +209,25 @@ class ExecuteWindowActionCommand: NSScriptCommand {
             _ = failInvalidArgument("Unsupported window action: \(actionName)")
             return nil
         }
+        if let action = SpaceAPISensitiveAction.action(
+            method: "executeWindowAction", arguments: ["action": actionName]
+        ) {
+            let client = Self.authenticatedAppleScriptClient(for: appleEvent)?.application
+            let allowed = runOnMain {
+                guard let controller = AppDelegate.shared.spaceManager.spaceAPI?.accessController else { return false }
+                return controller.authorizeSensitiveAction(action, client: client) {
+                    AppDelegate.shared.statusBarController?.presentSensitiveActionRequest(
+                        action: action, client: client,
+                        arguments: ["windowID": windowIDStr, "pid": pidStr, "action": actionName]
+                    ) ?? .deny
+                }
+            }
+            guard allowed else {
+                scriptErrorNumber = DesktopRenamerScriptErrorCode.accessDenied
+                scriptErrorString = "The requested sensitive action was denied."
+                return nil
+            }
+        }
         DiagnosticEventLog.shared.record(subsystem: "AppleScript", level: "info", "Command performed: ExecuteWindowActionCommand (windowID: \(windowIDStr), pid: \(pidStr), actionName: \(actionName))")
         
         // Raycast restores the original desktop after this command completes.

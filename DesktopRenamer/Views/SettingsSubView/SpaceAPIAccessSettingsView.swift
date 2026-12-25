@@ -99,7 +99,7 @@ struct SpaceAPIAccessSettingsView: View {
                         }
                     }
 
-                    if accessController.isRestrictedForSettings {
+                    if accessController.isRestrictedForSettings || !accessController.approvedClients.isEmpty {
                         SettingsSection(
                             "App Permissions",
                             helperText: "App access levels apply to both restricted APIs."
@@ -131,6 +131,7 @@ struct SpaceAPIAccessSettingsView: View {
                                                     }
                                                 )
                                             ) {
+                                                Text("Ask").tag(SpaceAPIClientAccessLevel.ask)
                                                 Text("No Access").tag(SpaceAPIClientAccessLevel.noAccess)
                                                 Text("Read Only").tag(SpaceAPIClientAccessLevel.readOnly)
                                                 Text("Read & Write").tag(SpaceAPIClientAccessLevel.fullAccess)
@@ -150,6 +151,13 @@ struct SpaceAPIAccessSettingsView: View {
                                             .buttonStyle(.borderless)
                                             .help("Remove app")
                                         }
+                                    }
+                                    if !accessController.isRestrictedForSettings || client.accessLevel == .fullAccess {
+                                        sensitivePermissionRow(
+                                            "Close windows and quit applications", client: client,
+                                            action: .closeWindowsAndQuitApps
+                                        )
+                                        sensitivePermissionRow("Close Spaces", client: client, action: .closeSpaces)
                                     }
                                 }
                                 .settingsVisibilityTransition()
@@ -283,6 +291,33 @@ struct SpaceAPIAccessSettingsView: View {
             if canRepairPolicy, response == .alertFirstButtonReturn {
                 showPolicyRepairConfirmation = true
             }
+        }
+    }
+
+    private func sensitivePermissionRow(
+        _ title: LocalizedStringResource,
+        client: SpaceAPIApprovedClient,
+        action: SpaceAPISensitiveAction
+    ) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            SettingsRow(title) {
+                Picker(
+                    "Permission",
+                    selection: Binding(
+                        get: { client.permission(for: action) },
+                        set: { accessController.setSensitivePermission($0, for: action, clientID: client.id) }
+                    )
+                ) {
+                    Text("Ask").tag(SpaceAPISensitivePermission.ask)
+                    Text("Allow").tag(SpaceAPISensitivePermission.allow)
+                    Text("Deny").tag(SpaceAPISensitivePermission.deny)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 128)
+            }
+            .padding(.leading, 22) // Match the app icon's 18-point width and 4-point spacing.
         }
     }
 
