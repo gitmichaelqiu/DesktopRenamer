@@ -281,9 +281,10 @@ final class SpaceAPIAccessController: ObservableObject {
     func authorizeSensitiveAction(
         _ action: SpaceAPISensitiveAction,
         client: SpaceAPIApprovedClient?,
+        isRequestActive: () -> Bool = { true },
         prompt: () -> SpaceAPISensitiveDecision
     ) -> Bool {
-        guard let client else { return false }
+        guard isRequestActive(), let client else { return false }
         let identity = Self.peerIdentity(for: client)
         guard identity.designatedRequirement != nil || identity.codeHash != nil else { return false }
         func authorizedClient() -> (Bool, SpaceAPIApprovedClient?) {
@@ -304,7 +305,8 @@ final class SpaceAPIAccessController: ObservableObject {
         defer { isPresentingSensitivePrompt = false }
         let decision = prompt()
         let (stillCanWrite, current) = authorizedClient()
-        guard stillCanWrite, (current?.permission(for: action) ?? .ask) == .ask else { return false }
+        guard isRequestActive(), stillCanWrite,
+              (current?.permission(for: action) ?? .ask) == .ask else { return false }
         switch decision {
         case .allow: return true
         case .deny: return false

@@ -92,6 +92,7 @@ extension SpaceAPI {
         _ payload: String,
         peerIdentity: SpaceAPIPeerIdentity?,
         requestingApplication: SpaceAPIApprovedClient?,
+        isRequestActive: @escaping () -> Bool,
         completion: @escaping (String) -> Void
     ) {
         Task { @MainActor [weak self] in
@@ -126,7 +127,8 @@ extension SpaceAPI {
                             payload,
                             peerIdentity: peerIdentity,
                             isSocket: true,
-                            clientApplication: requestingApplication
+                            clientApplication: requestingApplication,
+                            isRequestActive: isRequestActive
                         )
                         completion(self.encodeResponse(response))
                     }
@@ -138,7 +140,8 @@ extension SpaceAPI {
                 payload,
                 peerIdentity: peerIdentity,
                 isSocket: true,
-                clientApplication: requestingApplication
+                clientApplication: requestingApplication,
+                isRequestActive: isRequestActive
             )
             guard self.accessController.isAuthorized(peerIdentity) else {
                 completion(self.encodeResponse(SpaceAPIJSONRPCCodec.errorResponse(
@@ -156,7 +159,8 @@ extension SpaceAPI {
         _ payload: String?,
         peerIdentity: SpaceAPIPeerIdentity?,
         isSocket: Bool,
-        clientApplication: SpaceAPIApprovedClient? = nil
+        clientApplication: SpaceAPIApprovedClient? = nil,
+        isRequestActive: () -> Bool = { true }
     ) async -> SpaceAPIJSONRPCResponse {
         let requesterName = clientApplication?.name ?? (isSocket ? "unidentified peer" : "legacy DNC client")
         let requesterBundleID = clientApplication?.bundleIdentifier.map(DiagnosticText.singleLine) ?? "unknown"
@@ -253,14 +257,22 @@ extension SpaceAPI {
         do {
             if let arguments = try? SpaceAPIArgumentValidator.stringArguments(from: request.params, method: request.method),
                let action = SpaceAPISensitiveAction.action(method: request.method, arguments: arguments) {
-                guard isSocket, accessController.authorizeSensitiveAction(action, client: clientApplication, prompt: {
-                    AppDelegate.shared.statusBarController?.presentSensitiveActionRequest(
-                        action: action, client: clientApplication, arguments: arguments
-                    ) ?? .deny
-                }) else {
+                guard isSocket, accessController.authorizeSensitiveAction(
+                    action, client: clientApplication, isRequestActive: isRequestActive, prompt: {
+                        AppDelegate.shared.statusBarController?.presentSensitiveActionRequest(
+                            action: action, client: clientApplication, arguments: arguments
+                        ) ?? .deny
+                    }
+                ) else {
                     return SpaceAPIJSONRPCCodec.errorResponse(
                         id: request.id, code: SpaceAPIJSONRPCCode.permissionDenied,
                         message: "The requested sensitive action was denied."
+                    )
+                }
+                guard isRequestActive() else {
+                    return SpaceAPIJSONRPCCodec.errorResponse(
+                        id: request.id, code: SpaceAPIJSONRPCCode.operationFailed,
+                        message: "The request is no longer active."
                     )
                 }
             }
