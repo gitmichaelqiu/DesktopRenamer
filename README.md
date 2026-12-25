@@ -91,12 +91,12 @@ To resolve this, go to System Settings → the bottom of Privacy & Security → 
 
 | Feature | Description |
 | --- | --- |
-| Create Spaces | Create a Space from the menu bar or launcher. A Space staged as a window-move destination is created when the batch runs. |
-| Close Spaces | Close the current Space from the menu bar or choose a Space from the launcher. Closing requires Accessibility permission and is unavailable for fullscreen or last Spaces. |
-| Launcher display order | In the classic launcher, arrange displays with **⌘⇧↑** and **⌘⇧↓**. Choose Automatic in Settings → Spaces to return to screen-position ordering. |
-| Restore order after display disconnect | DesktopRenamer remembers Space order and restores it when the original display setup returns. Change this in Settings → Spaces → Space Arrangement. |
-| SpaceAPI and AppleScript | Interact with DesktopRenamer from other apps. The [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) covers persistent Space IDs and ManagedSpaceID migration compatibility. See the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes. The API version is available through AppleScript (`get api version`) and SpaceAPI responses. Enable or disable the API in Settings → General → Advanced. |
-| Per-app sensitive permissions | In Settings → General → Manage SpaceAPI Access, configure separate Ask, Allow, or Deny permissions for closing windows and quitting apps, and for closing Spaces. Prompts identify the target and can remember a decision. These actions require an authenticated connection. |
+| Space names | Give desktops custom names visible in the menu bar and Mission Control. |
+| Space management | Create, rename, close, and switch Spaces from the menu bar or launcher. |
+| Launcher | Find windows and move them between Spaces. |
+| Display organization | Arrange displays and restore Space order after reconnecting them. |
+| Integrations | Control DesktopRenamer with AppleScript, Raycast, or [SpaceAPI](https://docs.desktoprenamer.mqiu.dev/). |
+| App permissions | Control which apps can close windows, quit apps, or close Spaces. |
 
 ## 🤝 Companion Apps
 
