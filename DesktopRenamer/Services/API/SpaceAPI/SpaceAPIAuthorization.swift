@@ -1,6 +1,7 @@
 import Foundation
 
 enum SpaceAPIClientAccessLevel: String, Codable, CaseIterable, Identifiable {
+    case ask
     case noAccess
     case readOnly
     case fullAccess
@@ -11,7 +12,7 @@ enum SpaceAPIClientAccessLevel: String, Codable, CaseIterable, Identifiable {
         switch (self, requiredAccess) {
         case (.fullAccess, _), (.readOnly, .read):
             return true
-        case (.noAccess, _), (.readOnly, .write):
+        case (.ask, _), (.noAccess, _), (.readOnly, .write):
             return false
         }
     }
@@ -186,7 +187,7 @@ enum SpaceAPIAuthorization {
             restricted: restricted,
             approvedClients: approvedClients,
             storeAvailable: storeAvailable
-        ) != .noAccess
+        ).allows(.read)
     }
 
     static func accessLevel(

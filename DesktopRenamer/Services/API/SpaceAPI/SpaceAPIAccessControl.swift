@@ -168,7 +168,7 @@ final class SpaceAPIAccessController: ObservableObject {
         if let approvedClient = SpaceAPIAuthorization.approvedClient(
             for: authenticatedClient.peerIdentity,
             in: snapshot.policy.approvedClients
-        ) {
+        ), approvedClient.accessLevel != .ask {
             return Self.denialReason(for: approvedClient.accessLevel, requiredAccess: requiredAccess)
         }
 
@@ -185,6 +185,10 @@ final class SpaceAPIAccessController: ObservableObject {
         var approvedClient = requestingApplication
         approvedClient.accessLevel = chosenAccess
         var updated = currentPolicy()
+        if let existing = updated.approvedClients.first(where: { $0.id == approvedClient.id }) {
+            approvedClient.closeWindowsPermission = existing.closeWindowsPermission
+            approvedClient.closeSpacesPermission = existing.closeSpacesPermission
+        }
         updated.approvedClients.removeAll { $0.id == approvedClient.id }
         updated.approvedClients.append(approvedClient)
         updated.approvedClients.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -209,7 +213,9 @@ final class SpaceAPIAccessController: ObservableObject {
             var client = try Self.approvedClient(at: url)
             var updated = currentPolicy()
             if let existing = updated.approvedClients.first(where: { $0.id == client.id }) {
-                client = existing
+                client.accessLevel = existing.accessLevel == .ask ? .readOnly : existing.accessLevel
+                client.closeWindowsPermission = existing.closeWindowsPermission
+                client.closeSpacesPermission = existing.closeSpacesPermission
             }
             updated.approvedClients.removeAll { $0.id == client.id }
             updated.approvedClients.append(client)
@@ -305,7 +311,7 @@ final class SpaceAPIAccessController: ObservableObject {
         case .alwaysAllow, .alwaysDeny:
             var updated = currentPolicy()
             var entry = current ?? client
-            if current == nil { entry.accessLevel = .noAccess }
+            if current == nil { entry.accessLevel = .ask }
             entry.setPermission(decision == .alwaysAllow ? .allow : .deny, for: action)
             updated.approvedClients.removeAll { $0.id == entry.id }
             updated.approvedClients.append(entry)

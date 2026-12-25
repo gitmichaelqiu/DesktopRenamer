@@ -102,6 +102,8 @@ and for closing Spaces. Both default to Ask. A request identifies the target
 and offers Allow or Deny, with options to remember either decision. These
 permissions can be changed in Settings. Unauthenticated legacy notifications
 cannot perform these actions.
+If a sensitive choice is remembered while access is unrestricted, the app's
+general access remains set to Ask when restrictions are enabled.
 
 You can switch on/off the API in Settings → General → Advanced.
 

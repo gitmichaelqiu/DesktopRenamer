@@ -131,6 +131,7 @@ struct SpaceAPIAccessSettingsView: View {
                                                     }
                                                 )
                                             ) {
+                                                Text("Ask").tag(SpaceAPIClientAccessLevel.ask)
                                                 Text("No Access").tag(SpaceAPIClientAccessLevel.noAccess)
                                                 Text("Read Only").tag(SpaceAPIClientAccessLevel.readOnly)
                                                 Text("Read & Write").tag(SpaceAPIClientAccessLevel.fullAccess)
