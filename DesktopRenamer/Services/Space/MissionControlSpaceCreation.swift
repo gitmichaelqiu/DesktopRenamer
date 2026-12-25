@@ -8,6 +8,7 @@ enum MissionControlSpaceCreation {
     enum Failure: Error {
         case accessibilityRequired
         case controlsUnavailable
+        case submissionUnconfirmed
     }
 
     private typealias SendNotification = @convention(c) (CFString, Int32) -> Int32
@@ -62,8 +63,14 @@ enum MissionControlSpaceCreation {
                         level: "info",
                         "Mission Control add button press returned AX error code \(result.rawValue)"
                     )
-                    // An AX timeout can occur after Mission Control receives the action.
-                    // The caller must inspect the Space list before it considers retrying.
+                    guard result == .success else {
+                        // A timeout can occur after submission. Without a returned
+                        // ID, a newly observed desktop cannot be attributed safely.
+                        if result == .cannotComplete || result == .failure {
+                            throw Failure.submissionUnconfirmed
+                        }
+                        throw Failure.controlsUnavailable
+                    }
                     await waitForLayout(milliseconds: 250)
                     return session
                 }

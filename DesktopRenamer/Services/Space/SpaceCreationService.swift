@@ -61,8 +61,11 @@ final class SpaceCreationService {
         operationInFlight = true
         defer { operationInFlight = false }
 
-        let displayID = targetDisplay?.cgDisplayID ?? CGMainDisplayID()
-        let targetDisplayUUID = targetDisplay?.id ?? SpaceHelper.displayUUID(for: displayID)
+        let displayID = NSScreen.screensHaveSeparateSpaces
+            ? (targetDisplay?.cgDisplayID ?? CGMainDisplayID()) : CGMainDisplayID()
+        guard let targetDisplayUUID = SpaceHelper.displayUUID(for: displayID).map({
+            SpaceHelper.normalizeDisplayID($0, mainUUID: SpaceHelper.getMainDisplayUUID())
+        }) else { throw Failure.snapshotUnavailable }
         let requiresMissionControl = SpaceCreationAvailability.usesMissionControlAutomation(
             on: ProcessInfo.processInfo.operatingSystemVersion
         ) || (targetDisplay != nil && NSScreen.screens.count > 1)
@@ -122,6 +125,8 @@ final class SpaceCreationService {
             session = try await MissionControlSpaceCreation.submit(for: displayID)
         } catch MissionControlSpaceCreation.Failure.accessibilityRequired {
             throw Failure.accessibilityRequired
+        } catch MissionControlSpaceCreation.Failure.submissionUnconfirmed {
+            throw Failure.creationUnconfirmed(spaceID: nil)
         } catch {
             throw Failure.controlsUnavailable
         }

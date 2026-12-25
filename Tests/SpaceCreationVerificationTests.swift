@@ -15,6 +15,16 @@ struct SpaceCreationVerificationTests {
     }
 
     static func main() {
+        let sharedDisplaySnapshot = SpaceCreationSnapshot(displays: [[
+            "Display Identifier": "secondary", "Spaces": [["ManagedSpaceID": 8]]
+        ] as NSDictionary], normalizeDisplayID: { _ in "MAIN" })
+        var sharedDiscovery = SpaceCreationDiscovery(baseline: [1], targetDisplayID: "MAIN")
+        let sharedWithBaseline = SpaceCreationSnapshot(displays: [[
+            "Display Identifier": "secondary", "Spaces": [["ManagedSpaceID": 1], ["ManagedSpaceID": 8]]
+        ] as NSDictionary], normalizeDisplayID: { _ in "MAIN" })
+        check(sharedDisplaySnapshot?.displayIDsBySpaceID[8] == "MAIN", "normalize shared display snapshots")
+        check(sharedDiscovery.observe(snapshot: sharedWithBaseline) == .pending, "wait for shared display confirmation")
+        check(sharedDiscovery.observe(snapshot: sharedWithBaseline) == .confirmed(8), "confirm on the normalized shared display")
         check(
             !SpaceCreationAvailability.usesMissionControlAutomation(
                 on: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 0)
