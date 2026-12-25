@@ -204,6 +204,7 @@ class StatusBarController: NSObject {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.icon = spaceAPIAccessRequestIcon(for: client.applicationPath)
+        var targetDetailContainer: NSView?
         switch action {
         case .closeSpaces:
             let identifier = arguments["spaceID"] ?? ""
@@ -217,7 +218,7 @@ class StatusBarController: NSObject {
             let appName = targetApp?.localizedName ?? pid.map(String.init) ?? "?"
             if arguments["action"] == "quit" {
                 alert.messageText = String(format: NSLocalizedString("%@ wants to quit an application.", comment: ""), client.name)
-                alert.informativeText = String(format: NSLocalizedString("Application: %@", comment: ""), appName)
+                alert.informativeText = appName
             } else {
                 alert.messageText = String(format: NSLocalizedString("%@ wants to close a window.", comment: ""), client.name)
                 let windowID = arguments["windowID"] ?? "?"
@@ -246,8 +247,16 @@ class StatusBarController: NSObject {
                 detail.orientation = .horizontal
                 detail.alignment = .centerY
                 detail.spacing = 8
-                detail.setFrameSize(detail.fittingSize)
-                alert.accessoryView = detail
+                let container = NSView(frame: NSRect(origin: .zero, size: detail.fittingSize))
+                detail.translatesAutoresizingMaskIntoConstraints = false
+                container.addSubview(detail)
+                NSLayoutConstraint.activate([
+                    detail.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                    detail.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+                    detail.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor),
+                ])
+                alert.accessoryView = container
+                targetDetailContainer = container
                 alert.informativeText = ""
             }
         }
@@ -262,6 +271,16 @@ class StatusBarController: NSObject {
         )
         alert.suppressionButton?.state = .off
         alert.window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        if let targetDetailContainer {
+            alert.layout()
+            if let content = alert.window.contentView, let checkbox = alert.suppressionButton {
+                let checkboxFrame = checkbox.convert(checkbox.bounds, to: content)
+                let width = content.bounds.width - 2 * checkboxFrame.minX
+                if width > 0 {
+                    targetDetailContainer.setFrameSize(NSSize(width: width, height: targetDetailContainer.frame.height))
+                }
+            }
+        }
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         let remember = alert.suppressionButton?.state == .on
