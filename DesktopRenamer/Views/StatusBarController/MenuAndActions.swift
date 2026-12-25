@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import AppKit
+import UniformTypeIdentifiers
 
 extension StatusBarController {
 
@@ -353,6 +354,13 @@ extension StatusBarController {
         }
         closeSpaceItem.submenu = closeSpaceMenu
         debugHUDMenu.addItem(closeSpaceItem)
+        let missionControlReport = NSMenuItem(
+            title: "Export Mission Control Report…",
+            action: #selector(exportMissionControlReport),
+            keyEquivalent: ""
+        )
+        missionControlReport.target = self
+        debugHUDMenu.addItem(missionControlReport)
         debugHUDMenu.addItem(NSMenuItem.separator())
         let previewItem = NSMenuItem(title: "Show HUD preview", action: #selector(showHUDPreview), keyEquivalent: "")
         previewItem.target = self
@@ -483,6 +491,26 @@ extension StatusBarController {
         let isEnabled = !LauncherDisplaySimulation.isEnabled
         LauncherWindowController.shared.viewModel.setSimulatedExternalDisplayEnabled(isEnabled)
         sender.state = isEnabled ? .on : .off
+    }
+
+    @objc private func exportMissionControlReport() {
+        Task { @MainActor in
+            do {
+                let report = try await MissionControlAccessibilityReport.generate()
+                let panel = NSSavePanel()
+                panel.canCreateDirectories = true
+                panel.showsTagField = false
+                panel.allowedContentTypes = [.plainText]
+                panel.nameFieldStringValue = "DesktopRenamer-MissionControl.txt"
+                if panel.runModal() == .OK, let url = panel.url {
+                    try report.write(to: url, atomically: true, encoding: .utf8)
+                }
+            } catch {
+                let alert = NSAlert(error: error)
+                alert.messageText = "Could not export Mission Control report"
+                alert.runModal()
+            }
+        }
     }
 
     @objc private func closeSpaceFromDebugMenu(_ sender: NSMenuItem) {
