@@ -14,7 +14,7 @@ struct SpaceAPIContractTests {
     }
 
     private static func testMethodDefinitions() throws {
-        check(DesktopRenamerAPIContract.version == "1.3.1", "structured API contract version is current")
+        check(DesktopRenamerAPIContract.version == "1.4.0", "structured API contract version is current")
         check(
             DesktopRenamerAPIContract.preferredAPIPrefix == "dev.mqiu.DesktopRenamer",
             "current API notification namespace is preferred"
@@ -77,6 +77,12 @@ struct SpaceAPIContractTests {
             "toggle methods expose Boolean results"
         )
 
+        let closeSpace = definitions.first { $0.name == "closeSpace" }
+        check(
+            closeSpace?.access == .write && closeSpace?.parameters == ["spaceID": .string] &&
+                closeSpace?.requiredParameters == ["spaceID"],
+            "closeSpace requires write access and a Space ID"
+        )
         let toggleLock = definitions.first { $0.name == "toggleLockSpace" }
         check(
             toggleLock?.parameters == ["spaceID": .string] && toggleLock?.requiredParameters == ["spaceID"],

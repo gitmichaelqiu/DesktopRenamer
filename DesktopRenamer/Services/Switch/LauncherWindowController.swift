@@ -157,6 +157,10 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
                 return event
             }
 
+            if self.handleCloseSpaceConfirmationKey(event) {
+                return nil
+            }
+
             if self.handleLauncherShortcut(event) {
                 return nil
             }
@@ -263,6 +267,27 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
         panel.contentView = contentView
         displayPreviewHostingView = previewHostingView
         contentViewsInstalled = true
+        return true
+    }
+
+    private func handleCloseSpaceConfirmationKey(_ event: NSEvent) -> Bool {
+        guard viewModel.closeSpaceConfirmationTarget != nil else { return false }
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard modifiers.subtracting([.numericPad, .function, .capsLock]).isEmpty else { return false }
+
+        switch event.keyCode {
+        case 126:
+            viewModel.selectPreviousCommandKAction()
+        case 125:
+            viewModel.selectNextCommandKAction()
+        case 36, 76:
+            viewModel.executeCommandKAction()
+        case 53:
+            guard !viewModel.isClosingSpace else { return true }
+            viewModel.cancelCloseSpaceConfirmation()
+        default:
+            return false
+        }
         return true
     }
 
@@ -511,7 +536,7 @@ class LauncherWindowController: NSWindowController, NSWindowDelegate {
             viewModel.executeLauncherOptionsSelection(at: index)
         } else if viewModel.isSpaceMenuOpen {
             let index = number - 1
-            guard viewModel.spaceMenuSpaces.indices.contains(index) else { return true }
+            guard index < viewModel.spaceMenuSelectableCount else { return true }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
         } else {

@@ -66,6 +66,10 @@ enum LauncherLayout {
     static let commandNumberIndicatorWidth: CGFloat = 18
     static let commandNumberIndicatorHeight: CGFloat = 18
     static let commandNumberIndicatorTrailingGap: CGFloat = 4
+
+    static func commandNumberIndicatorWidth(for number: Int) -> CGFloat {
+        max(commandNumberIndicatorWidth, CGFloat(String(number).count) * 7.5 + 8)
+    }
 }
 
 /// Shared typography for the launcher surface, following Raycast's title/trailing-label hierarchy.
@@ -256,6 +260,7 @@ struct KeycapView: View {
 /// A compact Raycast-style command number that floats over the row's trailing content.
 struct LauncherCommandNumberIndicator: View {
     let number: Int
+    var representsSpaceNumber: Bool = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var colors: ThemeColors {
@@ -280,11 +285,15 @@ struct LauncherCommandNumberIndicator: View {
                 .foregroundStyle(colors.textPrimary)
         }
         .frame(
-            width: LauncherLayout.commandNumberIndicatorWidth,
+            width: LauncherLayout.commandNumberIndicatorWidth(for: number),
             height: LauncherLayout.commandNumberIndicatorHeight
         )
         .compositingGroup()
-        .accessibilityLabel(Text("Command \(number)"))
+        .accessibilityLabel(
+            representsSpaceNumber
+                ? Text(String(format: String(localized: "Space %lld"), number))
+                : Text("Command \(number)")
+        )
     }
 }
 
@@ -292,13 +301,19 @@ struct LauncherCommandNumberIndicator: View {
 struct LauncherCommandNumberOverlay: ViewModifier {
     let number: Int?
     let trailingPadding: CGFloat
+    let indicatorOpacity: Double
+    let representsSpaceNumber: Bool
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .trailing) {
                 if let number {
-                    LauncherCommandNumberIndicator(number: number)
+                    LauncherCommandNumberIndicator(
+                        number: number,
+                        representsSpaceNumber: representsSpaceNumber
+                    )
                         .padding(.trailing, trailingPadding)
+                        .opacity(indicatorOpacity)
                         .allowsHitTesting(false)
                 }
             }
@@ -308,12 +323,16 @@ struct LauncherCommandNumberOverlay: ViewModifier {
 extension View {
     func launcherCommandNumberOverlay(
         _ number: Int?,
-        trailingPadding: CGFloat = LauncherLayout.rowHorizontalPadding
+        trailingPadding: CGFloat = LauncherLayout.rowHorizontalPadding,
+        indicatorOpacity: Double = 1,
+        representsSpaceNumber: Bool = false
     ) -> some View {
         modifier(
             LauncherCommandNumberOverlay(
                 number: number,
-                trailingPadding: trailingPadding
+                trailingPadding: trailingPadding,
+                indicatorOpacity: indicatorOpacity,
+                representsSpaceNumber: representsSpaceNumber
             )
         )
     }
@@ -392,6 +411,43 @@ struct LauncherSubmenuHeader<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, LauncherLayout.submenuHeaderHorizontalPadding)
             .padding(.vertical, LauncherLayout.submenuHeaderVerticalPadding)
+    }
+}
+
+/// Shared heading for Space operations that show an action and its target.
+struct LauncherSubmenuDetailHeader: View {
+    let systemName: String
+    let title: String
+    let detail: String
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuHeader {
+            HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
+                LauncherIconSlot(
+                    systemName: systemName,
+                    tint: colors.textPrimary,
+                    symbolSize: LauncherLayout.submenuActionIconSymbolSize,
+                    slot: LauncherLayout.submenuHeaderIconSlot
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(LauncherTypography.submenuHeader)
+                        .foregroundStyle(colors.textSecondary)
+                    Text(detail)
+                        .font(LauncherTypography.rowTitle)
+                        .foregroundStyle(colors.textPrimary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
     }
 }
 
@@ -594,6 +650,7 @@ enum LauncherSubmenuSearchKind {
     case actions
     case spaceActions
     case spaces
+    case spaceCreationDisplays
     case launcherOptions
 }
 
@@ -645,6 +702,9 @@ struct LauncherSubmenuSearchField: View {
         case .spaces:
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = max(viewModel.spaceMenuSelectedIndex - 1, 0)
+        case .spaceCreationDisplays:
+            viewModel.isKeyboardSelection = true
+            viewModel.spaceCreationDisplaySelectedIndex = max(viewModel.spaceCreationDisplaySelectedIndex - 1, 0)
         case .launcherOptions:
             viewModel.moveLauncherOptionsSelection(by: -1)
         }
@@ -660,7 +720,13 @@ struct LauncherSubmenuSearchField: View {
             viewModel.isKeyboardSelection = true
             viewModel.spaceMenuSelectedIndex = min(
                 viewModel.spaceMenuSelectedIndex + 1,
-                max(viewModel.spaceMenuSpaces.count - 1, 0)
+                max(viewModel.spaceMenuSelectableCount - 1, 0)
+            )
+        case .spaceCreationDisplays:
+            viewModel.isKeyboardSelection = true
+            viewModel.spaceCreationDisplaySelectedIndex = min(
+                viewModel.spaceCreationDisplaySelectedIndex + 1,
+                max(viewModel.filteredSpaceCreationDisplays.count - 1, 0)
             )
         case .launcherOptions:
             viewModel.moveLauncherOptionsSelection(by: 1)
@@ -676,6 +742,8 @@ struct LauncherSubmenuSearchField: View {
             viewModel.executeCommandKAction()
         case .spaces:
             viewModel.executeSpaceMenuSelection()
+        case .spaceCreationDisplays:
+            viewModel.selectSpaceCreationDisplay(at: viewModel.spaceCreationDisplaySelectedIndex)
         case .launcherOptions:
             viewModel.executeLauncherOptionsSelection()
         }
@@ -692,9 +760,11 @@ struct LauncherSubmenuSearchField: View {
             viewModel.commandKSelectedIndex = index
             viewModel.executeCommandKAction()
         case .spaces:
-            guard viewModel.spaceMenuSpaces.indices.contains(index) else { return }
+            guard index < viewModel.spaceMenuSelectableCount else { return }
             viewModel.spaceMenuSelectedIndex = index
             viewModel.executeSpaceMenuSelection()
+        case .spaceCreationDisplays:
+            viewModel.selectSpaceCreationDisplay(at: index)
         case .launcherOptions:
             guard viewModel.filteredLauncherOptions.indices.contains(index) else { return }
             viewModel.commandKSelectedIndex = index
@@ -728,7 +798,9 @@ struct LauncherSubmenuPanel<Content: View>: View {
 struct LauncherSubmenuRow<Content: View>: View {
     let isSelected: Bool
     let commandNumber: Int?
+    let commandNumberRepresentsSpace: Bool
     let ignoresHover: Bool
+    let contentOpacity: Double
     let action: () -> Void
     private let content: Content
     @Environment(\.colorScheme) private var colorScheme
@@ -737,13 +809,17 @@ struct LauncherSubmenuRow<Content: View>: View {
     init(
         isSelected: Bool,
         commandNumber: Int? = nil,
+        commandNumberRepresentsSpace: Bool = false,
         ignoresHover: Bool = false,
+        contentOpacity: Double = 1,
         action: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
         self.isSelected = isSelected
         self.commandNumber = commandNumber
+        self.commandNumberRepresentsSpace = commandNumberRepresentsSpace
         self.ignoresHover = ignoresHover
+        self.contentOpacity = contentOpacity
         self.action = action
         self.content = content()
     }
@@ -752,6 +828,7 @@ struct LauncherSubmenuRow<Content: View>: View {
         let colors = ThemeColors(isDark: colorScheme == .dark)
         Button(action: action) {
             content
+                .opacity(contentOpacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
                 .frame(height: LauncherLayout.submenuRowHeight, alignment: .leading)
@@ -764,7 +841,9 @@ struct LauncherSubmenuRow<Content: View>: View {
         .buttonStyle(.plain)
         .launcherCommandNumberOverlay(
             commandNumber,
-            trailingPadding: LauncherLayout.submenuRowHorizontalPadding
+            trailingPadding: LauncherLayout.submenuRowHorizontalPadding,
+            indicatorOpacity: contentOpacity,
+            representsSpaceNumber: commandNumberRepresentsSpace
         )
         .onHover {
             isHovered = $0

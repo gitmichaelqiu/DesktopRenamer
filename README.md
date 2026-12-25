@@ -1,4 +1,4 @@
-<!-- v1.17.0 -->
+<!-- v1.18.0 -->
 
 <h1 align="center">
   <img src="./DesktopRenamer/Resources/DesktopRenamerIcon_Default.png" width="25%" alt=""/>  
@@ -38,8 +38,6 @@
   </tr>
 </table>
 
-https://github.com/user-attachments/assets/2f1ad8b6-c003-4086-ae88-b0ed87ee4dd1
-
 https://github.com/user-attachments/assets/14342066-9e8b-4f76-8633-caf45aca1893
 
 <p align="center">
@@ -78,33 +76,33 @@ To resolve this, go to System Settings → the bottom of Privacy & Security → 
 
 <a href="https://www.raycast.com/michael_qiu/desktoprenamer" title="Install desktoprenamer Raycast Extension"><img src="https://www.raycast.com/michael_qiu/desktoprenamer/install_button@2x.png?v=1.1" height="64" style="height: 64px;" alt="" /></a>
 
-### Troubleshooting
+<details>
+<summary><h3>Installation Troubleshooting</h3></summary>
 
-> [!NOTE]
-> If this still does not work for you and you encounter issue of "DesktopRenamer can't be opened", please open your terminal and execute this line:
->
-> ```bash
-> codesign --force -s - /Applications/DesktopRenamer.app
-> ```
->
-> Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
+**Note:** If this still does not work for you and you encounter the issue of `"DesktopRenamer" can't be opened`, please open your terminal and execute this line:
 
-## 🛜 API & Apple Script
+```bash
+codesign --force -s - /Applications/DesktopRenamer.app
+```
 
-DesktopRenamer provides multiple ways to interact with it:
+Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
 
-- [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) documents persistent DesktopRenamer space IDs and ManagedSpaceID migration compatibility; see the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes.
-- The SpaceAPI version is available through AppleScript (`get api version`) and SpaceAPI responses, independently of the app version.
+</details>
 
-You can switch on/off the API in Settings → General → Advanced.
+## ✨ Features
 
-## Launcher display order
-
-In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.
-
-## Desktop order after display disconnect
-
-When a display is connected, DesktopRenamer remembers the current desktop order. If macOS changes that order when the display is disconnected, DesktopRenamer restores it after the original display setup returns. This behavior is enabled by default and can be changed in Settings → Spaces → Space Arrangement.
+| Feature | Description |
+| --- | --- |
+| Space names | Give desktops custom names visible in the menu bar and Mission Control. |
+| Space management | Create, rename, close, and switch Spaces from the menu bar or launcher. |
+| Space Lock | Keep windows in their original Space when apps switch desktops. |
+| Space Labels | Show custom labels in Mission Control and on active Spaces. |
+| Launcher | Find windows and move them between Spaces. |
+| Keyboard shortcuts | Customize shortcuts for switching Spaces and moving windows. |
+| Trackpad gestures | Customize Space switching gestures and animation speed. |
+| Display organization | Arrange displays and restore Space order after reconnecting them. |
+| Integrations | Control DesktopRenamer with AppleScript, Raycast, or [SpaceAPI](https://docs.desktoprenamer.mqiu.dev/). |
+| App permissions | Control which apps can close windows, quit apps, or close Spaces. |
 
 ## 🤝 Companion Apps
 

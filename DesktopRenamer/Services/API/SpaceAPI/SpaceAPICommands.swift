@@ -34,6 +34,25 @@ extension SpaceAPI {
             }
             manager.switchToSpace(space, forceInstant: true)
             return ""
+        case "closeSpace":
+            guard let requestedSpaceID = arguments["spaceID"],
+                  let spaceID = managedSpaceID(forSpaceIdentifier: requestedSpaceID, manager: manager),
+                  let space = manager.spaceNameDict.first(where: { $0.id == spaceID }),
+                  UInt64(space.id) != nil else {
+                throw SpaceAPIError.invalidArgument("Invalid space ID.")
+            }
+            do {
+                try await SpaceCloseCoordinator.shared.close(space, manager: manager)
+            } catch let failure as SpaceRemovalService.Failure {
+                if failure == .spaceNotFound {
+                    throw SpaceAPIError.invalidArgument("Invalid space ID.")
+                }
+                throw SpaceAPIError.operationFailed(failure.localizedDescription)
+            }
+            manager.lockedSpaceIDs.remove(space.id)
+            UserDefaults.standard.set(Array(manager.lockedSpaceIDs), forKey: SpaceManager.lockedSpaceIDsKey)
+            manager.refreshSpaceState(afterConfirmedRemoval: space.id)
+            return ""
         case "toggleLockSpace":
             guard let requestedSpaceID = arguments["spaceID"],
                   let spaceID = managedSpaceID(forSpaceIdentifier: requestedSpaceID, manager: manager),

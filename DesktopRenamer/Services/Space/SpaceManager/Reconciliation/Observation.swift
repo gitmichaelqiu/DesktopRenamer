@@ -171,11 +171,20 @@ extension SpaceManager {
         // print("SpaceManager: Refreshed connected displays: \(connectedDisplayUUIDs)")
     }
     
-    func refreshSpaceState() {
+    func refreshSpaceState(afterConfirmedRemoval removedSpaceID: String? = nil) {
+        if let removedSpaceID {
+            confirmedRemovedSpaceIDs.insert(removedSpaceID)
+        }
         guard !isSystemSleeping else { return }
         SpaceHelper.getRawSpaceUUID { [weak self] rawUUID, isDesktop, ncCnt, displayID in
             guard let self else { return }
-            self.handleSpaceChange(rawUUID, isDesktop: isDesktop, ncCount: ncCnt, displayID: displayID, source: "Refresh")
+            self.handleSpaceChange(
+                rawUUID,
+                isDesktop: isDesktop,
+                ncCount: ncCnt,
+                displayID: displayID,
+                source: removedSpaceID == nil ? "Refresh" : "SpaceRemoval"
+            )
         }
     }
     

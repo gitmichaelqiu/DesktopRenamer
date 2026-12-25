@@ -36,6 +36,21 @@ extension LauncherViewModel {
         spaceDisplaySections(for: currentSpaces).flatMap { $0.rows.map(\.space) }
     }
 
+    func placeholderSpace(for pendingSpace: PendingSpaceCreation) -> SpaceGroup {
+        let lastExistingSpaceNumber = spacesGroupedByDisplay
+            .filter { $0.displayID == pendingSpace.display.id && !$0.isFullscreen }
+            .map(\.num)
+            .max() ?? 0
+        let earlierPendingSpaceCount = pendingSpaceCreationsForMove
+            .prefix { $0.id != pendingSpace.id }
+            .filter { $0.display.id == pendingSpace.display.id }
+            .count
+
+        return pendingSpace.placeholderSpace(
+            number: lastExistingSpaceNumber + earlierPendingSpaceCount + 1
+        )
+    }
+
     var filteredWindows: [WindowEntry] {
         let matchingWindows: [WindowEntry]
         if searchQuery.isEmpty {
@@ -228,7 +243,7 @@ extension LauncherViewModel {
     
     var visibleRowsCount: Int {
         if isSpaceMenuOpen {
-            return spaceMenuSpaces.count
+            return spaceMenuSelectableCount
         }
 
         if activeCommand == nil {
@@ -255,9 +270,12 @@ extension LauncherViewModel {
     }
 
     var spaceMenuSpaces: [SpaceGroup] {
-        let candidates: [SpaceGroup]
+        var candidates: [SpaceGroup]
         if stagingWindow != nil {
             candidates = unfilteredMoveWindowSpaces
+            if !isExecutingRestoreToImmediately {
+                candidates.append(contentsOf: pendingSpaceCreationsForMove.map(placeholderSpace(for:)))
+            }
         } else {
             switch activeCommand?.type {
             case .moveWindow:
@@ -272,10 +290,27 @@ extension LauncherViewModel {
         return filterSpaceGroups(candidates, query: submenuSearchQuery)
     }
 
+    var spaceMenuSelectableCount: Int {
+        spaceMenuSpaces.count + (stagingWindow == nil ? 0 : 1)
+    }
+
     func executeSpaceMenuSelection() {
         guard !isLauncherBusy else { return }
 
         let spaces = spaceMenuSpaces
+        if stagingWindow != nil, spaceMenuSelectedIndex == spaces.count {
+            let prefillName = submenuSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Create Space replaces this picker, so retain its row and filter for Escape.
+            spaceMenuReturnState = LauncherSpaceMenuReturnState(
+                selectedIndex: spaceMenuSelectedIndex,
+                searchQuery: submenuSearchQuery
+            )
+            beginSpaceCreation(prefillName: prefillName)
+            if !isSpaceCreationDisplayMenuOpen && !isSpaceCreationNameMenuOpen {
+                restoreSpaceMenuIfNeeded()
+            }
+            return
+        }
         guard spaces.indices.contains(spaceMenuSelectedIndex) else { return }
         selectedRowIndex = spaceMenuSelectedIndex
         executeRowAction()

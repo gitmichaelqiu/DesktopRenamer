@@ -20,7 +20,7 @@ final class SpaceAPISocketServer {
     private var startupFailure: String?
     private var clients: [ObjectIdentifier: SpaceAPISocketClient] = [:]
     private var accessController: SpaceAPIAccessController?
-    private var requestHandler: ((String, SpaceAPIPeerIdentity?, SpaceAPIApprovedClient?, @escaping (String) -> Void) -> Void)?
+    private var requestHandler: ((String, SpaceAPIPeerIdentity?, SpaceAPIApprovedClient?, @escaping () -> Bool, @escaping (String) -> Void) -> Void)?
 
     var isRunning: Bool {
         stateLock.lock()
@@ -37,7 +37,7 @@ final class SpaceAPISocketServer {
     @discardableResult
     func start(
         accessController: SpaceAPIAccessController,
-        requestHandler: @escaping (String, SpaceAPIPeerIdentity?, SpaceAPIApprovedClient?, @escaping (String) -> Void) -> Void
+        requestHandler: @escaping (String, SpaceAPIPeerIdentity?, SpaceAPIApprovedClient?, @escaping () -> Bool, @escaping (String) -> Void) -> Void
     ) -> Bool {
         stateLock.lock()
         guard listenerDescriptor < 0 else {
@@ -251,7 +251,10 @@ final class SpaceAPISocketServer {
             guard let handler else { return }
 
             let semaphore = DispatchSemaphore(value: 0)
-            handler(text, authenticatedClient?.peerIdentity, authenticatedClient?.application) { [weak self, weak client] response in
+            let requestDeadline = DispatchTime.now() + Self.clientTimeoutSeconds
+            handler(text, authenticatedClient?.peerIdentity, authenticatedClient?.application, { [weak client] in
+                client?.isRequestActive(before: requestDeadline) ?? false
+            }) { [weak self, weak client] response in
                 guard let self, let client else {
                     semaphore.signal()
                     return
@@ -267,7 +270,7 @@ final class SpaceAPISocketServer {
                     semaphore.signal()
                 }
             }
-            if semaphore.wait(timeout: .now() + Self.clientTimeoutSeconds) == .timedOut {
+            if semaphore.wait(timeout: requestDeadline) == .timedOut {
                 return
             }
             hasCompletedAuthorizedRequest = isAuthorized(client)
@@ -407,6 +410,12 @@ private final class SpaceAPISocketClient {
         stateLock.lock()
         defer { stateLock.unlock() }
         return closed
+    }
+
+    func isRequestActive(before deadline: DispatchTime) -> Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return !closed && SpaceAPISocketFraming.isPeerConnected(descriptor, before: deadline)
     }
 
     func readExactly(_ count: Int, deadline: DispatchTime? = nil) -> Data? {

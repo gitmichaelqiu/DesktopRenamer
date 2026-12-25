@@ -69,7 +69,7 @@ struct SpaceAPIMethodDefinition: Equatable {
 }
 
 enum DesktopRenamerAPIContract {
-    static let version = "1.3.1"
+    static let version = "1.4.0"
     static let jsonRPCVersion = "2.0"
     static let payloadKey = "payload"
     static let maxPayloadBytes = 1_048_576
@@ -103,6 +103,11 @@ enum DesktopRenamerAPIContract {
         SpaceAPIMethodDefinition(name: "getAllSpaces", access: .read),
         SpaceAPIMethodDefinition(
             name: "switchToSpace",
+            parameters: ["spaceID": .string],
+            requiredParameters: ["spaceID"]
+        ),
+        SpaceAPIMethodDefinition(
+            name: "closeSpace",
             parameters: ["spaceID": .string],
             requiredParameters: ["spaceID"]
         ),

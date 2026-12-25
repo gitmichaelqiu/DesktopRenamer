@@ -75,7 +75,7 @@ extension SpaceManager {
             "manager snapshot source=\(source), cgsCurrent=\(targetUUID), cgsDisplay=\(cgsState.displayID), cgsSpaces=\(cgsState.spaces.map(\.id).joined(separator: ",")), liveAfter=\(SpaceHelper.debugFormatSpaceMap(liveSpaceIDsByDisplay)), fence=\(fenceDescription), pending=\(pendingTarget)"
         )
 
-        if source == "Monitor" || source == "Retry" || source == "Refresh" {
+        if source == "Monitor" || source == "Retry" || source == "Refresh" || source == "SpaceRemoval" {
             let authoritativeLiveSpaceID = SpaceHelper.getCurrentSpaceID(for: cgsState.displayID)
 
             if let pending = pendingProgrammaticSpaceSwitches[cgsState.displayID],
@@ -162,6 +162,46 @@ extension SpaceManager {
                 return
             }
             
+            // Retire the old name aliases for deleted or identity-replaced
+            // desktops before a recycled ManagedSpaceID can inherit them.
+            let connectedDisplayIDs = Set(SpaceHelper.getAllDisplayUUIDs().map { $0.uppercased() })
+            let mainDisplayID = SpaceHelper.getMainDisplayUUID()
+            let retiredSpaceCacheEntries: [DesktopSpace] = shouldRestoreNamesByPositionAfterBoot
+                ? []
+                : spaceNameDict.filter { previousSpace in
+                    guard !previousSpace.isFullscreen else { return false }
+                    if let currentSpace = cgsState.spaces.first(where: {
+                        $0.id == previousSpace.id
+                    }) {
+                        guard let previousPersistentID = previousSpace.persistentID,
+                              let currentPersistentID = currentSpace.persistentID else {
+                            return false
+                        }
+                        return previousPersistentID != currentPersistentID
+                    }
+
+                    let displayID = previousSpace.displayID.uppercased()
+                    return connectedDisplayIDs.contains(displayID)
+                        || (displayID == "MAIN" && mainDisplayID.map(connectedDisplayIDs.contains) == true)
+                }
+            let retiredSpaceIDs = Set(retiredSpaceCacheEntries.map(\.id))
+            let retiredNamesByDisplay = Dictionary(
+                grouping: retiredSpaceCacheEntries.filter { !$0.customName.isEmpty },
+                by: \.displayID
+            ).mapValues { Set($0.map(\.customName)) }
+            var retiredIndexCacheKeys = Set<String>()
+            let previousDesktopsByDisplay = Dictionary(
+                grouping: spaceNameDict.filter { !$0.isFullscreen },
+                by: \.displayID
+            )
+            for (displayID, spaces) in previousDesktopsByDisplay {
+                for (index, space) in spaces.sorted(by: { $0.num < $1.num }).enumerated()
+                    where retiredSpaceIDs.contains(space.id) {
+                    retiredIndexCacheKeys.insert("\(displayID)|Desktop|\(index + 1)")
+                    retiredIndexCacheKeys.insert("\(displayID)|\(space.num)")
+                }
+            }
+
             // First, see which names are already taken by active UUIDs so we don't double-assign.
             var claimedNames: Set<String> = []
             for space in cgsState.spaces where !space.isFullscreen {
@@ -170,6 +210,7 @@ extension SpaceManager {
                    !name.isEmpty {
                     claimedNames.insert(name)
                 } else if !shouldRestoreNamesByPositionAfterBoot,
+                          !retiredSpaceIDs.contains(space.id),
                           let name = nameCache[space.id],
                           !name.isEmpty {
                     claimedNames.insert(name)
@@ -214,6 +255,7 @@ extension SpaceManager {
                     let positionalName = indexCache[indexKey]
                     let legacyPositionalName = indexCache[legacyIndexKey]
                     let managedIDName = shouldRestoreNamesByPositionAfterBoot
+                        || retiredSpaceIDs.contains(sysSpace.id)
                         ? nil
                         : nameCache[sysSpace.id]
 
@@ -223,13 +265,16 @@ extension SpaceManager {
                         finalSpace.customName = managedIDName
                     } else if let positionalName,
                               !positionalName.isEmpty,
+                              !(retiredNamesByDisplay[finalSpace.displayID]?.contains(positionalName) ?? false),
                               !claimedNames.contains(positionalName) {
                         finalSpace.customName = positionalName
                     } else if let legacyPositionalName,
                               !legacyPositionalName.isEmpty,
+                              !(retiredNamesByDisplay[finalSpace.displayID]?.contains(legacyPositionalName) ?? false),
                               !claimedNames.contains(legacyPositionalName) {
                         finalSpace.customName = legacyPositionalName
                     } else if !shouldRestoreNamesByPositionAfterBoot,
+                              !retiredSpaceIDs.contains(sysSpace.id),
                               let existing = spaceNameDict.first(where: { $0.id == sysSpace.id }),
                               !existing.customName.isEmpty {
                         finalSpace.customName = existing.customName
@@ -283,13 +328,39 @@ extension SpaceManager {
             // saved state. Transient CGS failures can return fewer spaces,
             // which would erase user data if saved.
             let isPartialList = !self.spaceNameDict.isEmpty && newSpaceList.count < self.spaceNameDict.count
-            if isPartialList && (self.isInWakeCoolingPeriod || newSpaceList.count <= 1) {
+            let previousSpaceIDs = Set(self.spaceNameDict.map(\.id))
+            let observedSpaceIDs = Set(newSpaceList.map(\.id))
+            let missingSpaceIDs = previousSpaceIDs.subtracting(observedSpaceIDs)
+            let confirmsSpaceRemovals = !missingSpaceIDs.isEmpty
+                && missingSpaceIDs.isSubset(of: confirmedRemovedSpaceIDs)
+                && observedSpaceIDs.subtracting(previousSpaceIDs).isEmpty
+            if isPartialList
+                && (self.isInWakeCoolingPeriod || newSpaceList.count <= 1)
+                && !confirmsSpaceRemovals {
                 print("SpaceManager: Rejecting partial space list (\(newSpaceList.count) vs cached \(self.spaceNameDict.count)). Skipping update.")
                 DiagnosticEventLog.shared.record(subsystem: "SpaceManager", level: "warning", "Rejected partial space list: new=\(newSpaceList.count), cached=\(self.spaceNameDict.count), source=\(source), wakeCooling=\(self.isInWakeCoolingPeriod)")
                 if !cgsState.currentUUID.isEmpty {
                     self.currentSpaceUUID = cgsState.currentUUID
                 }
                 return
+            }
+
+            for space in retiredSpaceCacheEntries {
+                nameCache.removeValue(forKey: space.id)
+            }
+            for key in retiredIndexCacheKeys {
+                indexCache.removeValue(forKey: key)
+            }
+            for (displayID, retiredNames) in retiredNamesByDisplay {
+                let namesStillInUse = retiredNames.subtracting(claimedNames)
+                let staleIndexKeys = indexCache.compactMap { key, value in
+                    key.hasPrefix("\(displayID)|") && namesStillInUse.contains(value)
+                        ? key
+                        : nil
+                }
+                for key in staleIndexKeys {
+                    indexCache.removeValue(forKey: key)
+                }
             }
 
             // The space list publisher is delivered independently from the
@@ -308,6 +379,7 @@ extension SpaceManager {
             if spaceListChanged {
                 self.spaceNameDict = newSpaceList
             }
+            confirmedRemovedSpaceIDs.formIntersection(observedSpaceIDs)
 
             if spaceListChanged || completesBootNameMigration {
                 // Refresh missing index entries only. CGS can briefly report a
@@ -346,6 +418,9 @@ extension SpaceManager {
             }
             
             if previousUUID != targetUUID {
+                let isSystemShortcutManual = SystemSpaceShortcutMonitor.shared.consumeTransition(
+                    displayID: displayID, from: previousUUID, to: targetUUID
+                )
                 // Check if previousUUID is in lockedSpaceIDs and this switch is not manual
                 // A synthetic window drag intentionally changes spaces. Do not
                 // treat its destination as an external escape from a locked
@@ -359,7 +434,7 @@ extension SpaceManager {
                     let isTrackpadManual = now - GestureManager.lastTrackpadSwipeTime < 1.5
                     let isOurAppProgrammatic = (now - SpaceHelper.lastProgrammaticSwitchTime < 2.0) && (targetUUID == SpaceHelper.lastProgrammaticTargetSpaceID)
                     
-                    let isManual = isOurAppManual || isTrackpadManual || isOurAppProgrammatic
+                    let isManual = isOurAppManual || isTrackpadManual || isSystemShortcutManual || isOurAppProgrammatic
                     
                     if !isManual {
                         print("SpaceManager: Locked space switch detected from \(previousUUID) to \(targetUUID) (AUTOMATIC)")

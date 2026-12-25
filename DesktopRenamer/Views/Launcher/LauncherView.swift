@@ -50,7 +50,7 @@ struct LauncherView: View {
                                     viewModel.handleEscapeKey()
                                 },
                                 onKeyEquivalent: { _ in false },
-                                placeholder: NSLocalizedString("New Space Name...", comment: ""),
+                                placeholder: NSLocalizedString("New space name...", comment: ""),
                                 textFieldFont: NSFont.systemFont(ofSize: 20, weight: .regular),
                                 textFieldColor: .labelColor,
                                 placeholderColor: .placeholderTextColor,
@@ -80,7 +80,7 @@ struct LauncherView: View {
                                         viewModel.isKeyboardSelection = true
                                         viewModel.spaceMenuSelectedIndex = min(
                                             viewModel.spaceMenuSelectedIndex + 1,
-                                            max(viewModel.spaceMenuSpaces.count - 1, 0)
+                                            max(viewModel.spaceMenuSelectableCount - 1, 0)
                                         )
                                     } else {
                                         viewModel.moveMainListSelection(by: 1)
@@ -164,7 +164,7 @@ struct LauncherView: View {
                                         }
                                     } else if viewModel.isSpaceMenuOpen {
                                         let index = num - 1
-                                        if viewModel.spaceMenuSpaces.indices.contains(index) {
+                                        if index < viewModel.spaceMenuSelectableCount {
                                             viewModel.spaceMenuSelectedIndex = index
                                             viewModel.executeSpaceMenuSelection()
                                         }
@@ -612,6 +612,9 @@ struct ListAreaView: View {
                                                 let space = row.space
                                                 let isSelected = !viewModel.isBottomBarFocused && viewModel.selectedRowIndex == i
                                                 let isCurrent = currentSpaceIDsByDisplay[space.displayID] == space.id
+                                                let showsSpaceNumberBadge = viewModel.showSourceSpaceInMoveWindowToSubmenu &&
+                                                    viewModel.activeCommand?.type == .moveWindow &&
+                                                    viewModel.shouldShowCommandNumbersInMainList
                                                 ZStack {
                                                     LauncherRightClickContainer(onRightClick: {
                                                         viewModel.selectedRowIndex = i
@@ -622,12 +625,19 @@ struct ListAreaView: View {
                                                             isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
                                                             isSelected: isSelected,
                                                             isCurrent: isCurrent,
+                                                            isSourceSpace: viewModel.isNonActionableMoveSourceSpace(space),
                                                             showDisplayName: false,
-                                                            shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && i < 9 ? i + 1 : nil,
+                                                            shortcutNumber: !showsSpaceNumberBadge &&
+                                                                viewModel.shouldShowCommandNumbersInMainList && i < 9
+                                                                    ? i + 1
+                                                                    : nil,
+                                                            spaceNumberBadge: showsSpaceNumberBadge ? space.num : nil,
+                                                            commandShortcutNumber: showsSpaceNumberBadge && i < 9 ? i + 1 : nil,
                                                             ignoresHover: viewModel.shouldIgnoreMainListHover
                                                         )
                                                             .contentShape(Rectangle())
                                                             .onTapGesture {
+                                                                guard !viewModel.isNonActionableMoveSourceSpace(space) else { return }
                                                                 viewModel.isKeyboardSelection = true
                                                                 viewModel.selectedRowIndex = i
                                                                 viewModel.executeRowAction()
@@ -692,7 +702,7 @@ struct ListAreaView: View {
                                                                     window: item.window,
                                                                     isSelected: isSelected,
                                                                     isStaged: true,
-                                                                    stagedActionText: stagedAction.actionType.description,
+                                                                    stagedActionText: stagedAction.description,
                                                                     shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
                                                                     externalHoverState: isHovered,
                                                                     showsRowSurface: false,
@@ -851,7 +861,7 @@ struct ListAreaView: View {
                                                         window: move.window,
                                                         isSelected: isSelected,
                                                         isStaged: true,
-                                                        stagedActionText: move.actionType.description,
+                                                        stagedActionText: move.description,
                                                         shortcutNumber: viewModel.shouldShowCommandNumbersInMainList && item.index < 9 ? item.index + 1 : nil,
                                                         ignoresHover: viewModel.shouldIgnoreMainListHover,
                                                         hoverResetKey: viewModel.stagedMoves.count

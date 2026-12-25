@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import AppKit
+import UniformTypeIdentifiers
 
 extension StatusBarController {
 
@@ -55,12 +56,29 @@ extension StatusBarController {
         return combinedImage
     }
     
-    func updateStatusBarTitle() {
+    func updateStatusBarTitle(
+        forDisplayID displayID: String? = nil,
+        preferReconciledSpace: Bool = false
+    ) {
         if let button = StatusBarController.statusItem.button {
-            let name = spaceManager.getSpaceName(spaceManager.currentSpaceUUID)
+            let titleDisplayID = normalizedDisplayIDForMenu(
+                displayID
+                    ?? displayIDAtStatusMenuPointer()
+                    ?? menuDisplayID
+                    ?? spaceManager.currentDisplayID
+            )
+            let reconciledSpaceID = spaceManager.currentSpaceByDisplay[titleDisplayID].flatMap { spaceID in
+                spaceManager.spaceNameDict.contains(where: {
+                    $0.id == spaceID && isSpace($0, onMenuDisplayID: titleDisplayID)
+                }) ? spaceID : nil
+            }
+            let titleSpaceID = (preferReconciledSpace ? reconciledSpaceID : nil)
+                ?? currentSpaceIDForMenuDisplay(titleDisplayID)
+                ?? spaceManager.currentSpaceUUID
+            let name = spaceManager.getSpaceName(titleSpaceID)
             let baseName = name.isEmpty ? " " : name
             
-            if spaceManager.lockedSpaceIDs.contains(spaceManager.currentSpaceUUID) {
+            if spaceManager.lockedSpaceIDs.contains(titleSpaceID) {
                 let font = button.font ?? NSFont.menuBarFont(ofSize: 0)
                 let lockedImage = createLockedSpaceImage(baseName: baseName, font: font)
                 button.attributedTitle = NSAttributedString(string: "")
@@ -86,10 +104,21 @@ extension StatusBarController {
     }
 
     func rebuildMenu() {
-        let menu = NSMenu()
-        
+        rebuildMenu(forDisplayID: menuDisplayID ?? spaceManager.currentDisplayID)
+    }
+
+    func rebuildMenu(forDisplayID displayID: String, in existingMenu: NSMenu? = nil) {
+        let menu = existingMenu ?? NSMenu()
+        menu.removeAllItems()
+        menu.delegate = self
+        let displayID = normalizedDisplayIDForMenu(displayID)
+        menuDisplayID = displayID
+
         // Display-scoped space list for the menu.
-        let currentDisplaySpaces = spaceManager.currentDisplaySpaces
+        let currentDisplaySpaces = spaceManager.spaceNameDict
+            .filter { isSpace($0, onMenuDisplayID: displayID) }
+            .sorted { $0.num < $1.num }
+        let menuCurrentSpaceID = currentSpaceIDForMenuDisplay(displayID)
         
         if !currentDisplaySpaces.isEmpty {
             let item = NSMenuItem(title: NSLocalizedString("Switch to... (press ⌥ for more)", comment: ""), action: nil, keyEquivalent: "")
@@ -112,7 +141,7 @@ extension StatusBarController {
                 item.target = self
                 item.representedObject = space.id
 
-                if space.id == spaceManager.currentSpaceUUID {
+                if space.id == menuCurrentSpaceID {
                     item.state = .on
                 } else {
                     item.state = .off
@@ -133,7 +162,9 @@ extension StatusBarController {
             menu.addItem(NSMenuItem.separator())
         }
 
-        let isCurrentFullscreen = spaceManager.spaceNameDict.first(where: { $0.id == spaceManager.currentSpaceUUID })?.isFullscreen ?? false
+        let isCurrentFullscreen = menuCurrentSpaceID.flatMap { currentSpaceID in
+            spaceManager.spaceNameDict.first(where: { $0.id == currentSpaceID })?.isFullscreen
+        } ?? false
 
         let rename = NSMenuItem(
             title: NSLocalizedString("Menu.RenameCurrentSpace", comment: ""),
@@ -142,7 +173,10 @@ extension StatusBarController {
         )
         rename.image = NSImage(systemSymbolName: "pencil.line", accessibilityDescription: nil)
 
-        if spaceManager.getSpaceNum(spaceManager.currentSpaceUUID) == 0 || isCurrentFullscreen {
+        let isRenameUnavailable = menuCurrentSpaceID.map {
+            spaceManager.getSpaceNum($0) == 0
+        } ?? true
+        if isRenameUnavailable || isCurrentFullscreen {
             rename.isEnabled = false
         } else {
             rename.isEnabled = true
@@ -151,13 +185,38 @@ extension StatusBarController {
         }
         self.renameItem = rename
         menu.addItem(rename)
-        
+
+        // Keep ⌘N available for the launcher; the menu uses ⌘⇧N.
+        let create = NSMenuItem(
+            title: NSLocalizedString("Menu.CreateSpace", comment: "Create a new desktop Space"),
+            action: #selector(createSpaceFromMenu),
+            keyEquivalent: "n"
+        )
+        create.keyEquivalentModifierMask = [.command, .shift]
+        create.target = self
+        create.image = NSImage(systemSymbolName: "plus.rectangle", accessibilityDescription: nil)
+        create.isEnabled = !isCreatingSpace && !isNamingSpace
+        menu.addItem(create)
+
+        let closeSpace = NSMenuItem(
+            title: NSLocalizedString("Close Space", comment: "Close a regular desktop Space"),
+            action: #selector(openCloseSpacePopover),
+            keyEquivalent: "w"
+        )
+        closeSpace.keyEquivalentModifierMask = [.command, .shift]
+        closeSpace.target = self
+        closeSpace.image = NSImage(systemSymbolName: "xmark.rectangle", accessibilityDescription: nil)
+        closeSpace.isEnabled = spaceManager.spaceAPI != nil && closableCurrentSpace(onMenuDisplayID: displayID) != nil
+        menu.addItem(closeSpace)
+
+        menu.addItem(NSMenuItem.separator())
+
         let allLocked = spaceManager.spaceNameDict.allSatisfy { $0.isFullscreen || spaceManager.lockedSpaceIDs.contains($0.id) }
-        let isLocked = spaceManager.lockedSpaceIDs.contains(spaceManager.currentSpaceUUID)
+        let isLocked = menuCurrentSpaceID.map { spaceManager.lockedSpaceIDs.contains($0) } ?? false
 
         let lockItem = NSMenuItem(
             title: isLocked ? NSLocalizedString("Unlock Current Space", comment: "") : NSLocalizedString("Lock Current Space", comment: ""),
-            action: isCurrentFullscreen ? nil : #selector(toggleLockCurrentSpace),
+            action: isCurrentFullscreen || menuCurrentSpaceID == nil ? nil : #selector(toggleLockCurrentSpace),
             keyEquivalent: "l"
         )
         lockItem.target = self
@@ -263,6 +322,46 @@ extension StatusBarController {
         simulatedDisplayItem.state = LauncherDisplaySimulation.isEnabled ? .on : .off
         debugHUDMenu.addItem(simulatedDisplayItem)
         debugHUDMenu.addItem(NSMenuItem.separator())
+        let closeSpaceItem = NSMenuItem(title: "Close Space", action: nil, keyEquivalent: "")
+        let closeSpaceMenu = NSMenu()
+        let debugSpaces = spaceManager.spaceNameDict.sorted {
+            if $0.displayID != $1.displayID {
+                return $0.displayID.localizedStandardCompare($1.displayID) == .orderedAscending
+            }
+            return $0.num < $1.num
+        }
+        if debugSpaces.isEmpty {
+            let emptyItem = NSMenuItem(title: "No Spaces available", action: nil, keyEquivalent: "")
+            emptyItem.isEnabled = false
+            closeSpaceMenu.addItem(emptyItem)
+        } else {
+            for space in debugSpaces {
+                let normalizedSpaceDisplayID = normalizedDisplayIDForMenu(space.displayID)
+                let displayName = NSScreen.screens.first(where: {
+                    self.displayID(for: $0)?.caseInsensitiveCompare(normalizedSpaceDisplayID) == .orderedSame
+                })?.localizedName ?? space.displayID
+                let location = space.isFullscreen ? "Fullscreen" : "Desktop \(space.num)"
+                let title = "\(spaceManager.getSpaceName(space.id)) — \(displayName) · \(location)"
+                let item = NSMenuItem(
+                    title: title,
+                    action: #selector(closeSpaceFromDebugMenu(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = self
+                item.representedObject = space.id
+                closeSpaceMenu.addItem(item)
+            }
+        }
+        closeSpaceItem.submenu = closeSpaceMenu
+        debugHUDMenu.addItem(closeSpaceItem)
+        let missionControlReport = NSMenuItem(
+            title: "Export Mission Control Report…",
+            action: #selector(exportMissionControlReport),
+            keyEquivalent: ""
+        )
+        missionControlReport.target = self
+        debugHUDMenu.addItem(missionControlReport)
+        debugHUDMenu.addItem(NSMenuItem.separator())
         let previewItem = NSMenuItem(title: "Show HUD preview", action: #selector(showHUDPreview), keyEquivalent: "")
         previewItem.target = self
         debugHUDMenu.addItem(previewItem)
@@ -291,6 +390,76 @@ extension StatusBarController {
         menu.addItem(quitItem)
 
         StatusBarController.statusItem.menu = menu
+    }
+
+    private func currentSpaceIDForMenuDisplay(_ displayID: String) -> String? {
+        let displayID = normalizedDisplayIDForMenu(displayID)
+        if let liveSpaceID = SpaceHelper.getCurrentSpaceID(for: displayID),
+           spaceManager.spaceNameDict.contains(where: {
+               $0.id == liveSpaceID && isSpace($0, onMenuDisplayID: displayID)
+           }) {
+            return liveSpaceID
+        }
+        if let cachedSpaceID = spaceManager.currentSpaceByDisplay[displayID],
+           spaceManager.spaceNameDict.contains(where: {
+               $0.id == cachedSpaceID && isSpace($0, onMenuDisplayID: displayID)
+           }) {
+            return cachedSpaceID
+        }
+        if let globalSpace = spaceManager.spaceNameDict.first(where: {
+            $0.id == spaceManager.currentSpaceUUID &&
+            isSpace($0, onMenuDisplayID: displayID)
+        }) {
+            return globalSpace.id
+        }
+        return nil
+    }
+
+    private func isSpace(_ space: DesktopSpace, onMenuDisplayID displayID: String) -> Bool {
+        space.displayID == displayID ||
+            (displayID == SpaceHelper.getMainDisplayUUID() && space.displayID == "Main")
+    }
+
+    func normalizedDisplayIDForMenu(_ displayID: String) -> String {
+        if displayID.uppercased() == "MAIN" {
+            return SpaceHelper.getMainDisplayUUID() ?? displayID
+        }
+        return displayID.uppercased()
+    }
+
+    func displayIDAtStatusMenuPointer() -> String? {
+        let pointerLocation = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointerLocation) }),
+              let screenID = displayID(for: screen) else {
+            return nil
+        }
+        return screenID
+    }
+
+    private func displayID(for screen: NSScreen?) -> String? {
+        guard let screen,
+              let screenNumber = screen.deviceDescription[
+                NSDeviceDescriptionKey("NSScreenNumber")
+              ] as? NSNumber else {
+            return nil
+        }
+        return SpaceHelper.displayUUID(for: screenNumber.uint32Value)
+    }
+
+    private func updateStatusMenuDisplay(_ menu: NSMenu) {
+        guard let attachedMenu = StatusBarController.statusItem.menu,
+              menu === attachedMenu else {
+            return
+        }
+
+        let displayID = normalizedDisplayIDForMenu(
+            displayIDAtStatusMenuPointer() ??
+                displayID(for: StatusBarController.statusItem.button?.window?.screen) ??
+                spaceManager.currentDisplayID
+        )
+        updateStatusBarTitle(forDisplayID: displayID)
+        guard displayID != menuDisplayID else { return }
+        rebuildMenu(forDisplayID: displayID, in: menu)
     }
     
     @objc private func openLauncher() {
@@ -323,12 +492,62 @@ extension StatusBarController {
         LauncherWindowController.shared.viewModel.setSimulatedExternalDisplayEnabled(isEnabled)
         sender.state = isEnabled ? .on : .off
     }
+
+    @objc private func exportMissionControlReport() {
+        Task { @MainActor in
+            do {
+                let report = try await MissionControlAccessibilityReport.generate()
+                let panel = NSSavePanel()
+                panel.canCreateDirectories = true
+                panel.showsTagField = false
+                panel.allowedContentTypes = [.plainText]
+                panel.nameFieldStringValue = "DesktopRenamer-MissionControl.txt"
+                if panel.runModal() == .OK, let url = panel.url {
+                    try report.write(to: url, atomically: true, encoding: .utf8)
+                }
+            } catch {
+                let alert = NSAlert(error: error)
+                alert.messageText = "Could not export Mission Control report"
+                alert.runModal()
+            }
+        }
+    }
+
+    @objc private func closeSpaceFromDebugMenu(_ sender: NSMenuItem) {
+        guard let spaceID = sender.representedObject as? String else { return }
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let spaceAPI = self.spaceManager.spaceAPI else {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "Could not close Space"
+                alert.informativeText = "SpaceAPI is unavailable."
+                alert.addButton(withTitle: "OK")
+                alert.runModal()
+                return
+            }
+
+            do {
+                // Use the shared command path so debug attempts exercise the same guards and cleanup.
+                _ = try await spaceAPI.executeCommand("closeSpace", arguments: ["spaceID": spaceID])
+                HUDWindowController.shared.show(message: String(localized: "Space closed."), style: .success)
+            } catch {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "Could not close Space"
+                alert.informativeText = error.localizedDescription
+                alert.addButton(withTitle: "OK")
+                alert.runModal()
+            }
+        }
+    }
     #endif
     
     @objc func selectSpace(_ sender: NSMenuItem) {
         guard let spaceID = sender.representedObject as? String else { return }
-        if spaceID == spaceManager.currentSpaceUUID { return }
         if let space = spaceManager.spaceNameDict.first(where: { $0.id == spaceID }) {
+            if spaceID == currentSpaceIDForMenuDisplay(space.displayID) { return }
             spaceManager.switchToSpace(space, forceInstant: gestureManager.switchDuration <= 0)
         }
     }
@@ -337,9 +556,154 @@ extension StatusBarController {
         guard let spaceID = sender.representedObject as? String else { return }
         spaceManager.moveActiveWindowToSpace(id: spaceID)
     }
+
+    @objc func createSpaceFromMenu() {
+        guard !isCreatingSpace, !isNamingSpace else { return }
+        let connectedDisplays = SpaceCreationService.connectedDisplays()
+        let targetDisplayID = normalizedDisplayIDForMenu(
+            menuDisplayID ?? spaceManager.currentDisplayID
+        )
+        let targetDisplay = connectedDisplays.first { $0.id == targetDisplayID }
+        guard let targetDisplay else {
+            return
+        }
+        guard let button = StatusBarController.statusItem.button else { return }
+
+        isNamingSpace = true
+        StatusBarController.statusItem.menu?.cancelTracking()
+        let createSpacePopover = RenameViewController(
+            initialName: "",
+            placeholder: NSLocalizedString("New space name...", comment: ""),
+            detailText: targetDisplay.name,
+            keepsPopoverOpenForEmptyName: true,
+            onCommit: { [weak self] spaceName in
+                guard let self else { return }
+                self.isNamingSpace = false
+                self.startCreatingSpace(on: targetDisplay, named: spaceName)
+            },
+            completion: { [weak self] in
+                self?.popover.performClose(nil)
+            }
+        )
+        popover.contentViewController = createSpacePopover
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    @objc func openCloseSpacePopover() {
+        let displayID = normalizedDisplayIDForMenu(menuDisplayID ?? spaceManager.currentDisplayID)
+        guard let space = closableCurrentSpace(onMenuDisplayID: displayID),
+              spaceManager.spaceAPI != nil,
+              let button = StatusBarController.statusItem.button else {
+            return
+        }
+
+        StatusBarController.statusItem.menu?.cancelTracking()
+        popover.contentViewController = CloseSpaceViewController(
+            spaceManager: spaceManager,
+            space: space,
+            onCancel: { [weak self] in
+                self?.popover.performClose(nil)
+            },
+            onCompletion: { [weak self] in
+                HUDWindowController.shared.show(
+                    message: String(localized: "Space closed."),
+                    style: .success
+                )
+                self?.popover.performClose(nil)
+            }
+        )
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    func closableCurrentSpace(onMenuDisplayID displayID: String) -> DesktopSpace? {
+        guard let currentID = SpaceHelper.getCurrentSpaceID(for: displayID),
+              let space = spaceManager.spaceNameDict.first(where: {
+                  $0.id == currentID && isSpace($0, onMenuDisplayID: displayID)
+              }),
+              SpaceCloseNavigationPlan.adjacentSpace(to: space, in: spaceManager.spaceNameDict) != nil else {
+            return nil
+        }
+        return space
+    }
+
+    private func startCreatingSpace(on targetDisplay: SpaceCreationDisplay, named spaceName: String) {
+        isCreatingSpace = true
+        rebuildMenu(forDisplayID: targetDisplay.id)
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                self.isCreatingSpace = false
+                self.rebuildMenu()
+            }
+
+            do {
+                let createdSpaceID = try await SpaceCreationService.shared.createSpace(on: targetDisplay)
+                let managedSpaceID = String(createdSpaceID)
+                self.spaceManager.refreshSpaceState()
+                var didSynchronizeSpace = false
+                for _ in 0..<50 {
+                    if self.spaceManager.spaceNameDict.contains(where: { $0.id == managedSpaceID }) {
+                        self.spaceManager.renameSpace(managedSpaceID, to: spaceName)
+                        didSynchronizeSpace = true
+                        break
+                    }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+                guard didSynchronizeSpace else {
+                    throw SpaceCreationService.Failure.creationUnconfirmed(spaceID: createdSpaceID)
+                }
+                HUDWindowController.shared.show(
+                    message: String(localized: "Space created."),
+                    style: .success
+                )
+            } catch {
+                self.spaceManager.refreshSpaceState()
+                let message: String
+                var canOpenPermissionSettings = false
+                switch error {
+                case SpaceCreationService.Failure.accessibilityRequired:
+                    let permissionName = String(localized: PermissionManager.accessibilityPermissionLabel)
+                    message = String(
+                        format: String(localized: "Allow DesktopRenamer access to %@ in System Settings to create a Space."),
+                        permissionName
+                    )
+                    canOpenPermissionSettings = true
+                case SpaceCreationService.Failure.controlsUnavailable:
+                    message = String(localized: "Mission Control's add Space control could not be reached.")
+                case SpaceCreationService.Failure.snapshotUnavailable:
+                    message = String(localized: "The current Space layout could not be read.")
+                case SpaceCreationService.Failure.creationUnconfirmed:
+                    message = String(localized: "The Space may have been created. Check the Space list before trying again.")
+                case SpaceCreationService.Failure.operationInProgress:
+                    message = String(localized: "Another Space creation is in progress.")
+                default:
+                    message = String(localized: "The Space could not be created.")
+                }
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = String(localized: "Could not create a Space")
+                alert.informativeText = message
+                if canOpenPermissionSettings {
+                    alert.addButton(withTitle: String(localized: "Open Settings"))
+                    alert.addButton(withTitle: String(localized: "Cancel"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        PermissionManager.shared.openSystemSettings(type: "Privacy_Accessibility")
+                    }
+                } else {
+                    alert.addButton(withTitle: String(localized: "OK"))
+                    alert.runModal()
+                }
+            }
+        }
+    }
     
     @objc private func toggleLockCurrentSpace() {
-        spaceManager.toggleLockSpace(spaceManager.currentSpaceUUID)
+        guard let currentSpaceID = currentSpaceIDForMenuDisplay(menuDisplayID ?? spaceManager.currentDisplayID) else {
+            return
+        }
+        spaceManager.toggleLockSpace(currentSpaceID)
+        updateStatusBarTitle(forDisplayID: menuDisplayID)
         rebuildMenu()
     }
 
@@ -358,12 +722,16 @@ extension StatusBarController {
     }
 
     @objc func renameCurrentSpace() {
-        if spaceManager.getSpaceNum(spaceManager.currentSpaceUUID) == 0 { return }
+        guard let currentSpaceID = currentSpaceIDForMenuDisplay(menuDisplayID ?? spaceManager.currentDisplayID),
+              spaceManager.getSpaceNum(currentSpaceID) != 0 else {
+            return
+        }
         guard let button = StatusBarController.statusItem.button else { return }
         StatusBarController.statusItem.menu?.cancelTracking()
-        let renameVC = RenameViewController(spaceManager: spaceManager) { [weak self] in
-            self?.popover.performClose(nil)
-            self?.updateStatusBarTitle()
+        let renameVC = RenameViewController(spaceManager: spaceManager, spaceID: currentSpaceID) { [weak self] in
+            guard let self else { return }
+            self.popover.performClose(nil)
+            self.updateStatusBarTitle(forDisplayID: self.menuDisplayID)
         }
         popover.contentViewController = renameVC
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -495,5 +863,15 @@ extension StatusBarController {
     static func toggleStatusBar() {
         StatusBarController.isStatusBarHidden.toggle()
         StatusBarController.statusItem.isVisible = !StatusBarController.isStatusBarHidden
+    }
+}
+
+extension StatusBarController: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        updateStatusMenuDisplay(menu)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        updateStatusMenuDisplay(menu)
     }
 }

@@ -189,11 +189,13 @@ public class DiagnosticEventLog {
 
     /// Format all ring events for inclusion in a report.
     /// Thread-safe.
-    public func formattedRing() -> String {
+    public func formattedRing(subsystems: Set<String>? = nil) -> String {
         lock.lock()
         let copy = ring
         lock.unlock()
-        let sorted = copy.sorted { $0.timestamp < $1.timestamp }
+        let sorted = copy.filter { event in
+            subsystems?.contains(event.subsystem) ?? true
+        }.sorted { $0.timestamp < $1.timestamp }
         return format(sorted)
     }
 

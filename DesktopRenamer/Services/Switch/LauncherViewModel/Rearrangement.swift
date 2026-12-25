@@ -300,6 +300,9 @@ extension LauncherViewModel {
                 closeLauncher()
             }
 
+        case .createSpace:
+            beginSpaceCreation()
+
         default:
             break
         }

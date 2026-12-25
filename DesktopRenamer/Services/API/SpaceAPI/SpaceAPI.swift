@@ -88,13 +88,14 @@ final class SpaceAPI {
         DistributedNotificationCenter.default().removeObserver(self)
         rpcListenerInstalled = false
 
-        let started = socketServer.start(accessController: accessController) { [weak self] payload, identity, requestingApplication, completion in
+        let started = socketServer.start(accessController: accessController) { [weak self] payload, identity, requestingApplication, isRequestActive, completion in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.processSocketRequest(
                     payload,
                     peerIdentity: identity,
                     requestingApplication: requestingApplication,
+                    isRequestActive: isRequestActive,
                     completion: completion
                 )
             }
@@ -422,7 +423,7 @@ final class SpaceAPI {
     ) throws -> [String: String] {
         let identifierParameters: [String]
         switch method {
-        case "switchToSpace", "toggleLockSpace", "renameSpace", "rearrangeSpace", "moveWindowToSpace":
+        case "switchToSpace", "closeSpace", "toggleLockSpace", "renameSpace", "rearrangeSpace", "moveWindowToSpace":
             identifierParameters = ["spaceID"]
         case "moveSpecificWindow":
             identifierParameters = ["fromSpaceID", "targetSpaceID"]

@@ -29,6 +29,7 @@ final class SpaceAPIAccessController: ObservableObject {
     private var pendingApprovalOrder: [String] = []
     private var pendingApprovalIDs = Set<String>()
     private var deniedRequestUntil: [String: Date] = [:]
+    @MainActor private var isPresentingSensitivePrompt = false
 
     private let maximumPendingApplications = 2
     private let maximumPendingRequestsPerApp = 8
@@ -167,7 +168,7 @@ final class SpaceAPIAccessController: ObservableObject {
         if let approvedClient = SpaceAPIAuthorization.approvedClient(
             for: authenticatedClient.peerIdentity,
             in: snapshot.policy.approvedClients
-        ) {
+        ), approvedClient.accessLevel != .ask {
             return Self.denialReason(for: approvedClient.accessLevel, requiredAccess: requiredAccess)
         }
 
@@ -184,6 +185,10 @@ final class SpaceAPIAccessController: ObservableObject {
         var approvedClient = requestingApplication
         approvedClient.accessLevel = chosenAccess
         var updated = currentPolicy()
+        if let existing = updated.approvedClients.first(where: { $0.id == approvedClient.id }) {
+            approvedClient.closeWindowsPermission = existing.closeWindowsPermission
+            approvedClient.closeSpacesPermission = existing.closeSpacesPermission
+        }
         updated.approvedClients.removeAll { $0.id == approvedClient.id }
         updated.approvedClients.append(approvedClient)
         updated.approvedClients.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -208,7 +213,9 @@ final class SpaceAPIAccessController: ObservableObject {
             var client = try Self.approvedClient(at: url)
             var updated = currentPolicy()
             if let existing = updated.approvedClients.first(where: { $0.id == client.id }) {
-                client.accessLevel = existing.accessLevel
+                client.accessLevel = existing.accessLevel == .ask ? .readOnly : existing.accessLevel
+                client.closeWindowsPermission = existing.closeWindowsPermission
+                client.closeSpacesPermission = existing.closeSpacesPermission
             }
             updated.approvedClients.removeAll { $0.id == client.id }
             updated.approvedClients.append(client)
@@ -258,6 +265,60 @@ final class SpaceAPIAccessController: ObservableObject {
                 level: "info",
                 "Changed access for \(updated.approvedClients[index].name) to \(accessLevel.rawValue)."
             )
+        }
+    }
+
+    @MainActor
+    func setSensitivePermission(_ permission: SpaceAPISensitivePermission, for action: SpaceAPISensitiveAction, clientID: String) {
+        var updated = currentPolicy()
+        guard let index = updated.approvedClients.firstIndex(where: { $0.id == clientID }) else { return }
+        updated.approvedClients[index].setPermission(permission, for: action)
+        _ = persistAndApply(updated)
+    }
+
+    /// The client must come from a verified transport identity.
+    @MainActor
+    func authorizeSensitiveAction(
+        _ action: SpaceAPISensitiveAction,
+        client: SpaceAPIApprovedClient?,
+        isRequestActive: () -> Bool = { true },
+        prompt: () -> SpaceAPISensitiveDecision
+    ) -> Bool {
+        guard isRequestActive(), let client else { return false }
+        let identity = Self.peerIdentity(for: client)
+        guard identity.designatedRequirement != nil || identity.codeHash != nil else { return false }
+        func authorizedClient() -> (Bool, SpaceAPIApprovedClient?) {
+            let snapshot = policySnapshot()
+            let approved = SpaceAPIAuthorization.approvedClient(for: identity, in: snapshot.policy.approvedClients)
+            let hasWrite = !snapshot.policy.isRestricted || approved?.accessLevel == .fullAccess
+            return (SpaceManager.isAPIEnabled && snapshot.storeAvailable && hasWrite, approved)
+        }
+        let (canWrite, approved) = authorizedClient()
+        guard canWrite else { return false }
+        switch approved?.permission(for: action) ?? .ask {
+        case .allow: return true
+        case .deny: return false
+        case .ask: break
+        }
+        guard !isPresentingSensitivePrompt else { return false }
+        isPresentingSensitivePrompt = true
+        defer { isPresentingSensitivePrompt = false }
+        let decision = prompt()
+        let (stillCanWrite, current) = authorizedClient()
+        guard isRequestActive(), stillCanWrite,
+              (current?.permission(for: action) ?? .ask) == .ask else { return false }
+        switch decision {
+        case .allow: return true
+        case .deny: return false
+        case .alwaysAllow, .alwaysDeny:
+            var updated = currentPolicy()
+            var entry = current ?? client
+            if current == nil { entry.accessLevel = .ask }
+            entry.setPermission(decision == .alwaysAllow ? .allow : .deny, for: action)
+            updated.approvedClients.removeAll { $0.id == entry.id }
+            updated.approvedClients.append(entry)
+            guard persistAndApply(updated) else { return false }
+            return decision == .alwaysAllow
         }
     }
 
@@ -451,6 +512,10 @@ final class SpaceAPIAccessController: ObservableObject {
             var approvedClient = client
             approvedClient.accessLevel = accessLevel
             var updated = currentPolicy()
+            if let existing = updated.approvedClients.first(where: { $0.id == client.id }) {
+                approvedClient.closeWindowsPermission = existing.closeWindowsPermission
+                approvedClient.closeSpacesPermission = existing.closeSpacesPermission
+            }
             updated.approvedClients.removeAll { $0.id == client.id }
             updated.approvedClients.append(approvedClient)
             updated.approvedClients.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

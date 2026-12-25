@@ -64,6 +64,7 @@ extension LauncherViewModel {
     
     var unfilteredSwitchSpaces: [SpaceGroup] {
         guard let staging = stagingWindow else { return spacesGroupedByDisplay }
+        guard !showSourceSpaceInMoveWindowToSubmenu else { return spacesGroupedByDisplay }
         return spacesGroupedByDisplay.filter { $0.id != staging.space.id }
     }
 
@@ -71,18 +72,51 @@ extension LauncherViewModel {
         unfilteredSwitchSpaces.filter { !$0.isFullscreen }
     }
 
-    var unfilteredActiveWindowMoveSpaces: [SpaceGroup] {
+    /// Spaces that will be created when the staged batch runs. Derive these
+    /// from staged actions so removing their final referencing action also
+    /// cancels the pending creation.
+    var pendingSpaceCreationsForMove: [PendingSpaceCreation] {
+        var pendingByID: [UUID: PendingSpaceCreation] = [:]
+        for pending in stagedMoves.values.compactMap(\.pendingSpaceCreation) {
+            pendingByID[pending.id] = pending
+        }
+        return pendingByID.values.sorted {
+            if $0.createdAt != $1.createdAt {
+                return $0.createdAt < $1.createdAt
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    private var activeWindowMoveSourceSpaceID: String? {
         guard let previousWindow = previouslyActiveWindow else {
-            return unfilteredMoveWindowSpaces
+            return nil
         }
 
         let displayID = SpaceHelper.getWindowDisplayID(for: previousWindow.frame)
-        let sourceSpaceID = displayID.flatMap { SpaceHelper.getCurrentSpaceID(for: $0) }
+        return displayID.flatMap { SpaceHelper.getCurrentSpaceID(for: $0) }
+    }
 
-        guard let sourceSpaceID else {
-            return unfilteredMoveWindowSpaces
+    var sourceSpaceIDForMoveWindowSelection: String? {
+        if let stagingWindow {
+            return stagingWindow.space.id
         }
-        return unfilteredMoveWindowSpaces.filter { $0.id != sourceSpaceID }
+        guard activeCommand?.type == .moveWindow else { return nil }
+        return activeWindowMoveSourceSpaceID
+    }
+
+    func isNonActionableMoveSourceSpace(_ space: SpaceGroup) -> Bool {
+        showSourceSpaceInMoveWindowToSubmenu && sourceSpaceIDForMoveWindowSelection == space.id
+    }
+
+    var unfilteredActiveWindowMoveSpaces: [SpaceGroup] {
+        let spaces = unfilteredMoveWindowSpaces
+        guard !showSourceSpaceInMoveWindowToSubmenu,
+              let sourceSpaceID = activeWindowMoveSourceSpaceID else {
+            return spaces
+        }
+
+        return spaces.filter { $0.id != sourceSpaceID }
     }
 
     func filterSpaceGroups(_ spaces: [SpaceGroup], query: String) -> [SpaceGroup] {
@@ -98,6 +132,13 @@ extension LauncherViewModel {
 
     var filteredSpaces: [SpaceGroup] {
         filterSpaceGroups(unfilteredSwitchSpaces, query: searchQuery)
+    }
+
+    var filteredSpaceCreationDisplays: [SpaceCreationDisplay] {
+        guard !submenuSearchQuery.isEmpty else { return spaceCreationDisplayTargets }
+        return spaceCreationDisplayTargets.filter {
+            $0.name.localizedCaseInsensitiveContains(submenuSearchQuery)
+        }
     }
 
     var shouldShowDisplayNameForSpaces: Bool {

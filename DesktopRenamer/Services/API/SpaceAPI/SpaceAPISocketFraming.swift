@@ -9,6 +9,19 @@ enum SpaceAPISocketFrameError: Error, Equatable {
 enum SpaceAPISocketFraming {
     static let headerLength = 4
 
+    /// Check the connection without consuming the next request frame.
+    static func isPeerConnected(_ descriptor: Int32, before deadline: DispatchTime) -> Bool {
+        guard DispatchTime.now() < deadline else { return false }
+        var pollDescriptor = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+        let result = Darwin.poll(&pollDescriptor, 1, 0)
+        if result < 0 { return errno == EINTR }
+        guard pollDescriptor.revents & Int16(POLLERR | POLLHUP | POLLNVAL) == 0 else { return false }
+        var byte: UInt8 = 0
+        let received = recv(descriptor, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+        if received >= 0 { return received > 0 }
+        return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR
+    }
+
     static func readExactly(_ count: Int, from descriptor: Int32, deadline: DispatchTime? = nil) -> Data? {
         guard count >= 0 else { return nil }
 

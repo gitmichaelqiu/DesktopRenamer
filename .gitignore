@@ -14,3 +14,5 @@ Tests/*
 !Tests/SpaceAPIIdentityTests.swift
 !Tests/MovedWindowRestoreQueueTests.swift
 !Tests/CustomDisplayOrderSequenceTests.swift
+!Tests/SpaceCreationVerificationTests.swift
+!Tests/SpaceCloseNavigationTests.swift

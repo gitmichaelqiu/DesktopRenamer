@@ -2,12 +2,42 @@ import AppKit
 
 // View controller for the space renaming popover.
 class RenameViewController: NSViewController {
-    private var spaceManager: SpaceManager
+    private let initialName: String
+    private let placeholder: String
+    private let detailText: String
+    private let keepsPopoverOpenForEmptyName: Bool
+    private let onCommit: (String) -> Void
     private var completion: () -> Void
     private var textField: NSTextField!
 
-    init(spaceManager: SpaceManager, completion: @escaping () -> Void) {
-        self.spaceManager = spaceManager
+    init(spaceManager: SpaceManager, spaceID: String, completion: @escaping () -> Void) {
+        initialName = spaceManager.getSpaceName(spaceID)
+        placeholder = NSLocalizedString("Rename.Placeholder", comment: "")
+        detailText = String(
+            format: NSLocalizedString("Rename.Label", comment: ""),
+            spaceManager.getSpaceNum(spaceID)
+        )
+        keepsPopoverOpenForEmptyName = false
+        onCommit = { newName in
+            spaceManager.renameSpace(spaceID, to: newName)
+        }
+        self.completion = completion
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    init(
+        initialName: String,
+        placeholder: String,
+        detailText: String,
+        keepsPopoverOpenForEmptyName: Bool = false,
+        onCommit: @escaping (String) -> Void,
+        completion: @escaping () -> Void
+    ) {
+        self.initialName = initialName
+        self.placeholder = placeholder
+        self.detailText = detailText
+        self.keepsPopoverOpenForEmptyName = keepsPopoverOpenForEmptyName
+        self.onCommit = onCommit
         self.completion = completion
         super.init(nibName: nil, bundle: nil)
     }
@@ -19,16 +49,15 @@ class RenameViewController: NSViewController {
     override func loadView() {
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 80))
         textField = NSTextField(frame: NSRect(x: 20, y: 40, width: 200, height: 24))
-        textField.stringValue = spaceManager.getSpaceName(spaceManager.currentSpaceUUID)
-        textField.placeholderString = NSLocalizedString("Rename.Placeholder", comment: "")
+        textField.stringValue = initialName
+        textField.placeholderString = placeholder
         textField.delegate = self
         view.addSubview(textField)
 
-        let labelString = String(format: NSLocalizedString("Rename.Label", comment: ""), spaceManager.getSpaceNum(spaceManager.currentSpaceUUID))
-        let label = NSTextField(labelWithString: labelString)
-        label.frame = NSRect(x: 20, y: 15, width: 200, height: 17)
-        label.textColor = .secondaryLabelColor
-        view.addSubview(label)
+        let detailLabel = NSTextField(labelWithString: detailText)
+        detailLabel.frame = NSRect(x: 20, y: 15, width: 200, height: 17)
+        detailLabel.textColor = .secondaryLabelColor
+        view.addSubview(detailLabel)
 
         self.view = view
     }
@@ -46,6 +75,7 @@ extension RenameViewController: NSTextFieldDelegate {
             return true
         } else if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
             dismiss(nil)
+            completion()
             return true
         }
         return false
@@ -53,9 +83,15 @@ extension RenameViewController: NSTextFieldDelegate {
 
     private func handleRename() {
         let newName = textField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "~", with: "")
-        if !newName.isEmpty {
-            spaceManager.renameSpace(spaceManager.currentSpaceUUID, to: newName)
+        guard !newName.isEmpty else {
+            if !keepsPopoverOpenForEmptyName {
+                dismiss(nil)
+                completion()
+            }
+            return
         }
+
+        onCommit(newName)
         dismiss(nil)
         completion()
     }

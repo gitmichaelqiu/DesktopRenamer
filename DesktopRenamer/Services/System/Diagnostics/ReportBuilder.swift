@@ -433,6 +433,10 @@ struct DiagnosticReportBuilder {
     private static func makeEventLog() -> String {
         let log = DiagnosticEventLog.shared
         var s = "─── Event Log ───\n"
+        let closeEvents = log.formattedRing(subsystems: ["SpaceClose", "SpaceRemoval"])
+        if !closeEvents.isEmpty {
+            s += "─── Recent Space Close Details ───\n\(closeEvents)\n\n"
+        }
         s += "isCollecting: \(log.isCollecting)\n"
         let ringStatus = log.ringBufferStatus
         s += "ringBufferEvents: \(ringStatus.eventCount)/\(ringStatus.capacity)\n"

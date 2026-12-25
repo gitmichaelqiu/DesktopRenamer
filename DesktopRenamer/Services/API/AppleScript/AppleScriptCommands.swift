@@ -51,7 +51,7 @@ extension NSScriptCommand {
         return false
     }
 
-    private static func authenticatedAppleScriptClient(
+    static func authenticatedAppleScriptClient(
         for event: NSAppleEventDescriptor?
     ) -> SpaceAPIAuthenticatedClient? {
         guard let event else { return nil }

@@ -5,10 +5,14 @@ private enum LauncherSubmenu {
     case spaceActions(space: SpaceGroup, fallbackActions: [LauncherCommandKAction])
     case launcherOptions
     case renameSpace(space: SpaceGroup)
+    case closeSpace(space: SpaceGroup)
+    case createSpaceName(display: SpaceCreationDisplay)
+    case createSpaceDisplays
     case spaces(
         fallbackSpaces: [SpaceGroup],
         fallbackStagingWindow: WindowEntry?,
         fallbackTitle: String,
+        fallbackSourceSpaceID: String?,
         isTargetSpaceSelection: Bool
     )
 }
@@ -21,6 +25,7 @@ struct LauncherSubmenuOverlay: View {
         fallbackSpaces: [],
         fallbackStagingWindow: nil,
         fallbackTitle: "",
+        fallbackSourceSpaceID: nil,
         isTargetSpaceSelection: false
     )
     @State private var displayedSubmenuKey = "none"
@@ -28,8 +33,18 @@ struct LauncherSubmenuOverlay: View {
     @State private var presentationGeneration = 0
 
     private var requestedSubmenu: LauncherSubmenu? {
+        if let closeSpaceConfirmationTarget = viewModel.closeSpaceConfirmationTarget {
+            return .closeSpace(space: closeSpaceConfirmationTarget)
+        }
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return .renameSpace(space: renameTargetSpace)
+        }
+        if viewModel.isSpaceCreationNameMenuOpen,
+           let display = viewModel.spaceCreationTargetDisplay {
+            return .createSpaceName(display: display)
+        }
+        if viewModel.isSpaceCreationDisplayMenuOpen {
+            return .createSpaceDisplays
         }
         if viewModel.isLauncherOptionsMenuOpen {
             return .launcherOptions
@@ -51,6 +66,7 @@ struct LauncherSubmenuOverlay: View {
                 fallbackSpaces: viewModel.spaceMenuSpaces,
                 fallbackStagingWindow: viewModel.stagingWindow,
                 fallbackTitle: viewModel.activeCommand?.title ?? String(localized: "Select Space"),
+                fallbackSourceSpaceID: viewModel.sourceSpaceIDForMoveWindowSelection,
                 isTargetSpaceSelection: viewModel.stagingWindow != nil
             )
         }
@@ -58,8 +74,18 @@ struct LauncherSubmenuOverlay: View {
     }
 
     private var requestedSubmenuKey: String {
+        if let closeSpaceConfirmationTarget = viewModel.closeSpaceConfirmationTarget {
+            return "close-space-\(closeSpaceConfirmationTarget.id)"
+        }
         if let renameTargetSpace = viewModel.renameTargetSpace {
             return "rename-space-\(renameTargetSpace.id)"
+        }
+        if viewModel.isSpaceCreationNameMenuOpen,
+           let display = viewModel.spaceCreationTargetDisplay {
+            return "create-space-name-\(display.id)"
+        }
+        if viewModel.isSpaceCreationDisplayMenuOpen {
+            return "create-space-displays"
         }
         if viewModel.isLauncherOptionsMenuOpen {
             return "launcher-options"
@@ -140,13 +166,26 @@ struct LauncherSubmenuOverlay: View {
             }
         case .renameSpace(let space):
             LauncherRenameSpaceMenuView(viewModel: viewModel, space: space)
-        case .spaces(let fallbackSpaces, let fallbackStagingWindow, let fallbackTitle, let isTargetSpaceSelection):
+        case .closeSpace(let space):
+            LauncherCloseSpaceConfirmationMenuView(viewModel: viewModel, space: space)
+        case .createSpaceName(let display):
+            LauncherCreateSpaceNameMenuView(viewModel: viewModel, display: display)
+        case .createSpaceDisplays:
+            LauncherCreateSpaceDisplayMenuView(viewModel: viewModel)
+        case .spaces(
+            let fallbackSpaces,
+            let fallbackStagingWindow,
+            let fallbackTitle,
+            let fallbackSourceSpaceID,
+            let isTargetSpaceSelection
+        ):
             LauncherSpaceMenuView(
                 viewModel: viewModel,
                 spaceManager: spaceManager,
                 fallbackSpaces: fallbackSpaces,
                 fallbackStagingWindow: fallbackStagingWindow,
                 fallbackTitle: fallbackTitle,
+                fallbackSourceSpaceID: fallbackSourceSpaceID,
                 fallbackIsTargetSpaceSelection: isTargetSpaceSelection
             )
         }
@@ -209,6 +248,128 @@ struct LauncherSubmenuOverlay: View {
                 isPresented = true
             }
             viewModel.requestSubmenuFieldFocus()
+        }
+    }
+}
+
+private struct LauncherCloseSpaceConfirmationMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    let space: SpaceGroup
+    private let confirmationActions: [LauncherCommandKAction] = [.confirmCloseSpace, .cancelCloseSpace]
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuDetailHeader(
+                    systemName: "xmark.rectangle",
+                    title: String(localized: "Menu.CloseSpaceConfirmation"),
+                    detail: space.name
+                )
+
+                LauncherSubmenuSeparator()
+
+                if let closeSpaceError = viewModel.closeSpaceError {
+                    Text(closeSpaceError)
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+                }
+
+                LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                    ForEach(Array(confirmationActions.enumerated()), id: \.offset) { index, action in
+                        CommandKActionRowView(
+                            action: action,
+                            isSelected: viewModel.commandKSelectedIndex == index,
+                            idx: index,
+                            shortcutNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                ? index + 1 : nil,
+                            colors: colors,
+                            viewModel: viewModel
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct LauncherCreateSpaceDisplayMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        let displays = viewModel.filteredSpaceCreationDisplays
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuHeader {
+                    LauncherSubmenuTitleHeader(
+                        title: String(localized: "Menu.CreateSpace"),
+                        color: colors.textSecondary
+                    )
+                }
+
+                LauncherSubmenuSeparator()
+
+                if displays.isEmpty {
+                    Text(String(localized: "No displays connected"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                        .frame(height: LauncherLayout.submenuRowHeight)
+                } else {
+                    LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
+                        ForEach(Array(displays.enumerated()), id: \.element.id) { index, display in
+                            LauncherSubmenuRow(
+                                isSelected: viewModel.spaceCreationDisplaySelectedIndex == index,
+                                commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                    ? index + 1
+                                    : nil,
+                                ignoresHover: viewModel.isKeyboardSelection,
+                                action: {
+                                    viewModel.selectSpaceCreationDisplay(at: index)
+                                    viewModel.finishPointerAction()
+                                }
+                            ) {
+                                HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                    Image(systemName: "display")
+                                        .font(.system(size: LauncherLayout.submenuActionIconSymbolSize, weight: .regular))
+                                        .foregroundStyle(colors.textPrimary)
+                                        .frame(width: LauncherLayout.submenuIconSlot)
+
+                                    Text(display.name)
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textPrimary)
+                                        .lineLimit(1)
+
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LauncherSubmenuSeparator()
+                LauncherSubmenuSearchField(
+                    viewModel: viewModel,
+                    kind: .spaceCreationDisplays,
+                    placeholder: String(localized: "Search displays...")
+                )
+            }
+        }
+        .onChange(of: viewModel.submenuSearchQuery) { _ in
+            viewModel.spaceCreationDisplaySelectedIndex = 0
         }
     }
 }
@@ -328,11 +489,13 @@ struct LauncherSpaceActionMenuView: View {
     }
 
     private func showsDivider(before item: ActionMenuItem) -> Bool {
-        guard item.index > 0,
-              case .space(.rename) = item.action else {
+        guard item.index > 0 else { return false }
+        switch item.action {
+        case .space(.rename), .space(.moveLeft), .space(.moveUp):
+            return true
+        default:
             return false
         }
-        return true
     }
 
     private var isLocked: Bool {
@@ -402,28 +565,11 @@ struct LauncherRenameSpaceMenuView: View {
     var body: some View {
         LauncherSubmenuPanel {
             VStack(spacing: 0) {
-                LauncherSubmenuHeader {
-                    HStack(spacing: LauncherLayout.submenuHeaderSpacing) {
-                        LauncherIconSlot(
-                            systemName: "pencil",
-                            tint: colors.textPrimary,
-                            symbolSize: LauncherLayout.submenuActionIconSymbolSize,
-                            slot: LauncherLayout.submenuHeaderIconSlot
-                        )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Rename Space"))
-                                .font(LauncherTypography.submenuHeader)
-                                .foregroundStyle(colors.textSecondary)
-                            Text(space.name)
-                                .font(LauncherTypography.rowTitle)
-                                .foregroundStyle(colors.textPrimary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                }
+                LauncherSubmenuDetailHeader(
+                    systemName: "pencil",
+                    title: String(localized: "Rename Space"),
+                    detail: space.name
+                )
 
                 LauncherSubmenuSeparator()
 
@@ -442,9 +588,9 @@ struct LauncherRenameSpaceMenuView: View {
                     onTab: {},
                     onEscape: viewModel.handleEscapeKey,
                     onKeyEquivalent: { _ in false },
-                    placeholder: String(localized: "New Space Name..."),
+                    placeholder: String(localized: "New space name..."),
                     textFieldFont: NSFont.systemFont(ofSize: 16, weight: .regular),
-                    textFieldColor: .labelColor,
+                    textFieldColor: colors.isDark ? .white : .black,
                     placeholderColor: .secondaryLabelColor,
                     usesSingleLineMode: true,
                     focusNotificationName: NSNotification.Name("FocusLauncherSubmenuTextField")
@@ -457,6 +603,68 @@ struct LauncherRenameSpaceMenuView: View {
 
                 HStack(spacing: 4) {
                     Text(String(localized: "Rename"))
+                        .font(LauncherTypography.submenuRow)
+                        .foregroundStyle(colors.textPrimary)
+                    KeycapView(text: "↵", isSelected: false)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+            }
+        }
+    }
+}
+
+private struct LauncherCreateSpaceNameMenuView: View {
+    @ObservedObject var viewModel: LauncherViewModel
+    let display: SpaceCreationDisplay
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: ThemeColors {
+        ThemeColors(isDark: colorScheme == .dark)
+    }
+
+    var body: some View {
+        LauncherSubmenuPanel {
+            VStack(spacing: 0) {
+                LauncherSubmenuDetailHeader(
+                    systemName: "plus.square.on.square",
+                    title: String(localized: "Menu.CreateSpace"),
+                    detail: display.name
+                )
+
+                LauncherSubmenuSeparator()
+
+                SearchTextField(
+                    text: $viewModel.renameInputText,
+                    isDark: colors.isDark,
+                    isTypingDisabled: viewModel.isLauncherBusy,
+                    isInteractionDisabled: viewModel.isLauncherBusy,
+                    isSubmenuField: true,
+                    onUpArrow: {},
+                    onDownArrow: {},
+                    onLeftArrow: { false },
+                    onRightArrow: { false },
+                    onEnter: viewModel.executeCreateSpaceSubmenu,
+                    onCommandEnter: viewModel.executeCreateSpaceSubmenu,
+                    onTab: {},
+                    onEscape: viewModel.handleEscapeKey,
+                    onKeyEquivalent: { _ in false },
+                    placeholder: String(localized: "New space name..."),
+                    textFieldFont: NSFont.systemFont(ofSize: 16, weight: .regular),
+                    textFieldColor: colors.isDark ? .white : .black,
+                    placeholderColor: .secondaryLabelColor,
+                    usesSingleLineMode: true,
+                    focusNotificationName: NSNotification.Name("FocusLauncherSubmenuTextField")
+                )
+                .frame(height: LauncherLayout.submenuSearchFieldHeight)
+                .padding(.horizontal, LauncherLayout.submenuSearchHorizontalPadding)
+                .padding(.vertical, LauncherLayout.submenuSearchVerticalPadding)
+
+                LauncherSubmenuSeparator()
+
+                HStack(spacing: 4) {
+                    Text(String(localized: "Create"))
                         .font(LauncherTypography.submenuRow)
                         .foregroundStyle(colors.textPrimary)
                     KeycapView(text: "↵", isSelected: false)
@@ -554,6 +762,7 @@ struct LauncherSpaceMenuView: View {
     let fallbackSpaces: [SpaceGroup]
     let fallbackStagingWindow: WindowEntry?
     let fallbackTitle: String
+    let fallbackSourceSpaceID: String?
     let fallbackIsTargetSpaceSelection: Bool
     @Environment(\.colorScheme) var colorScheme
 
@@ -579,8 +788,20 @@ struct LauncherSpaceMenuView: View {
         viewModel.stagingWindow ?? fallbackStagingWindow
     }
 
+    private var sourceSpaceID: String? {
+        stagingWindow?.space.id ?? fallbackSourceSpaceID
+    }
+
+    private func isSourceSpace(_ space: SpaceGroup) -> Bool {
+        viewModel.showSourceSpaceInMoveWindowToSubmenu && sourceSpaceID == space.id
+    }
+
     private var isTargetSpaceSelection: Bool {
         fallbackIsTargetSpaceSelection || stagingWindow != nil
+    }
+
+    private var showsCreateSpaceRow: Bool {
+        isTargetSpaceSelection && stagingWindow != nil
     }
 
     var body: some View {
@@ -596,7 +817,7 @@ struct LauncherSpaceMenuView: View {
 
                 LauncherSubmenuSeparator()
 
-                if spaces.isEmpty {
+                if spaces.isEmpty && !showsCreateSpaceRow {
                     Text(String(localized: "No spaces found"))
                         .font(LauncherTypography.submenuRow)
                         .foregroundStyle(colors.textSecondary)
@@ -607,52 +828,110 @@ struct LauncherSpaceMenuView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(spacing: LauncherLayout.submenuRowSpacing) {
-                                ForEach(viewModel.spaceDisplaySections(for: spaces)) { section in
-                                    if showsDisplayName {
-                                        LauncherSubmenuSectionHeader(title: section.displayName, colors: colors)
-                                    }
+                                if spaces.isEmpty {
+                                    Text(String(localized: "No spaces found"))
+                                        .font(LauncherTypography.submenuRow)
+                                        .foregroundStyle(colors.textSecondary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.horizontal, LauncherLayout.submenuRowHorizontalPadding)
+                                        .frame(height: LauncherLayout.submenuRowHeight)
+                                } else {
+                                    ForEach(viewModel.spaceDisplaySections(for: spaces)) { section in
+                                        if showsDisplayName {
+                                            LauncherSubmenuSectionHeader(title: section.displayName, colors: colors)
+                                        }
 
-                                    ForEach(section.rows) { row in
-                                        let space = row.space
-                                        let index = row.index
-                                        LauncherSpaceMenuRow(
-                                            space: space,
-                                            isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
-                                            isSelected: viewModel.spaceMenuSelectedIndex == index,
-                                            isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
-                                            shortcutNumber: index + 1,
-                                            showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
-                                            showDisplayName: false,
-                                            colors: colors,
-                                            ignoresHover: viewModel.isKeyboardSelection,
-                                            action: {
-                                                guard !viewModel.isLauncherBusy else { return }
-                                                viewModel.isKeyboardSelection = true
-                                                viewModel.spaceMenuSelectedIndex = index
-                                                viewModel.executeSpaceMenuSelection()
-                                                viewModel.finishPointerAction()
-                                            }
-                                        )
-                                        .id(space.id)
+                                        ForEach(section.rows) { row in
+                                            let space = row.space
+                                            let index = row.index
+                                            let showsSpaceNumberBadge = viewModel.showSourceSpaceInMoveWindowToSubmenu &&
+                                                (isTargetSpaceSelection || viewModel.activeCommand?.type == .moveWindow) &&
+                                                viewModel.shouldShowCommandNumbersInSubmenu
+                                            LauncherSpaceMenuRow(
+                                                space: space,
+                                                isLocked: spaceManager.lockedSpaceIDs.contains(space.id),
+                                                isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                                isSourceSpace: isSourceSpace(space),
+                                                isCurrent: SpaceHelper.getCurrentSpaceID(for: space.displayID) == space.id,
+                                                shortcutNumber: index + 1,
+                                                showShortcut: viewModel.shouldShowCommandNumbersInSubmenu && index < 9,
+                                                spaceNumberBadge: showsSpaceNumberBadge ? space.num : nil,
+                                                showDisplayName: false,
+                                                colors: colors,
+                                                ignoresHover: viewModel.isKeyboardSelection,
+                                                action: {
+                                                    guard !viewModel.isLauncherBusy,
+                                                          !viewModel.isNonActionableMoveSourceSpace(space) else { return }
+                                                    viewModel.isKeyboardSelection = true
+                                                    viewModel.spaceMenuSelectedIndex = index
+                                                    viewModel.executeSpaceMenuSelection()
+                                                    viewModel.finishPointerAction()
+                                                }
+                                            )
+                                            .id(space.id)
+                                        }
                                     }
+                                }
+
+                                if showsCreateSpaceRow {
+                                    let index = spaces.count
+                                    LauncherSubmenuRow(
+                                        isSelected: viewModel.spaceMenuSelectedIndex == index,
+                                        commandNumber: viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                            ? index + 1
+                                            : nil,
+                                        ignoresHover: viewModel.isKeyboardSelection,
+                                        action: {
+                                            guard !viewModel.isLauncherBusy else { return }
+                                            viewModel.isKeyboardSelection = true
+                                            viewModel.spaceMenuSelectedIndex = index
+                                            viewModel.executeSpaceMenuSelection()
+                                            viewModel.finishPointerAction()
+                                        }
+                                    ) {
+                                        HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
+                                            Image(systemName: "plus.rectangle")
+                                                .font(.system(size: LauncherLayout.submenuActionIconSymbolSize, weight: .regular))
+                                                .foregroundStyle(colors.textPrimary)
+                                                .frame(width: LauncherLayout.submenuIconSlot)
+
+                                            Text(String(localized: "Menu.CreateSpace"))
+                                                .font(LauncherTypography.submenuRow)
+                                                .foregroundStyle(colors.textPrimary)
+                                                .lineLimit(1)
+
+                                            Spacer(minLength: 0)
+
+                                            KeycapView(
+                                                text: "⌘N",
+                                                isSelected: viewModel.spaceMenuSelectedIndex == index
+                                            )
+                                            .padding(
+                                                .trailing,
+                                                viewModel.shouldShowCommandNumbersInSubmenu && index < 9
+                                                    ? LauncherLayout.commandNumberIndicatorWidth
+                                                        + LauncherLayout.commandNumberIndicatorTrailingGap
+                                                    : 0
+                                            )
+                                        }
+                                    }
+                                    .id("create-space-row")
                                 }
                             }
                         }
                         .frame(height: spaceMenuHeight)
                         .scrollIndicators(.hidden)
                         .onAppear {
-                            guard spaces.indices.contains(viewModel.spaceMenuSelectedIndex) else { return }
-                            proxy.scrollTo(spaces[viewModel.spaceMenuSelectedIndex].id, anchor: .center)
+                            scrollToSelectedSpace(in: proxy)
                         }
                         .onChange(of: viewModel.spaceMenuSelectedIndex) { index in
-                            guard spaces.indices.contains(index) else { return }
                             withAnimation(.easeInOut(duration: 0.12)) {
-                                proxy.scrollTo(spaces[index].id, anchor: .center)
+                                scrollToSelectedSpace(in: proxy)
                             }
                         }
                         .onChange(of: spaces.count) { count in
-                            guard count > 0, viewModel.spaceMenuSelectedIndex >= count else { return }
-                            viewModel.spaceMenuSelectedIndex = count - 1
+                            guard viewModel.spaceMenuSelectedIndex >= count else { return }
+                            viewModel.spaceMenuSelectedIndex = max(count - 1, 0)
                         }
                     }
                 }
@@ -667,10 +946,25 @@ struct LauncherSpaceMenuView: View {
                 )
             }
         }
+        .onChange(of: viewModel.submenuSearchQuery) { _ in
+            viewModel.spaceMenuSelectedIndex = 0
+        }
+    }
+
+    private func scrollToSelectedSpace(in proxy: ScrollViewProxy) {
+        if showsCreateSpaceRow,
+           viewModel.spaceMenuSelectedIndex == spaces.count {
+            proxy.scrollTo("create-space-row", anchor: .center)
+        } else if spaces.indices.contains(viewModel.spaceMenuSelectedIndex) {
+            proxy.scrollTo(spaces[viewModel.spaceMenuSelectedIndex].id, anchor: .center)
+        }
     }
 
     private var spaceMenuHeight: CGFloat {
-        let rowCount = CGFloat(spaces.count)
+        let includesEmptyMessage = spaces.isEmpty
+        let rowCount = CGFloat(
+            spaces.count + (showsCreateSpaceRow ? 1 : 0) + (includesEmptyMessage ? 1 : 0)
+        )
         let headerCount = showsDisplayName
             ? CGFloat(viewModel.spaceDisplaySections(for: spaces).count)
             : 0
@@ -686,13 +980,29 @@ private struct LauncherSpaceMenuRow: View {
     let space: SpaceGroup
     let isLocked: Bool
     let isSelected: Bool
+    let isSourceSpace: Bool
     let isCurrent: Bool
     let shortcutNumber: Int
     let showShortcut: Bool
+    let spaceNumberBadge: Int?
     let showDisplayName: Bool
     let colors: ThemeColors
     let ignoresHover: Bool
     let action: () -> Void
+
+    private var numberBadge: Int? {
+        spaceNumberBadge ?? (showShortcut ? shortcutNumber : nil)
+    }
+
+    private var numberBadgeWidth: CGFloat {
+        guard let numberBadge else { return 0 }
+        return LauncherLayout.commandNumberIndicatorWidth(for: numberBadge)
+    }
+
+    private var showsSeparateCommandShortcut: Bool {
+        guard let spaceNumberBadge, showShortcut else { return false }
+        return spaceNumberBadge != shortcutNumber
+    }
 
     private var metadata: String {
         if space.isFullscreen {
@@ -709,8 +1019,10 @@ private struct LauncherSpaceMenuRow: View {
     var body: some View {
         LauncherSubmenuRow(
             isSelected: isSelected,
-            commandNumber: showShortcut ? shortcutNumber : nil,
+            commandNumber: numberBadge,
+            commandNumberRepresentsSpace: spaceNumberBadge != nil,
             ignoresHover: ignoresHover,
+            contentOpacity: isSourceSpace ? 0.55 : 1,
             action: action
         ) {
             HStack(spacing: LauncherLayout.submenuRowContentSpacing) {
@@ -746,11 +1058,20 @@ private struct LauncherSpaceMenuRow: View {
                 )
                 .padding(
                     .trailing,
-                    showShortcut
-                        ? LauncherLayout.commandNumberIndicatorWidth
-                            + LauncherLayout.commandNumberIndicatorTrailingGap
-                        : 0
+                    numberBadge == nil
+                        ? 0
+                        : showsSeparateCommandShortcut
+                            ? LauncherLayout.submenuRowContentSpacing
+                            : numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
                 )
+
+                if showsSeparateCommandShortcut {
+                    KeycapView(text: "⌘\(shortcutNumber)", isSelected: isSelected)
+                        .padding(
+                            .trailing,
+                            numberBadgeWidth + LauncherLayout.commandNumberIndicatorTrailingGap
+                        )
+                }
             }
         }
     }
@@ -818,6 +1139,8 @@ struct CommandKActionRowView: View {
         switch action {
         case .moveWindow: return "arrow.right"
         case .moveWindowTo: return "arrow.right.square"
+        case .confirmCloseSpace: return "xmark"
+        case .cancelCloseSpace: return "arrow.uturn.backward"
         case .window(let action):
             switch action {
             case .close: return "xmark"
@@ -841,6 +1164,10 @@ struct CommandKActionRowView: View {
                 return "arrow.uturn.backward"
             case .rename:
                 return "pencil"
+            case .close:
+                return "xmark.rectangle"
+            case .createSpace:
+                return "plus.rectangle"
             case .moveLeft:
                 return "arrow.left"
             case .moveRight:
