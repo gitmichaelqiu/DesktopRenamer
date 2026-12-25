@@ -76,16 +76,18 @@ To resolve this, go to System Settings → the bottom of Privacy & Security → 
 
 <a href="https://www.raycast.com/michael_qiu/desktoprenamer" title="Install desktoprenamer Raycast Extension"><img src="https://www.raycast.com/michael_qiu/desktoprenamer/install_button@2x.png?v=1.1" height="64" style="height: 64px;" alt="" /></a>
 
-### Troubleshooting
+<details>
+<summary><h3>Installation Troubleshooting</h3></summary>
 
-> [!NOTE]
-> If this still does not work for you and you encounter issue of "DesktopRenamer can't be opened", please open your terminal and execute this line:
->
-> ```bash
-> codesign --force -s - /Applications/DesktopRenamer.app
-> ```
->
-> Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
+**Note:** If this still does not work for you and you encounter the issue of `"DesktopRenamer" can't be opened`, please open your terminal and execute this line:
+
+```bash
+codesign --force -s - /Applications/DesktopRenamer.app
+```
+
+Thanks [@timttate](https://github.com/timttate) for finding this [thread](https://github.com/luanti-org/luanti/issues/12033) with the solution by [@animaux](https://github.com/animaux).
+
+</details>
 
 ## ✨ Features
 
