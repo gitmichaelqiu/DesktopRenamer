@@ -93,7 +93,11 @@ To resolve this, go to System Settings → the bottom of Privacy & Security → 
 | --- | --- |
 | Space names | Give desktops custom names visible in the menu bar and Mission Control. |
 | Space management | Create, rename, close, and switch Spaces from the menu bar or launcher. |
+| Space Lock | Keep windows in their original Space when apps switch desktops. |
+| Space Labels | Show custom labels in Mission Control and on active Spaces. |
 | Launcher | Find windows and move them between Spaces. |
+| Keyboard shortcuts | Customize shortcuts for switching Spaces and moving windows. |
+| Trackpad gestures | Customize Space switching gestures and animation speed. |
 | Display organization | Arrange displays and restore Space order after reconnecting them. |
 | Integrations | Control DesktopRenamer with AppleScript, Raycast, or [SpaceAPI](https://docs.desktoprenamer.mqiu.dev/). |
 | App permissions | Control which apps can close windows, quit apps, or close Spaces. |
