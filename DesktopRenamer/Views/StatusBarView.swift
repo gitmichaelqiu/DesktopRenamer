@@ -278,6 +278,7 @@ class StatusBarController: NSObject {
                 let width = content.bounds.width - 2 * checkboxFrame.minX
                 if width > 0 {
                     targetDetailContainer.setFrameSize(NSSize(width: width, height: targetDetailContainer.frame.height))
+                    alert.layout()
                 }
             }
         }
