@@ -1,4 +1,4 @@
-<!-- v1.17.0 -->
+<!-- v1.18.0 -->
 
 <h1 align="center">
   <img src="./DesktopRenamer/Resources/DesktopRenamerIcon_Default.png" width="25%" alt=""/>  
@@ -37,8 +37,6 @@
     </td>
   </tr>
 </table>
-
-https://github.com/user-attachments/assets/2f1ad8b6-c003-4086-ae88-b0ed87ee4dd1
 
 https://github.com/user-attachments/assets/14342066-9e8b-4f76-8633-caf45aca1893
 
@@ -96,61 +94,7 @@ DesktopRenamer provides multiple ways to interact with it:
 - [Structured SpaceAPI Guide](https://docs.desktoprenamer.mqiu.dev/api/spaceapi/structured/) documents persistent DesktopRenamer space IDs and ManagedSpaceID migration compatibility; see the [API changelog](https://docs.desktoprenamer.mqiu.dev/api/changelog/) for contract changes.
 - The SpaceAPI version is available through AppleScript (`get api version`) and SpaceAPI responses, independently of the app version.
 
-Under **Settings → General → Manage SpaceAPI Access**, apps with Read & Write
-access have separate permissions for closing windows and quitting applications
-and for closing Spaces. Both default to Ask. A request identifies the target
-and offers Allow or Deny, with options to remember either decision. These
-permissions can be changed in Settings. Unauthenticated legacy notifications
-cannot perform these actions.
-If a sensitive choice is remembered while access is unrestricted, the app's
-general access remains set to Ask when restrictions are enabled.
-
 You can switch on/off the API in Settings → General → Advanced.
-
-## Creating a Space
-
-Choose **Create Space** from the DesktopRenamer menu bar menu to request a
-desktop. On macOS 27.3 and later, DesktopRenamer briefly opens Mission Control
-and presses its add button on the primary display. This requires Accessibility
-permission. Earlier versions use the native creation operation when available.
-If creation cannot be confirmed, check the Space list before trying again.
-
-When staging window moves in the launcher, choosing **Create Space** lets you
-name the destination without creating it yet. The Space is created at the end
-of its display's Space list when the staged batch is executed. If every window
-assigned to that pending destination is unstaged first, no Space is created.
-Press **⌘N** in the move destination submenu to choose a new Space; numbered
-command badges remain available. If the submenu search has no matching Space,
-the create flow pre-fills its editable name field with that search text.
-Creating a Space directly from the space list still inserts it beside the
-selected Space.
-
-## Closing a Space
-
-Choose **Close Space** in the menu bar to confirm closing the current desktop
-on that display. In the launcher, open a Space's actions with **⌘K** and choose
-**Close Space**. Use the up and down arrows and Return to choose an option in
-the confirmation, or hold **⌘** and press the displayed number. Escape cancels.
-
-When closing the active desktop, DesktopRenamer switches to an adjacent Space
-on the same display and waits for the switch before closing the original
-desktop. The last desktop on a display and fullscreen Spaces cannot be closed
-this way. Restore moved windows before closing a Space that contains them.
-Accessibility permission is required.
-
-If closing fails, the confirmation shows the reason. When DesktopRenamer has
-switched away from the Space, it attempts to return to it if it still exists
-and the display remains on the adjacent Space. If removal is unconfirmed,
-check Mission Control before trying again. Bug reports include recent close
-diagnostics.
-
-## Launcher display order
-
-In the classic launcher, choose **Arrange Displays** to focus the space bar and enable Custom display order. Use the up and down arrows to select a display, then press **⌘⇧↑** or **⌘⇧↓** to move it in the order. Select Automatic in Settings → Spaces to return to screen-position ordering.
-
-## Desktop order after display disconnect
-
-When a display is connected, DesktopRenamer remembers the current desktop order. If macOS changes that order when the display is disconnected, DesktopRenamer restores it after the original display setup returns. This behavior is enabled by default and can be changed in Settings → Spaces → Space Arrangement.
 
 ## 🤝 Companion Apps
 
