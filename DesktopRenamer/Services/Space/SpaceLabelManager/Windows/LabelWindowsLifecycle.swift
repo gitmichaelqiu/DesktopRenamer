@@ -97,9 +97,6 @@ extension SpaceLabelManager {
         activeWindow.setActiveVisibility(isCurrent, animated: false)
         self.recalculateUnifiedSize()
         previewWindow.refreshAppearance()
-        if isCurrent {
-            previewWindow.hideImmediately()
-        }
     }
 
     func reloadAllWindows() {

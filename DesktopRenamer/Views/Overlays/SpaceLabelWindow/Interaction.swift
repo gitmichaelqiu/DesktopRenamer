@@ -36,19 +36,56 @@ extension SpaceLabelWindow {
         }
     }
 
+    /// Hides a preview without removing it from its assigned Space. Keeping an
+    /// ordered 1x1 anchor lets the label expand when its Space becomes a
+    /// background Space, without ordering that Space in after the transition.
+    func hidePreservingOrdering(seedCurrentAnchor: Bool = true) {
+        pendingVisibilityTask?.cancel()
+        pendingVisibilityTask = nil
+        contentView?.layer?.removeAllAnimations()
+        contentContainer.layer?.removeAllAnimations()
+
+        guard findTargetScreen() != nil else {
+            hideImmediately()
+            return
+        }
+
+        alphaValue = 0.0
+        contentView?.alphaValue = 0.0
+        ignoresMouseEvents = true
+        isInvisibleAnchorMode = true
+        updateLayout(isCurrentSpace: false, updateFrame: false)
+
+        // The current Space's preview is normally ordered out. Seed its tiny
+        // anchor while that Space is already active so later switches can
+        // reveal it without asking WindowServer to select a background Space.
+        guard seedCurrentAnchor,
+              !isVisible,
+              labelManager?.showPreviewLabels == true,
+              labelManager?.shouldPreservePreviewWindowOrderingForSettings != true,
+              labelManager?.isPreviewTransitionSuppressed != true,
+              SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
+            return
+        }
+
+        bindToTargetSpace()
+        guard isBoundToTargetSpace(),
+              SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else { return }
+        order(.above, relativeTo: 0)
+        hasOrderedInOnce = true
+        SpaceHelper.debugTrace(
+            SpaceHelper.debugTraceID(),
+            "label current-anchor ordered label=\(spaceId), window=\(windowNumber), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+        )
+    }
+
     /// Temporarily hides a preview while Settings is becoming active without
     /// ordering the managed window out of its Space. Re-ordering a preview
     /// during AppKit activation can make WindowServer select that preview's
     /// Space, so the existing window must keep its current assignment and
     /// ordering until activation has settled.
     func hideForSettingsActivation() {
-        pendingVisibilityTask?.cancel()
-        pendingVisibilityTask = nil
-        contentView?.layer?.removeAllAnimations()
-        contentContainer.layer?.removeAllAnimations()
-        alphaValue = 0.0
-        contentView?.alphaValue = 0.0
-        ignoresMouseEvents = true
+        hidePreservingOrdering(seedCurrentAnchor: false)
     }
 
     // Interaction handling for mouse events.

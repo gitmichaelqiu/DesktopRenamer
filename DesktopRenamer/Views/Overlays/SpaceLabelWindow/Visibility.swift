@@ -76,11 +76,7 @@ extension SpaceLabelWindow {
                 traceID,
                 "label visibility decision=hide-current-space-preview label=\(spaceId)"
             )
-            if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
-                hideForSettingsActivation()
-            } else {
-                hideImmediately()
-            }
+            hidePreservingOrdering()
             return
         }
 
@@ -89,11 +85,7 @@ extension SpaceLabelWindow {
                 traceID,
                 "label visibility decision=hide-transition-suppressed label=\(spaceId)"
             )
-            if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
-                hideForSettingsActivation()
-            } else {
-                hideImmediately()
-            }
+            hidePreservingOrdering()
             return
         }
 
