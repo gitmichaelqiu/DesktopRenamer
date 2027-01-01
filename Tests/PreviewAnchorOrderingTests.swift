@@ -41,6 +41,14 @@ struct PreviewAnchorOrderingTests {
     }
 
     static func main() {
+        var retry = PreviewAnchorRetry()
+        check((0..<5).map { _ in retry.nextDelay() } == [0.4, 0.8, 1.6, 3.2, 5],
+              "preview retries back off to the maximum delay")
+        check((0..<100).allSatisfy { _ in retry.nextDelay() == 5 },
+              "prolonged WindowServer failures continue retrying")
+        retry.reset()
+        check(retry.nextDelay() == 0.4, "successful recovery resets the retry delay")
+
         let current = Probe(["2", "2", "2"])
         check(current.seed(), "seed succeeds on the current Space")
         check(current.calls == ["live", "bind:2", "live", "order", "live"],

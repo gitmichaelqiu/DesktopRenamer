@@ -60,20 +60,23 @@ extension SpaceLabelWindow {
         // it without ordering a background Space.
         // Preview panels do not join fullscreen Spaces.
         guard seedCurrentAnchor, !isVisible, !isFullscreenSpace else { return }
-        guard SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
-            previewAnchorRetryCount = 0
-            return
-        }
         guard let manager = labelManager, manager.showPreviewLabels,
               !manager.shouldPreservePreviewWindowOrderingForSettings,
               !manager.isPreviewTransitionSuppressed else { return }
 
+        guard let currentSpace = SpaceHelper.getCurrentSpaceID(for: displayID) else {
+            schedulePreviewAnchorRetry()
+            return
+        }
+        guard currentSpace == spaceId else {
+            previewAnchorRetry.reset()
+            return
+        }
+
         if orderPreviewAnchor() {
-            previewAnchorRetryCount = 0
-        } else if SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId,
-                  previewAnchorRetryCount < 3 {
-            previewAnchorRetryCount += 1
-            scheduleVisibilityRetry(delay: Self.previewOrderingCoolingPeriod + 0.1)
+            previewAnchorRetry.reset()
+        } else {
+            schedulePreviewAnchorRetry()
         }
     }
 

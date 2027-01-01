@@ -25,6 +25,9 @@ extension SpaceLabelWindow {
             ? (labelManager?.showActiveLabels ?? true)
             : (labelManager?.showPreviewLabels ?? true)
         guard labelsEnabled else {
+            if !isActiveMode {
+                previewAnchorRetry.reset()
+            }
             if !isActiveMode,
                labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
                 // Keep a preview's WindowServer ordering while Settings is
@@ -125,15 +128,10 @@ extension SpaceLabelWindow {
                 alphaValue = 0
                 contentView?.alphaValue = 0
                 ignoresMouseEvents = true
-                if labelManager?.arePreviewLabelsSuppressedForSettings != true,
-                   labelManager?.isPreviewTransitionSuppressed != true,
-                   previewAnchorRetryCount < 3 {
-                    previewAnchorRetryCount += 1
-                    scheduleVisibilityRetry(delay: Self.previewOrderingCoolingPeriod + 0.1)
-                }
+                schedulePreviewAnchorRetry()
                 return
             }
-            previewAnchorRetryCount = 0
+            previewAnchorRetry.reset()
         }
 
         let shouldBeAnchor = !isVisuallyVisible
@@ -192,7 +190,15 @@ extension SpaceLabelWindow {
         updateVisibility(animated: false)
     }
 
+    func schedulePreviewAnchorRetry() {
+        guard labelManager?.showPreviewLabels == true,
+              labelManager?.arePreviewLabelsSuppressedForSettings != true,
+              labelManager?.isPreviewTransitionSuppressed != true else { return }
+        scheduleVisibilityRetry(delay: previewAnchorRetry.nextDelay())
+    }
+
     func scheduleVisibilityRetry(delay: TimeInterval) {
+        pendingVisibilityTask?.cancel()
         let task = DispatchWorkItem { [weak self] in
             self?.updateVisibility(animated: false)
         }
