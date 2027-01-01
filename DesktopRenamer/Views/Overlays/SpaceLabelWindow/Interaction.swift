@@ -36,19 +36,93 @@ extension SpaceLabelWindow {
         }
     }
 
+    /// Hides a preview without removing it from its assigned Space. Keeping an
+    /// ordered 1x1 anchor lets the label expand when its Space becomes a
+    /// background Space, without ordering that Space in after the transition.
+    func hidePreservingOrdering(seedCurrentAnchor: Bool = true) {
+        pendingVisibilityTask?.cancel()
+        pendingVisibilityTask = nil
+        contentView?.layer?.removeAllAnimations()
+        contentContainer.layer?.removeAllAnimations()
+
+        guard findTargetScreen() != nil else {
+            hideImmediately()
+            return
+        }
+
+        alphaValue = 0.0
+        contentView?.alphaValue = 0.0
+        ignoresMouseEvents = true
+        isInvisibleAnchorMode = true
+        updateLayout(isCurrentSpace: false, updateFrame: false)
+
+        // Seed the current preview while hidden so later switches can reveal
+        // it without ordering a background Space.
+        // Preview panels do not join fullscreen Spaces.
+        guard seedCurrentAnchor, !isVisible, !isFullscreenSpace else { return }
+        guard let manager = labelManager, manager.showPreviewLabels,
+              !manager.shouldPreservePreviewWindowOrderingForSettings,
+              !manager.isPreviewTransitionSuppressed else { return }
+
+        guard let currentSpace = SpaceHelper.getCurrentSpaceID(for: displayID) else {
+            schedulePreviewAnchorRetry()
+            return
+        }
+        guard currentSpace == spaceId else {
+            previewAnchorRetry.reset()
+            return
+        }
+
+        if orderPreviewAnchor() {
+            previewAnchorRetry.reset()
+        } else {
+            schedulePreviewAnchorRetry()
+        }
+    }
+
+    /// Bind the hidden panel first, then order it behind other windows at its
+    /// level. Ordering above can cause WindowServer to select the panel's Space.
+    func orderPreviewAnchor() -> Bool {
+        guard !isActiveMode, !isVisible, findTargetScreen() != nil,
+              let manager = labelManager, manager.showPreviewLabels,
+              !manager.arePreviewLabelsSuppressedForSettings,
+              !manager.isPreviewTransitionSuppressed,
+              Date().timeIntervalSince1970 - SpaceHelper.lastProgrammaticSwitchTime
+                >= Self.previewOrderingCoolingPeriod else { return false }
+
+        alphaValue = 0
+        contentView?.alphaValue = 0
+        ignoresMouseEvents = true
+        isInvisibleAnchorMode = true
+        updateLayout(isCurrentSpace: false, updateFrame: false)
+
+        let seeded = PreviewAnchorOrdering.seed(
+            targetSpaceID: spaceId,
+            currentSpaceID: { SpaceHelper.getCurrentSpaceID(for: self.displayID) },
+            bindToSpace: { self.bindToSpace($0) },
+            orderOnTargetSpace: {
+                self.order(.below, relativeTo: 0)
+                return self.isVisible
+                    && SpaceHelper.getWindowCurrentSpaces(windowID: self.windowNumber) == [self.spaceId]
+            },
+            orderOut: { self.orderOut(nil) }
+        )
+        let ordered = seeded && isVisible
+        if seeded && !ordered { orderOut(nil) }
+        SpaceHelper.debugTrace(
+            SpaceHelper.debugTraceID(),
+            "label preview-anchor seed label=\(spaceId), window=\(windowNumber), ordered=\(ordered), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+        )
+        return ordered
+    }
+
     /// Temporarily hides a preview while Settings is becoming active without
     /// ordering the managed window out of its Space. Re-ordering a preview
     /// during AppKit activation can make WindowServer select that preview's
     /// Space, so the existing window must keep its current assignment and
     /// ordering until activation has settled.
     func hideForSettingsActivation() {
-        pendingVisibilityTask?.cancel()
-        pendingVisibilityTask = nil
-        contentView?.layer?.removeAllAnimations()
-        contentContainer.layer?.removeAllAnimations()
-        alphaValue = 0.0
-        contentView?.alphaValue = 0.0
-        ignoresMouseEvents = true
+        hidePreservingOrdering(seedCurrentAnchor: false)
     }
 
     // Interaction handling for mouse events.
@@ -57,12 +131,6 @@ extension SpaceLabelWindow {
             super.mouseDown(with: event)
             return
         }
-
-        // A delayed launch-space recovery must never override an explicit
-        // interaction with the active label. This is especially important for
-        // the first drag after launch, when label seeding may still have a
-        // queued recovery task.
-        manager.cancelLaunchSpaceRestoreForUserInteraction()
 
         var startMouseLocation = NSEvent.mouseLocation
         let startWindowOrigin = self.frame.origin

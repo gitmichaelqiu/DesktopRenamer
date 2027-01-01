@@ -179,10 +179,6 @@ extension SpaceLabelManager {
             name: NSNotification.Name("SpaceSwitchRequested"), object: nil)
 
         NotificationCenter.default.addObserver(
-            self, selector: #selector(handleProgrammaticSpaceSwitchStarted(_:)),
-            name: NSNotification.Name("SpaceProgrammaticSwitchStarted"), object: nil)
-
-        NotificationCenter.default.addObserver(
             self, selector: #selector(handleSpaceChangeWillReconcile),
             name: NSNotification.Name("SpaceChangeWillReconcile"), object: nil)
 
@@ -201,8 +197,6 @@ extension SpaceLabelManager {
     }
 
     @objc private func handleSpaceSwitchRequested() {
-        cancelLaunchSpaceRestore(reason: "space switch requested")
-
         // Start suppression at the request boundary, before WindowServer or the
         // reconciliation callbacks can enqueue a visibility refresh. This may
         // be called from GestureManager's background callback, so only hop to
@@ -218,27 +212,6 @@ extension SpaceLabelManager {
                 self?.beginPreviewSuppressionForSwitchRequest()
             }
         }
-    }
-
-    @objc private func handleProgrammaticSpaceSwitchStarted(_ notification: Notification) {
-        cancelLaunchSpaceRestore(reason: "programmatic space switch started")
-    }
-
-    private func cancelLaunchSpaceRestore(reason: String) {
-        guard launchSpaceRestoreIsPending || launchSpaceRestoreWorkItem != nil else { return }
-
-        launchSpaceRestoreIsPending = false
-        launchSpaceRestoreWorkItem?.cancel()
-        launchSpaceRestoreWorkItem = nil
-        DiagnosticEventLog.shared.record(
-            subsystem: "Labels",
-            level: "info",
-            "Launch-space restore cancelled: \(reason)"
-        )
-    }
-
-    func cancelLaunchSpaceRestoreForUserInteraction() {
-        cancelLaunchSpaceRestore(reason: "active label interaction started")
     }
 
     private func beginPreviewSuppressionForSwitchRequest() {

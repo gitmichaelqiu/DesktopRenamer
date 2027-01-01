@@ -25,6 +25,9 @@ extension SpaceLabelWindow {
             ? (labelManager?.showActiveLabels ?? true)
             : (labelManager?.showPreviewLabels ?? true)
         guard labelsEnabled else {
+            if !isActiveMode {
+                previewAnchorRetry.reset()
+            }
             if !isActiveMode,
                labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
                 // Keep a preview's WindowServer ordering while Settings is
@@ -52,11 +55,16 @@ extension SpaceLabelWindow {
                 level: "debug",
                 "Deferred background preview ordering during Settings activation: space=\(spaceId), display=\(displayID)"
             )
-            // Defer ordering new previews only during the Settings activation
-            // handoff. Once Settings is key, background previews can be bound
-            // and ordered into their target Spaces without activating them.
+            // Do not order a preview during the Settings activation handoff.
             hideForSettingsActivation()
             return
+        }
+
+        // Never repair a visible preview by moving it between Spaces. If
+        // WindowServer lost its assignment, hide it until its Space is current.
+        if !isActiveMode, isVisible,
+           SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber) != [spaceId] {
+            hideImmediately()
         }
 
         // Keep this check in the window itself, not only in
@@ -71,16 +79,13 @@ extension SpaceLabelWindow {
             traceID,
             "label visibility input label=\(spaceId), window=\(windowNumber), active=\(isActiveMode), isVisible=\(isVisible), knownVisible=\(knownVisibleSpaceIDs.sorted()), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber).sorted()), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), managerCurrent=\(spaceManager.currentSpaceUUID)"
         )
-        if !isActiveMode && knownVisibleSpaceIDs.contains(spaceId) {
+        if !isActiveMode && (knownVisibleSpaceIDs.contains(spaceId)
+            || SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId) {
             SpaceHelper.debugTrace(
                 traceID,
                 "label visibility decision=hide-current-space-preview label=\(spaceId)"
             )
-            if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
-                hideForSettingsActivation()
-            } else {
-                hideImmediately()
-            }
+            hidePreservingOrdering()
             return
         }
 
@@ -89,11 +94,7 @@ extension SpaceLabelWindow {
                 traceID,
                 "label visibility decision=hide-transition-suppressed label=\(spaceId)"
             )
-            if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
-                hideForSettingsActivation()
-            } else {
-                hideImmediately()
-            }
+            hidePreservingOrdering()
             return
         }
 
@@ -104,11 +105,9 @@ extension SpaceLabelWindow {
             isVisuallyVisible = labelManager?.showPreviewLabels ?? true
         }
 
-        var didBindToTargetSpace = false
-        
         // hideWhenSwitching applies only to preview windows. Active labels have
         // dedicated windows and must remain synchronized with the active space.
-        let coolingPeriod: TimeInterval = 0.3
+        let coolingPeriod = Self.previewOrderingCoolingPeriod
         if !isActiveMode && labelManager?.hideWhenSwitching == true {
             let now = Date().timeIntervalSince1970
             let timeSinceSwitch = now - SpaceHelper.lastProgrammaticSwitchTime
@@ -122,100 +121,46 @@ extension SpaceLabelWindow {
         print("SpaceLabelWindow[\(self.spaceId)]: updateVisibility. isVisible: \(self.isVisible), isVisuallyVisible: \(isVisuallyVisible), level: \(self.level.rawValue), isActiveMode: \(self.isActiveMode)")
         DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", "updateVisibility[\(self.spaceId)]: isVisible=\(self.isVisible), visually=\(isVisuallyVisible), level=\(self.level.rawValue), active=\(self.isActiveMode)")
 
+        // Assign each preview to its own Space before ordering it behind
+        // other panels at the same level.
+        if !isActiveMode && isVisuallyVisible && !isVisible {
+            guard orderPreviewAnchor() else {
+                alphaValue = 0
+                contentView?.alphaValue = 0
+                ignoresMouseEvents = true
+                schedulePreviewAnchorRetry()
+                return
+            }
+            previewAnchorRetry.reset()
+        }
+
         let shouldBeAnchor = !isVisuallyVisible
         if self.isInvisibleAnchorMode != shouldBeAnchor {
             self.isInvisibleAnchorMode = shouldBeAnchor
             updateLayout(isCurrentSpace: self.isActiveMode, updateFrame: animated)
         }
 
-        if isVisuallyVisible {
-            // MULTI-MONITOR STABILITY FIX: Check for programmatic switch cooling period.
-            // If a switch was triggered recently, we DO NOT order front based on isVisible.
-            // This is because isVisible might be false briefly during animations, 
-            // and calling orderFrontRegardless on the WRONG monitor causes a "snap-back".
-            let now = Date().timeIntervalSince1970
-            let timeSinceSwitch = now - SpaceHelper.lastProgrammaticSwitchTime
-            let coolingPeriod: TimeInterval = 0.3
-            let inCoolingPeriod = timeSinceSwitch < coolingPeriod
-            if self.isActiveMode {
-                if !self.isVisible {
-                    SpaceHelper.debugTrace(
-                        traceID,
-                        "label visibility decision=order-active label=\(spaceId), target=\(spaceId), liveBefore=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
-                    )
-                    print("SpaceLabelWindow[\(self.spaceId)]: orderWindow(.above) for ACTIVE space.")
-                    self.bindToTargetSpace()
-                    if isBoundToTargetSpace() {
-                        self.order(.above, relativeTo: 0)
-                        SpaceHelper.debugTrace(
-                            traceID,
-                            "label visibility active-order complete label=\(spaceId), liveAfter=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber).sorted())"
-                        )
-                        didBindToTargetSpace = true
-                        self.hasOrderedInOnce = true
-                    } else {
-                        DiagnosticEventLog.shared.record(
-                            subsystem: "SpaceLabelWindow",
-                            level: "warning",
-                            "Blocked active-label ordering until target Space binding is confirmed: \(self.spaceId)"
-                        )
-                        scheduleVisibilityRetry(delay: 0.1)
-                    }
-                }
-            } else if !hasOrderedInOnce {
-                // For preview windows (on background spaces), bind first and
-                // only order the window in after WindowServer confirms that
-                // assignment. An empty CGS space list is not evidence that a
-                // preview is safely off the current Space.
-                if !inCoolingPeriod {
-                    SpaceHelper.debugTrace(
-                        traceID,
-                        "label visibility decision=order-preview label=\(spaceId), liveBefore=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber).sorted())"
-                    )
-                    self.bindToTargetSpace()
-                    if isBoundToTargetSpace() {
-                        print("SpaceLabelWindow[\(self.spaceId)]: Non-activating orderWindow(.above) for background preview.")
-                        self.orderPreviewWithoutActivating()
-                        didBindToTargetSpace = true
-                        self.hasOrderedInOnce = true
-                    } else {
-                        print("SpaceLabelWindow[\(self.spaceId)]: Binding is not confirmed — keeping preview hidden.")
-                        DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", level: "warning", "Blocked preview ordering until target Space binding is confirmed: \(self.spaceId)")
-                        didBindToTargetSpace = true
-                        scheduleVisibilityRetry(delay: 0.1)
-                    }
-                } else {
-                    print("SpaceLabelWindow[\(self.spaceId)]: Suppressing orderFrontRegardless (Preview) during switch cooling period (\(String(format: "%.2f", timeSinceSwitch))s). Scheduling retry.")
-                    scheduleVisibilityRetry(delay: coolingPeriod - timeSinceSwitch + 0.1)
-                }
-            } else if !self.isVisible {
-                // Safety: Window was ordered out externally (e.g., by switchByActivatingOwnWindow
-                // which hides other labels via orderOut during drag-based switching).
-                // Preview labels only order front once, so re-order it now to recover.
-                if !inCoolingPeriod {
-                    SpaceHelper.debugTrace(
-                        traceID,
-                        "label visibility decision=reorder-preview label=\(spaceId), liveBefore=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), windowSpaces=\(SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber).sorted())"
-                    )
-                    self.bindToTargetSpace()
-                    if isBoundToTargetSpace() {
-                        print("SpaceLabelWindow[\(self.spaceId)]: Non-activating orderWindow(.above) for background preview.")
-                        self.orderPreviewWithoutActivating()
-                        didBindToTargetSpace = true
-                    } else {
-                        print("SpaceLabelWindow[\(self.spaceId)]: Binding is not confirmed — keeping preview hidden.")
-                        DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", level: "warning", "Blocked preview re-order until target Space binding is confirmed: \(self.spaceId)")
-                        didBindToTargetSpace = true
-                        scheduleVisibilityRetry(delay: 0.1)
-                    }
-                } else {
-                    scheduleVisibilityRetry(delay: coolingPeriod - timeSinceSwitch + 0.1)
-                }
+        if isVisuallyVisible && isActiveMode && !isVisible {
+            // A cached current-space flag can lag the live display state.
+            // Never order an active label into a background Space.
+            guard SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
+                alphaValue = 0
+                contentView?.alphaValue = 0
+                orderOut(nil)
+                return
             }
-        }
-
-        if self.isVisible && !didBindToTargetSpace {
-            self.bindToTargetSpace()
+            guard bindToSpace(spaceId),
+                  SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
+                alphaValue = 0
+                contentView?.alphaValue = 0
+                scheduleVisibilityRetry(delay: 0.1)
+                return
+            }
+            SpaceHelper.debugTrace(
+                traceID,
+                "label visibility decision=order-active label=\(spaceId), liveBefore=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
+            )
+            order(.above, relativeTo: 0)
         }
 
         if isVisuallyVisible {
@@ -245,7 +190,15 @@ extension SpaceLabelWindow {
         updateVisibility(animated: false)
     }
 
-    private func scheduleVisibilityRetry(delay: TimeInterval) {
+    func schedulePreviewAnchorRetry() {
+        guard labelManager?.showPreviewLabels == true,
+              labelManager?.arePreviewLabelsSuppressedForSettings != true,
+              labelManager?.isPreviewTransitionSuppressed != true else { return }
+        scheduleVisibilityRetry(delay: previewAnchorRetry.nextDelay())
+    }
+
+    func scheduleVisibilityRetry(delay: TimeInterval) {
+        pendingVisibilityTask?.cancel()
         let task = DispatchWorkItem { [weak self] in
             self?.updateVisibility(animated: false)
         }

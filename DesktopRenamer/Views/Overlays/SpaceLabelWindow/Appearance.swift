@@ -17,7 +17,9 @@ extension SpaceLabelWindow {
         }
         if !isActiveMode && (labelManager?.resolvedVisibleSpaceIDs() ?? SpaceHelper.getVisibleSystemSpaceIDs()).contains(spaceId) {
             updateLayout(isCurrentSpace: false, updateFrame: false)
-            if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
+            if labelManager?.showPreviewLabels == true {
+                hidePreservingOrdering()
+            } else if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
                 hideForSettingsActivation()
             } else {
                 hideImmediately()
@@ -65,7 +67,9 @@ extension SpaceLabelWindow {
             self.previewSize = size
             if !isActiveMode {
                 if (labelManager?.resolvedVisibleSpaceIDs() ?? SpaceHelper.getVisibleSystemSpaceIDs()).contains(spaceId) {
-                    if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
+                    if labelManager?.showPreviewLabels == true {
+                        hidePreservingOrdering()
+                    } else if labelManager?.shouldPreservePreviewWindowOrderingForSettings == true {
                         hideForSettingsActivation()
                     } else {
                         hideImmediately()

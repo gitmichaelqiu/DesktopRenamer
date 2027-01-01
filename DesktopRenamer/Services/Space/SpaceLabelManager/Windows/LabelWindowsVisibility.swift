@@ -68,6 +68,8 @@ extension SpaceLabelManager {
                 // the active desktop or over a fullscreen app.
                 if shouldPreservePreviewWindowOrderingForSettings {
                     window.hideForSettingsActivation()
+                } else if showPreviewLabels {
+                    window.hidePreservingOrdering()
                 } else {
                     window.hideImmediately()
                 }
@@ -130,6 +132,8 @@ extension SpaceLabelManager {
         if let window = createdWindows[spaceId] {
             if shouldPreservePreviewWindowOrderingForSettings {
                 window.hideForSettingsActivation()
+            } else if showPreviewLabels {
+                window.hidePreservingOrdering()
             } else {
                 window.hideImmediately()
             }
@@ -141,6 +145,8 @@ extension SpaceLabelManager {
         for window in createdWindows.values {
             if shouldPreservePreviewWindowOrderingForSettings {
                 window.hideForSettingsActivation()
+            } else if showPreviewLabels {
+                window.hidePreservingOrdering()
             } else {
                 window.hideImmediately()
             }

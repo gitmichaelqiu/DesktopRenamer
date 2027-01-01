@@ -24,6 +24,7 @@ class SpaceLabelWindow: NSPanel {
     var isDragging = false
     var lastDragPoint: NSPoint = .zero
     var pendingVisibilityTask: DispatchWorkItem?
+    var previewAnchorRetry = PreviewAnchorRetry()
     var isDocked: Bool = true
     var dockEdge: NSRectEdge = .maxX
     var previewSize: NSSize = NSSize(width: 800, height: 500)
@@ -34,9 +35,7 @@ class SpaceLabelWindow: NSPanel {
     static let baseActiveFontSize: CGFloat = 45
     static let basePreviewFontSize: CGFloat = 180
     static let handleSize = NSSize(width: 32, height: 60)
-
-    var hasOrderedInOnce = false
-
+    static let previewOrderingCoolingPeriod: TimeInterval = 0.3
 
     var isHiddenCornerMode: Bool {
         return isActiveMode && !(labelManager?.showOnDesktop == true)

@@ -42,6 +42,9 @@ extension SpaceHelper {
         }
 
         guard let window = targetWindow else { return false }
+        // This is an intentional switch. Background labels are otherwise left
+        // unbound until their own Space is current.
+        guard window.bindToSpace(spaceID) else { return false }
 
         // Manage conflicting windows to remove focus ambiguity.
         // For Desktop targets: We hide other windows to remove ambiguity about "Last Active Space".
