@@ -24,11 +24,7 @@ extension SpaceLabelWindow {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    // Binds the window to its destination Space via private APIs.
-    func bindToTargetSpace() {
-        _ = bindToSpace(spaceId)
-    }
-
+    // Bind a window to a Space via private APIs.
     @discardableResult
     func bindToSpace(_ spaceID: String) -> Bool {
         let cid = _CGSDefaultConnection()

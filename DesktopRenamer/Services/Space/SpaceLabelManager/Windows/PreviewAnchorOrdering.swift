@@ -1,5 +1,5 @@
-/// Orders a preview while it belongs to the current Space, then moves it to
-/// its destination without ordering it again on the background Space.
+/// Orders a preview only while its own Space is current. An ordered window
+/// must never be moved to a background Space during preview initialization.
 enum PreviewAnchorOrdering {
     static func seed(
         targetSpaceID: String,
@@ -9,17 +9,14 @@ enum PreviewAnchorOrdering {
         orderOut: () -> Void
     ) -> Bool {
         guard !targetSpaceID.isEmpty,
-              let sourceSpaceID = currentSpaceID(),
-              !sourceSpaceID.isEmpty,
-              bindToSpace(sourceSpaceID),
-              currentSpaceID() == sourceSpaceID else { return false }
+              currentSpaceID() == targetSpaceID,
+              bindToSpace(targetSpaceID),
+              currentSpaceID() == targetSpaceID else { return false }
 
         // A Space change can occur between the live read and the order call.
         // Leave the anchor hidden and remove it if the handoff is no longer safe.
         guard orderOnCurrentSpace(),
-              currentSpaceID() == sourceSpaceID,
-              bindToSpace(targetSpaceID),
-              currentSpaceID() == sourceSpaceID else {
+              currentSpaceID() == targetSpaceID else {
             orderOut()
             return false
         }

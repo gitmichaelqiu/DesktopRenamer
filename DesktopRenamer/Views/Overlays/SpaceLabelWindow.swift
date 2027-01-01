@@ -24,6 +24,7 @@ class SpaceLabelWindow: NSPanel {
     var isDragging = false
     var lastDragPoint: NSPoint = .zero
     var pendingVisibilityTask: DispatchWorkItem?
+    var previewAnchorRetryCount = 0
     var isDocked: Bool = true
     var dockEdge: NSRectEdge = .maxX
     var previewSize: NSSize = NSSize(width: 800, height: 500)

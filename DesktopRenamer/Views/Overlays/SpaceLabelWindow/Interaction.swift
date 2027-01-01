@@ -58,22 +58,34 @@ extension SpaceLabelWindow {
 
         // Seed the current preview while hidden so later switches can reveal
         // it without ordering a background Space.
-        guard seedCurrentAnchor,
-              !isVisible,
-              SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
+        // Preview panels do not join fullscreen Spaces. Ordering one there
+        // could make WindowServer select a different desktop.
+        guard seedCurrentAnchor, !isVisible, !isFullscreenSpace else { return }
+        guard SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
+            previewAnchorRetryCount = 0
             return
         }
-        _ = orderPreviewAnchorWithoutSwitchingSpaces()
+        guard let manager = labelManager, manager.showPreviewLabels,
+              !manager.shouldPreservePreviewWindowOrderingForSettings,
+              !manager.isPreviewTransitionSuppressed else { return }
+
+        if orderCurrentPreviewAnchor() {
+            previewAnchorRetryCount = 0
+        } else if SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId,
+                  previewAnchorRetryCount < 3 {
+            previewAnchorRetryCount += 1
+            scheduleVisibilityRetry(delay: Self.previewOrderingCoolingPeriod + 0.1)
+        }
     }
 
-    /// Order a transparent anchor on the live Space, then move it to the
-    /// destination. Ordering a managed panel on a background Space can select
-    /// that Space even when the panel is nonactivating.
-    func orderPreviewAnchorWithoutSwitchingSpaces() -> Bool {
-        guard !isActiveMode, !isVisible, findTargetScreen() != nil,
+    /// Order a transparent anchor only on its own live Space. Moving an ordered
+    /// panel to a background Space can also trigger a delayed Space switch.
+    func orderCurrentPreviewAnchor() -> Bool {
+        guard !isActiveMode, !isVisible, !isFullscreenSpace, findTargetScreen() != nil,
               let manager = labelManager, manager.showPreviewLabels,
               !manager.arePreviewLabelsSuppressedForSettings,
               !manager.isPreviewTransitionSuppressed,
+              SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId,
               Date().timeIntervalSince1970 - SpaceHelper.lastProgrammaticSwitchTime
                 >= Self.previewOrderingCoolingPeriod else { return false }
 

@@ -52,11 +52,16 @@ extension SpaceLabelWindow {
                 level: "debug",
                 "Deferred background preview ordering during Settings activation: space=\(spaceId), display=\(displayID)"
             )
-            // Defer ordering new previews only during the Settings activation
-            // handoff. Once Settings is key, background previews can be bound
-            // and ordered into their target Spaces without activating them.
+            // Do not order a preview during the Settings activation handoff.
             hideForSettingsActivation()
             return
+        }
+
+        // Never repair a visible preview by moving it between Spaces. If
+        // WindowServer lost its assignment, hide it until its Space is current.
+        if !isActiveMode, isVisible,
+           SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber) != [spaceId] {
+            hideImmediately()
         }
 
         // Keep this check in the window itself, not only in
@@ -97,8 +102,6 @@ extension SpaceLabelWindow {
             isVisuallyVisible = labelManager?.showPreviewLabels ?? true
         }
 
-        var didBindToTargetSpace = false
-        
         // hideWhenSwitching applies only to preview windows. Active labels have
         // dedicated windows and must remain synchronized with the active space.
         let coolingPeriod = Self.previewOrderingCoolingPeriod
@@ -115,19 +118,15 @@ extension SpaceLabelWindow {
         print("SpaceLabelWindow[\(self.spaceId)]: updateVisibility. isVisible: \(self.isVisible), isVisuallyVisible: \(isVisuallyVisible), level: \(self.level.rawValue), isActiveMode: \(self.isActiveMode)")
         DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", "updateVisibility[\(self.spaceId)]: isVisible=\(self.isVisible), visually=\(isVisuallyVisible), level=\(self.level.rawValue), active=\(self.isActiveMode)")
 
-        // AppKit ordering on a background Space can switch Spaces. Seed
-        // missing previews on the live Space and move them before revealing.
+        // An unseeded background preview stays ordered out. It will be
+        // seeded when its own Space becomes current.
         if !isActiveMode && isVisuallyVisible && !isVisible {
-            guard orderPreviewAnchorWithoutSwitchingSpaces() else {
-                alphaValue = 0
-                contentView?.alphaValue = 0
-                ignoresMouseEvents = true
-                if labelManager?.arePreviewLabelsSuppressedForSettings != true,
-                   labelManager?.isPreviewTransitionSuppressed != true {
-                    scheduleVisibilityRetry(delay: 0.3)
-                }
-                return
-            }
+            SpaceHelper.debugTrace(
+                traceID,
+                "label visibility decision=defer-preview-until-current label=\(spaceId), display=\(displayID)"
+            )
+            hidePreservingOrdering()
+            return
         }
 
         let shouldBeAnchor = !isVisuallyVisible
@@ -157,11 +156,6 @@ extension SpaceLabelWindow {
                 "label visibility decision=order-active label=\(spaceId), liveBefore=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
             )
             order(.above, relativeTo: 0)
-            didBindToTargetSpace = true
-        }
-
-        if self.isVisible && !didBindToTargetSpace {
-            self.bindToTargetSpace()
         }
 
         if isVisuallyVisible {
@@ -191,7 +185,7 @@ extension SpaceLabelWindow {
         updateVisibility(animated: false)
     }
 
-    private func scheduleVisibilityRetry(delay: TimeInterval) {
+    func scheduleVisibilityRetry(delay: TimeInterval) {
         let task = DispatchWorkItem { [weak self] in
             self?.updateVisibility(animated: false)
         }

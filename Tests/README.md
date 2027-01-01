@@ -46,8 +46,8 @@ swiftc -swift-version 5 \
 /tmp/DesktopRenamerSpaceCreationTests
 ```
 
-The preview-anchor ordering tests exercise source binding, ordering, and
-destination binding with simulated Space changes:
+The preview-anchor ordering tests check that binding and ordering occur only
+on the preview's current Space, including simulated Space changes:
 
 ```sh
 swiftc -swift-version 5 \

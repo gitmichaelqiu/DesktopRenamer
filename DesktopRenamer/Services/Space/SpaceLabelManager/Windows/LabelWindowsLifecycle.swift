@@ -82,10 +82,6 @@ extension SpaceLabelManager {
         createdWindows[spaceId] = previewWindow
         activeWindows[spaceId] = activeWindow
 
-        // Active labels can be bound while ordered out. Preview labels are
-        // bound after their transparent anchor is ordered on the live Space.
-        activeWindow.bindToTargetSpace()
-
         let isCurrent: Bool
         if let liveSpaceID = spaceManager.currentSpaceIDForLabels(onDisplayID: displayID) {
             isCurrent = liveSpaceID == spaceId
@@ -203,7 +199,7 @@ extension SpaceLabelManager {
             traceID,
             "labels seed begin spaces=\(spaceManager.spaceNameDict.map(\.id).joined(separator: ",")), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), modelCurrent=\(spaceManager.currentSpaceUUID)"
         )
-        print("SpaceLabelManager: Background seeding all labels for Mission Control...")
+        print("SpaceLabelManager: Preparing label windows...")
         let allSpaces = spaceManager.spaceNameDict
         for space in allSpaces {
             ensureWindow(for: space.id, name: space.customName, displayID: space.displayID)
