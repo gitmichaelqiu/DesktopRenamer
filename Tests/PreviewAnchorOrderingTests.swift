@@ -23,7 +23,7 @@ struct PreviewAnchorOrderingTests {
                     self.calls.append("bind:\($0)")
                     return self.bindingSucceeds
                 },
-                orderOnCurrentSpace: {
+                orderOnTargetSpace: {
                     self.calls.append("order")
                     return self.orderSucceeds
                 },
@@ -44,11 +44,12 @@ struct PreviewAnchorOrderingTests {
         let current = Probe(["2", "2", "2"])
         check(current.seed(), "seed succeeds on the current Space")
         check(current.calls == ["live", "bind:2", "live", "order", "live"],
-              "bind and order only on the current Space without a later move")
+              "bind and order without a later move")
 
-        let background = Probe(["1"])
-        check(!background.seed() && background.calls == ["live"],
-              "a background Space is never bound or ordered")
+        let background = Probe(["1", "1", "1"])
+        check(background.seed(), "seed succeeds on a background Space")
+        check(background.calls == ["live", "bind:2", "live", "order", "live"],
+              "bind the destination before ordering without moving an ordered panel")
         let noLive = Probe([nil])
         check(!noLive.seed() && noLive.calls == ["live"], "missing live Space prevents ordering")
         let noTarget = Probe(["2"])

@@ -118,15 +118,22 @@ extension SpaceLabelWindow {
         print("SpaceLabelWindow[\(self.spaceId)]: updateVisibility. isVisible: \(self.isVisible), isVisuallyVisible: \(isVisuallyVisible), level: \(self.level.rawValue), isActiveMode: \(self.isActiveMode)")
         DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", "updateVisibility[\(self.spaceId)]: isVisible=\(self.isVisible), visually=\(isVisuallyVisible), level=\(self.level.rawValue), active=\(self.isActiveMode)")
 
-        // An unseeded background preview stays ordered out. It will be
-        // seeded when its own Space becomes current.
+        // Assign each preview to its own Space before ordering it behind
+        // other panels at the same level.
         if !isActiveMode && isVisuallyVisible && !isVisible {
-            SpaceHelper.debugTrace(
-                traceID,
-                "label visibility decision=defer-preview-until-current label=\(spaceId), display=\(displayID)"
-            )
-            hidePreservingOrdering()
-            return
+            guard orderPreviewAnchor() else {
+                alphaValue = 0
+                contentView?.alphaValue = 0
+                ignoresMouseEvents = true
+                if labelManager?.arePreviewLabelsSuppressedForSettings != true,
+                   labelManager?.isPreviewTransitionSuppressed != true,
+                   previewAnchorRetryCount < 3 {
+                    previewAnchorRetryCount += 1
+                    scheduleVisibilityRetry(delay: Self.previewOrderingCoolingPeriod + 0.1)
+                }
+                return
+            }
+            previewAnchorRetryCount = 0
         }
 
         let shouldBeAnchor = !isVisuallyVisible

@@ -1,22 +1,21 @@
-/// Orders a preview only while its own Space is current. An ordered window
-/// must never be moved to a background Space during preview initialization.
+/// Assigns an unordered preview to its destination before ordering it.
+/// An ordered window must never be moved to a background Space during initialization.
 enum PreviewAnchorOrdering {
     static func seed(
         targetSpaceID: String,
         currentSpaceID: () -> String?,
         bindToSpace: (String) -> Bool,
-        orderOnCurrentSpace: () -> Bool,
+        orderOnTargetSpace: () -> Bool,
         orderOut: () -> Void
     ) -> Bool {
         guard !targetSpaceID.isEmpty,
-              currentSpaceID() == targetSpaceID,
+              let liveSpaceID = currentSpaceID(), !liveSpaceID.isEmpty,
               bindToSpace(targetSpaceID),
-              currentSpaceID() == targetSpaceID else { return false }
+              currentSpaceID() == liveSpaceID else { return false }
 
         // A Space change can occur between the live read and the order call.
-        // Leave the anchor hidden and remove it if the handoff is no longer safe.
-        guard orderOnCurrentSpace(),
-              currentSpaceID() == targetSpaceID else {
+        guard orderOnTargetSpace(),
+              currentSpaceID() == liveSpaceID else {
             orderOut()
             return false
         }

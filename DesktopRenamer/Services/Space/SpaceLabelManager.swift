@@ -199,8 +199,7 @@ class SpaceLabelManager: ObservableObject {
 
         setupObservers()
         
-        // Prepare label windows after launch. Background previews are
-        // ordered only after their own Space has been visited.
+        // Prepare label windows for every Space after launch.
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             self.seedAllLabels()

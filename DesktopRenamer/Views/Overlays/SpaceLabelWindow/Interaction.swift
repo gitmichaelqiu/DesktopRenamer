@@ -58,8 +58,7 @@ extension SpaceLabelWindow {
 
         // Seed the current preview while hidden so later switches can reveal
         // it without ordering a background Space.
-        // Preview panels do not join fullscreen Spaces. Ordering one there
-        // could make WindowServer select a different desktop.
+        // Preview panels do not join fullscreen Spaces.
         guard seedCurrentAnchor, !isVisible, !isFullscreenSpace else { return }
         guard SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId else {
             previewAnchorRetryCount = 0
@@ -69,7 +68,7 @@ extension SpaceLabelWindow {
               !manager.shouldPreservePreviewWindowOrderingForSettings,
               !manager.isPreviewTransitionSuppressed else { return }
 
-        if orderCurrentPreviewAnchor() {
+        if orderPreviewAnchor() {
             previewAnchorRetryCount = 0
         } else if SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId,
                   previewAnchorRetryCount < 3 {
@@ -78,14 +77,13 @@ extension SpaceLabelWindow {
         }
     }
 
-    /// Order a transparent anchor only on its own live Space. Moving an ordered
-    /// panel to a background Space can also trigger a delayed Space switch.
-    func orderCurrentPreviewAnchor() -> Bool {
-        guard !isActiveMode, !isVisible, !isFullscreenSpace, findTargetScreen() != nil,
+    /// Bind the hidden panel first, then order it behind other windows at its
+    /// level. Ordering above can cause WindowServer to select the panel's Space.
+    func orderPreviewAnchor() -> Bool {
+        guard !isActiveMode, !isVisible, findTargetScreen() != nil,
               let manager = labelManager, manager.showPreviewLabels,
               !manager.arePreviewLabelsSuppressedForSettings,
               !manager.isPreviewTransitionSuppressed,
-              SpaceHelper.getCurrentSpaceID(for: displayID) == spaceId,
               Date().timeIntervalSince1970 - SpaceHelper.lastProgrammaticSwitchTime
                 >= Self.previewOrderingCoolingPeriod else { return false }
 
@@ -99,9 +97,10 @@ extension SpaceLabelWindow {
             targetSpaceID: spaceId,
             currentSpaceID: { SpaceHelper.getCurrentSpaceID(for: self.displayID) },
             bindToSpace: { self.bindToSpace($0) },
-            orderOnCurrentSpace: {
-                self.order(.above, relativeTo: 0)
+            orderOnTargetSpace: {
+                self.order(.below, relativeTo: 0)
                 return self.isVisible
+                    && SpaceHelper.getWindowCurrentSpaces(windowID: self.windowNumber) == [self.spaceId]
             },
             orderOut: { self.orderOut(nil) }
         )
