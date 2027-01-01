@@ -6,6 +6,7 @@ tmp/
 **/xcuserdata/
 CLAUDE.md
 AGENTS.md
+.agents/
 .claude/
 .derivedData/
 Tests/
