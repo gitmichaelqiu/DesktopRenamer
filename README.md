@@ -6,7 +6,7 @@
   <p align="center">DesktopRenamer</p>
 </h1>
 <h3>
-<p align="center"><i>Rename Your Experiences</i></p>
+<p align="center"><i>A space for every task.</i></p>
 </h3>
 
 <table align="center" border="0" cellpadding="0" cellspacing="0">
