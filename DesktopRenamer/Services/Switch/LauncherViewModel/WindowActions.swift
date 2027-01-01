@@ -517,6 +517,12 @@ extension LauncherViewModel {
                     self.finishSubmenuDismissal()
                     self.requestCurrentFieldFocus()
                 }
+                if result.placementFailure == nil {
+                    HUDWindowController.shared.showAfterLauncherDismissal(
+                        message: String(localized: "Space created."),
+                        style: .success
+                    )
+                }
             } catch {
                 self.isCreatingSpace = false
                 self.isSpaceCreationNameMenuOpen = false

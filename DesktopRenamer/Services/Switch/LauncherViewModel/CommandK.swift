@@ -662,6 +662,10 @@ extension LauncherViewModel {
             do {
                 _ = try await spaceAPI.executeCommand("closeSpace", arguments: ["spaceID": space.id])
                 self.closeLauncher()
+                HUDWindowController.shared.showAfterLauncherDismissal(
+                    message: String(localized: "Space closed."),
+                    style: .success
+                )
             } catch {
                 DiagnosticEventLog.shared.record(
                     subsystem: "Launcher",
