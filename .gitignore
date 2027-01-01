@@ -17,3 +17,4 @@ Tests/*
 !Tests/CustomDisplayOrderSequenceTests.swift
 !Tests/SpaceCreationVerificationTests.swift
 !Tests/SpaceCloseNavigationTests.swift
+!Tests/PreviewAnchorOrderingTests.swift

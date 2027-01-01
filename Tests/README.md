@@ -45,3 +45,14 @@ swiftc -swift-version 5 \
     -o /tmp/DesktopRenamerSpaceCreationTests
 /tmp/DesktopRenamerSpaceCreationTests
 ```
+
+The preview-anchor ordering tests exercise source binding, ordering, and
+destination binding with simulated Space changes:
+
+```sh
+swiftc -swift-version 5 \
+    DesktopRenamer/Services/Space/SpaceLabelManager/Windows/PreviewAnchorOrdering.swift \
+    Tests/PreviewAnchorOrderingTests.swift \
+    -o /tmp/DesktopRenamerPreviewAnchorOrderingTests
+/tmp/DesktopRenamerPreviewAnchorOrderingTests
+```

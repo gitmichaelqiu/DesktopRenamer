@@ -24,34 +24,15 @@ extension SpaceLabelWindow {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Shows a preview label without activating the application or making the
-    /// label's Space current.
-    func orderPreviewWithoutActivating() {
-        guard windowNumber > 0 else { return }
-        let traceID = SpaceHelper.debugTraceID()
-        let beforeSpaces = SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber)
-        let beforeCurrentSpaces = SpaceHelper.getCurrentSpaceIDsByDisplay()
-        SpaceHelper.debugTrace(
-            traceID,
-            "label order-preview begin label=\(spaceId), window=\(windowNumber), windowSpaces=\(beforeSpaces.sorted()), live=\(SpaceHelper.debugFormatSpaceMap(beforeCurrentSpaces)), visible=\(isVisible), key=\(isKeyWindow)"
-        )
-        // orderFront(_:) can ask WindowServer to select the Space containing a
-        // managed window even when the panel is nonactivating. orderWindow is
-        // the non-key ordering operation: it makes the panel visible and
-        // changes its z-order without requesting application activation.
-        order(.above, relativeTo: 0)
-        let afterSpaces = SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber)
-        let afterCurrentSpaces = SpaceHelper.getCurrentSpaceIDsByDisplay()
-        SpaceHelper.debugTrace(
-            traceID,
-            "label order-preview end label=\(spaceId), window=\(windowNumber), windowSpaces=\(afterSpaces.sorted()), live=\(SpaceHelper.debugFormatSpaceMap(afterCurrentSpaces)), visible=\(isVisible), key=\(isKeyWindow)"
-        )
+    // Binds the window to its destination Space via private APIs.
+    func bindToTargetSpace() {
+        _ = bindToSpace(spaceId)
     }
 
-    // Binds the window to a specific space via private APIs.
-    func bindToTargetSpace() {
+    @discardableResult
+    func bindToSpace(_ spaceID: String) -> Bool {
         let cid = _CGSDefaultConnection()
-        guard let targetSpaceInt = Int(self.spaceId) else { return }
+        guard windowNumber > 0, let targetSpaceInt = Int(spaceID) else { return false }
 
         let winID = [NSNumber(value: self.windowNumber)] as CFArray
         let targetSpaces = [NSNumber(value: targetSpaceInt)] as CFArray
@@ -68,7 +49,7 @@ extension SpaceLabelWindow {
                 traceID,
                 "label bind skipped label=\(spaceId), window=\(windowNumber), target=\(targetSpaceInt), windowSpaces=\(currentSpaces), reason=already-bound"
             )
-            return
+            return true
         }
 
         CGSAddWindowsToSpaces(cid, winID, targetSpaces)
@@ -90,19 +71,7 @@ extension SpaceLabelWindow {
             traceID,
             "label bind end label=\(spaceId), window=\(windowNumber), target=\(targetSpaceInt), before=\(currentSpaces), afterAdd=\(spacesAfterAdd), removed=\(spacesToRemove), final=\(finalSpaces), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
         )
-    }
-
-    /// Returns true if this window is currently assigned to its target space by the CGS window server.
-    func isBoundToTargetSpace() -> Bool {
-        guard windowNumber > 0 else { return false }
-        let currentSpaces = SpaceHelper.getWindowCurrentSpaces(windowID: windowNumber)
-        let bound = currentSpaces.contains(spaceId)
-        SpaceHelper.debugTrace(
-            SpaceHelper.debugTraceID(),
-            "label binding check label=\(spaceId), window=\(windowNumber), target=\(spaceId), bound=\(bound), windowSpaces=\(currentSpaces.sorted()), live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay()))"
-        )
-        DiagnosticEventLog.shared.record(subsystem: "SpaceLabelWindow", level: "info", "isBoundToTargetSpace[\(self.spaceId)]: win=\(self.windowNumber), bound=\(bound), spaces=\(currentSpaces.sorted().joined(separator: ","))")
-        return bound
+        return Set(finalSpaces) == [targetSpaceInt]
     }
 
     /// Returns true if this window currently belongs to the active space.

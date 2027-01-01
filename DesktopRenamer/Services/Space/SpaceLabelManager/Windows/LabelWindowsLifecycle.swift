@@ -82,10 +82,8 @@ extension SpaceLabelManager {
         createdWindows[spaceId] = previewWindow
         activeWindows[spaceId] = activeWindow
 
-        // Assign both windows before any visibility call can order them. This
-        // prevents a background preview from briefly belonging to the launch
-        // Space and pulling the application there during startup.
-        previewWindow.bindToTargetSpace()
+        // Active labels can be bound while ordered out. Preview labels are
+        // bound after their transparent anchor is ordered on the live Space.
         activeWindow.bindToTargetSpace()
 
         let isCurrent: Bool
@@ -215,7 +213,6 @@ extension SpaceLabelManager {
             traceID,
             "labels seed end live=\(SpaceHelper.debugFormatSpaceMap(SpaceHelper.getCurrentSpaceIDsByDisplay())), modelCurrent=\(spaceManager.currentSpaceUUID)"
         )
-        restoreLaunchSpaceIfNeeded()
 
         // SAFETY: 2 seconds after seeding, verify no labels are stranded on the
         // wrong space. Preview labels that failed CGS binding would otherwise
@@ -223,49 +220,6 @@ extension SpaceLabelManager {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
             self?.verifyLabelBinding()
         }
-    }
-
-    private func restoreLaunchSpaceIfNeeded() {
-        guard launchSpaceRestoreIsPending else { return }
-        guard let launchDisplayID,
-              let launchSpaceID,
-              !launchDisplayID.isEmpty,
-              !launchSpaceID.isEmpty,
-              let liveSpaceID = SpaceHelper.getCurrentSpaceID(for: launchDisplayID),
-              liveSpaceID != launchSpaceID,
-              !SpaceHelper.isSwitching else {
-            launchSpaceRestoreIsPending = false
-            return
-        }
-
-        launchSpaceRestoreIsPending = false
-        DiagnosticEventLog.shared.record(
-            subsystem: "Labels",
-            level: "warning",
-            "Initial label setup changed the launch space from \(launchSpaceID) to \(liveSpaceID); restoring the launch space."
-        )
-
-        // Label creation can order managed windows on a background Space. Only
-        // restore while the same changed Space is still current; a user or app
-        // activation that changes Spaces during this handoff must win.
-        let workItem = DispatchWorkItem { [weak self, weak spaceManager] in
-            guard let self,
-                  spaceManager != nil,
-                  !SpaceHelper.isSwitching,
-                  SpaceHelper.getCurrentSpaceID(for: launchDisplayID) == liveSpaceID else {
-                return
-            }
-            DiagnosticEventLog.shared.record(
-                subsystem: "Labels",
-                level: "info",
-                "Restoring launch space \(launchSpaceID) after initial label setup"
-            )
-            SpaceHelper.switchToSpace(launchSpaceID, forceInstant: true)
-            self.launchSpaceRestoreWorkItem = nil
-        }
-        launchSpaceRestoreWorkItem?.cancel()
-        launchSpaceRestoreWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: workItem)
     }
 
     /// Verifies that preview label windows are assigned to their correct space.

@@ -34,9 +34,7 @@ class SpaceLabelWindow: NSPanel {
     static let baseActiveFontSize: CGFloat = 45
     static let basePreviewFontSize: CGFloat = 180
     static let handleSize = NSSize(width: 32, height: 60)
-
-    var hasOrderedInOnce = false
-
+    static let previewOrderingCoolingPeriod: TimeInterval = 0.3
 
     var isHiddenCornerMode: Bool {
         return isActiveMode && !(labelManager?.showOnDesktop == true)
